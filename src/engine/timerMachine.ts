@@ -2,10 +2,34 @@ import type { DisciplineMode, TimerPhase, VisualTimerState, WorkoutProgram } fro
 
 export type AudioCue = 'HAJIME' | 'MATE' | 'ROUND_TRANSITION' | 'SOREMADE';
 
+/** Convenzione: 0 = ciclo infinito (∞), 1 = esecuzione singola (default), 2..99 = N ripetizioni */
+export const INFINITE_REPEAT_COUNT = 0;
+export const MAX_REPEAT_COUNT = 99;
+
+export function normalizeRepeatCount(raw: unknown): number {
+  if (typeof raw !== 'number' || !Number.isFinite(raw)) {
+    return 1;
+  }
+  return Math.min(MAX_REPEAT_COUNT, Math.max(INFINITE_REPEAT_COUNT, Math.round(raw)));
+}
+
+export function isInfiniteRepeat(repeatCount?: number): boolean {
+  return normalizeRepeatCount(repeatCount) === INFINITE_REPEAT_COUNT;
+}
+
+export function getEffectiveCurrentCycle(state: Pick<TimerEngineState, 'currentCycle'>): number {
+  if (typeof state.currentCycle !== 'number' || !Number.isFinite(state.currentCycle)) {
+    return 1;
+  }
+  return Math.max(1, Math.round(state.currentCycle));
+}
+
 export interface TimerEngineState {
   program: WorkoutProgram;
   phase: TimerPhase;
   currentRound: number;
+  /** Ciclo/ripetizione corrente del programma (1-based; default 1) */
+  currentCycle?: number;
   remainingMs: number;
   phaseDurationMs: number;
   isPaused: boolean;
@@ -31,6 +55,7 @@ export function createIdleState(
     program,
     phase: 'IDLE',
     currentRound: 1,
+    currentCycle: 1,
     remainingMs: initialDisplayMs,
     phaseDurationMs: initialDisplayMs,
     isPaused: false,
@@ -71,6 +96,9 @@ export function getNextPhaseState(state: TimerEngineState): PhaseTransitionResul
   const workMs = Math.max(1000, program.workSeconds * 1000);
   const restMs = Math.max(0, program.restSeconds * 1000);
   const prepMs = Math.max(0, program.prepSeconds * 1000);
+  const repeatCount = normalizeRepeatCount(program.repeatCount);
+  const currentCycle = getEffectiveCurrentCycle(state);
+  const hasMoreCycles = repeatCount === INFINITE_REPEAT_COUNT || currentCycle < repeatCount;
 
   switch (phase) {
     case 'IDLE': {
@@ -80,6 +108,7 @@ export function getNextPhaseState(state: TimerEngineState): PhaseTransitionResul
             ...state,
             phase: 'PREP',
             currentRound: 1,
+            currentCycle: 1,
             remainingMs: prepMs,
             phaseDurationMs: prepMs,
             isPaused: false,
@@ -92,6 +121,7 @@ export function getNextPhaseState(state: TimerEngineState): PhaseTransitionResul
           ...state,
           phase: 'WORK',
           currentRound: 1,
+          currentCycle: 1,
           remainingMs: workMs,
           phaseDurationMs: workMs,
           isPaused: false,
@@ -106,6 +136,7 @@ export function getNextPhaseState(state: TimerEngineState): PhaseTransitionResul
           ...state,
           phase: 'WORK',
           currentRound: 1,
+          currentCycle,
           remainingMs: workMs,
           phaseDurationMs: workMs,
           isPaused: false,
@@ -122,6 +153,7 @@ export function getNextPhaseState(state: TimerEngineState): PhaseTransitionResul
               ...state,
               phase: 'REST',
               currentRound,
+              currentCycle,
               remainingMs: restMs,
               phaseDurationMs: restMs,
               isPaused: false,
@@ -134,6 +166,36 @@ export function getNextPhaseState(state: TimerEngineState): PhaseTransitionResul
             ...state,
             phase: 'WORK',
             currentRound: currentRound + 1,
+            currentCycle,
+            remainingMs: workMs,
+            phaseDurationMs: workMs,
+            isPaused: false,
+          },
+          audioEvent: 'ROUND_TRANSITION',
+        };
+      }
+
+      if (hasMoreCycles) {
+        if (restMs > 0) {
+          return {
+            nextState: {
+              ...state,
+              phase: 'REST',
+              currentRound: program.rounds,
+              currentCycle,
+              remainingMs: restMs,
+              phaseDurationMs: restMs,
+              isPaused: false,
+            },
+            audioEvent: 'MATE',
+          };
+        }
+        return {
+          nextState: {
+            ...state,
+            phase: 'WORK',
+            currentRound: 1,
+            currentCycle: currentCycle + 1,
             remainingMs: workMs,
             phaseDurationMs: workMs,
             isPaused: false,
@@ -147,6 +209,7 @@ export function getNextPhaseState(state: TimerEngineState): PhaseTransitionResul
           ...state,
           phase: 'FINISHED',
           currentRound: program.rounds,
+          currentCycle,
           remainingMs: 0,
           phaseDurationMs: 0,
           isPaused: false,
@@ -156,17 +219,47 @@ export function getNextPhaseState(state: TimerEngineState): PhaseTransitionResul
     }
 
     case 'REST': {
-      const nextRound = Math.min(program.rounds, currentRound + 1);
+      if (currentRound < program.rounds) {
+        return {
+          nextState: {
+            ...state,
+            phase: 'WORK',
+            currentRound: currentRound + 1,
+            currentCycle,
+            remainingMs: workMs,
+            phaseDurationMs: workMs,
+            isPaused: false,
+          },
+          audioEvent: 'HAJIME',
+        };
+      }
+
+      if (hasMoreCycles) {
+        return {
+          nextState: {
+            ...state,
+            phase: 'WORK',
+            currentRound: 1,
+            currentCycle: currentCycle + 1,
+            remainingMs: workMs,
+            phaseDurationMs: workMs,
+            isPaused: false,
+          },
+          audioEvent: 'HAJIME',
+        };
+      }
+
       return {
         nextState: {
           ...state,
-          phase: 'WORK',
-          currentRound: nextRound,
-          remainingMs: workMs,
-          phaseDurationMs: workMs,
+          phase: 'FINISHED',
+          currentRound: program.rounds,
+          currentCycle,
+          remainingMs: 0,
+          phaseDurationMs: 0,
           isPaused: false,
         },
-        audioEvent: 'HAJIME',
+        audioEvent: 'SOREMADE',
       };
     }
 
@@ -184,6 +277,7 @@ export function getPrevPhaseState(state: TimerEngineState): TimerEngineState {
   const workMs = Math.max(1000, program.workSeconds * 1000);
   const restMs = Math.max(0, program.restSeconds * 1000);
   const prepMs = Math.max(0, program.prepSeconds * 1000);
+  const currentCycle = getEffectiveCurrentCycle(state);
 
   switch (phase) {
     case 'IDLE':
@@ -202,6 +296,7 @@ export function getPrevPhaseState(state: TimerEngineState): TimerEngineState {
             ...state,
             phase: 'REST',
             currentRound: currentRound - 1,
+            currentCycle,
             remainingMs: restMs,
             phaseDurationMs: restMs,
           };
@@ -210,6 +305,27 @@ export function getPrevPhaseState(state: TimerEngineState): TimerEngineState {
           ...state,
           phase: 'WORK',
           currentRound: currentRound - 1,
+          currentCycle,
+          remainingMs: workMs,
+          phaseDurationMs: workMs,
+        };
+      }
+      if (currentCycle > 1) {
+        if (restMs > 0) {
+          return {
+            ...state,
+            phase: 'REST',
+            currentRound: program.rounds,
+            currentCycle: currentCycle - 1,
+            remainingMs: restMs,
+            phaseDurationMs: restMs,
+          };
+        }
+        return {
+          ...state,
+          phase: 'WORK',
+          currentRound: program.rounds,
+          currentCycle: currentCycle - 1,
           remainingMs: workMs,
           phaseDurationMs: workMs,
         };
@@ -219,6 +335,7 @@ export function getPrevPhaseState(state: TimerEngineState): TimerEngineState {
           ...state,
           phase: 'PREP',
           currentRound: 1,
+          currentCycle: 1,
           remainingMs: prepMs,
           phaseDurationMs: prepMs,
         };
@@ -231,6 +348,7 @@ export function getPrevPhaseState(state: TimerEngineState): TimerEngineState {
         ...state,
         phase: 'WORK',
         currentRound,
+        currentCycle,
         remainingMs: workMs,
         phaseDurationMs: workMs,
       };
@@ -241,6 +359,7 @@ export function getPrevPhaseState(state: TimerEngineState): TimerEngineState {
         ...state,
         phase: 'WORK',
         currentRound: program.rounds,
+        currentCycle,
         remainingMs: workMs,
         phaseDurationMs: workMs,
         isPaused: true,
@@ -260,8 +379,13 @@ export function advanceWithOvershoot(
   let remainingOvershoot = Math.max(0, overshootMs);
   let cursor = state;
   const audioEvents: AudioCue[] = [];
+  const workMs = Math.max(1000, state.program.workSeconds * 1000);
+  const restMs = Math.max(0, state.program.restSeconds * 1000);
+  const rounds = Math.max(1, Math.round(state.program.rounds));
+  const repeatCount = normalizeRepeatCount(state.program.repeatCount);
+  const fullCycleDurationMs = rounds * (workMs + restMs);
 
-  for (let guard = 0; guard < 250; guard++) {
+  for (let guard = 0; guard < 500; guard++) {
     const { nextState, audioEvent } = getNextPhaseState(cursor);
     if (audioEvent) {
       audioEvents.push(audioEvent);
@@ -270,6 +394,29 @@ export function advanceWithOvershoot(
 
     if (cursor.phase === 'FINISHED' || cursor.phase === 'IDLE') {
       return { nextState: cursor, audioEvents };
+    }
+
+    // Fast-forward full repetitions in O(1) to stay drift-free across long sleeps / infinite loops
+    if (
+      cursor.phase === 'WORK' &&
+      cursor.currentRound === 1 &&
+      fullCycleDurationMs > 0 &&
+      remainingOvershoot >= fullCycleDurationMs
+    ) {
+      const cursorCycle = getEffectiveCurrentCycle(cursor);
+      const rawSkippable = Math.floor(remainingOvershoot / fullCycleDurationMs);
+      const skippable =
+        repeatCount === INFINITE_REPEAT_COUNT
+          ? rawSkippable
+          : Math.min(rawSkippable, Math.max(0, repeatCount - cursorCycle));
+      if (skippable > 0) {
+        remainingOvershoot -= skippable * fullCycleDurationMs;
+        cursor = {
+          ...cursor,
+          currentCycle: cursorCycle + skippable,
+        };
+        audioEvents.push(restMs > 0 ? 'HAJIME' : 'ROUND_TRANSITION');
+      }
     }
 
     if (remainingOvershoot < cursor.phaseDurationMs) {
@@ -308,17 +455,24 @@ export function restartCurrentPhaseState(state: TimerEngineState): TimerEngineSt
 
 export interface SessionSummaryStats {
   rounds: number;
+  roundsPerCycle: number;
+  cycles: number;
   totalWorkSeconds: number;
   totalRestSeconds: number;
   totalSessionSeconds: number;
 }
 
 export function computeSessionSummary(program: WorkoutProgram): SessionSummaryStats {
-  const rounds = Math.max(1, Math.round(program.rounds));
+  const roundsPerCycle = Math.max(1, Math.round(program.rounds));
+  const repeatCount = normalizeRepeatCount(program.repeatCount);
+  const cycles = repeatCount === INFINITE_REPEAT_COUNT ? 1 : repeatCount;
+  const rounds = roundsPerCycle * cycles;
   const totalWorkSeconds = rounds * Math.max(0, Math.round(program.workSeconds));
   const totalRestSeconds = Math.max(0, rounds - 1) * Math.max(0, Math.round(program.restSeconds));
   return {
     rounds,
+    roundsPerCycle,
+    cycles,
     totalWorkSeconds,
     totalRestSeconds,
     totalSessionSeconds: totalWorkSeconds + totalRestSeconds,
@@ -403,6 +557,7 @@ export function createQuickPresetProgram(
     restSeconds: 0,
     prepSeconds,
     warningSeconds,
+    repeatCount: 1,
     createdAt: now,
     updatedAt: now,
   };

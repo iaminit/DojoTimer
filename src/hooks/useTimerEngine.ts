@@ -6,6 +6,7 @@ import {
   createIdleState,
   createQuickPresetProgram,
   deriveVisualState,
+  getEffectiveCurrentCycle,
   getNextPhaseState,
   getPrevPhaseState,
   resolveEdgeCountdownCue,
@@ -108,7 +109,7 @@ export function useTimerEngine(
       seedState.program.workSeconds > seedState.program.warningSeconds &&
       seedState.remainingMs > 0 &&
       seedState.remainingMs <= seedState.program.warningSeconds * 1000
-        ? `WARN-${seedState.currentRound}`
+        ? `WARN-${getEffectiveCurrentCycle(seedState)}-${seedState.currentRound}`
         : '';
   }
   const lastCountdownBeepKeyRef = useRef<string>('');
@@ -160,14 +161,14 @@ export function useTimerEngine(
 
     // Pre-cue cinematografico dell'animazione gong (Karateka/Sumotori/Judoka):
     // avvia il caricamento prima dello 00:00 così il colpo impatta al millisecondo con `gong.mp3`.
-    const leadsIntoGong =
-      current.phase === 'PREP' ||
-      (current.phase === 'REST' && current.currentRound < current.program.rounds);
+    // Ogni fase REST (sia tra round sia tra ripetizioni del programma) porta a un WORK con gong.
+    const currentCycle = getEffectiveCurrentCycle(current);
+    const leadsIntoGong = current.phase === 'PREP' || current.phase === 'REST';
     if (leadsIntoGong && MAX_GONG_CLIP_IMPACT_MS > 0 && current.remainingMs > 0) {
       const gongDelayAfterZeroMs =
         soundEngine.getMode() === 'VOICE_GONG' ? Math.round(HAJIME_GONG_DELAY_SEC * 1000) : 0;
       const msUntilGong = current.remainingMs + gongDelayAfterZeroMs;
-      const preCueKey = `${current.phase}-${current.currentRound}`;
+      const preCueKey = `${current.phase}-${currentCycle}-${current.currentRound}`;
       if (msUntilGong <= MAX_GONG_CLIP_IMPACT_MS && lastGongPreCueKeyRef.current !== preCueKey) {
         lastGongPreCueKeyRef.current = preCueKey;
         soundEngine.emitGongVisualCue(msUntilGong, preCueKey);
@@ -186,7 +187,7 @@ export function useTimerEngine(
       current.remainingMs > 0 &&
       current.remainingMs <= current.program.warningSeconds * 1000
     ) {
-      const warnKey = `WARN-${current.currentRound}`;
+      const warnKey = `WARN-${currentCycle}-${current.currentRound}`;
       if (lastWarningKeyRef.current !== warnKey) {
         lastWarningKeyRef.current = warnKey;
         soundEngine.playWarningBell();

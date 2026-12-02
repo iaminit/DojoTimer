@@ -1,4 +1,10 @@
-import { advanceWithOvershoot, type TimerEngineState } from '../engine/timerMachine';
+import {
+  advanceWithOvershoot,
+  getEffectiveCurrentCycle,
+  INFINITE_REPEAT_COUNT,
+  normalizeRepeatCount,
+  type TimerEngineState,
+} from '../engine/timerMachine';
 import type { DisciplineMode, WorkoutProgram } from '../types/timer';
 import { sanitizeWorkoutProgram, STORAGE_KEYS } from './storage';
 
@@ -13,6 +19,7 @@ export interface PersistedTimerSession {
   program: WorkoutProgram;
   phase: PersistableTimerPhase;
   currentRound: number;
+  currentCycle?: number;
   remainingMs: number;
   phaseDurationMs: number;
   isPaused: boolean;
@@ -109,6 +116,13 @@ export function restorePersistedSession(
   }
 
   const currentRound = Math.min(sanitizedProgram.rounds, Math.max(1, Math.round(obj.currentRound)));
+  const repeatCount = normalizeRepeatCount(sanitizedProgram.repeatCount);
+  const rawCycle =
+    typeof obj.currentCycle === 'number' && Number.isFinite(obj.currentCycle)
+      ? Math.max(1, Math.round(obj.currentCycle))
+      : 1;
+  const currentCycle =
+    repeatCount === INFINITE_REPEAT_COUNT ? rawCycle : Math.min(repeatCount, rawCycle);
   const remainingMs = Math.min(canonicalPhaseDurationMs, Math.max(1, obj.remainingMs));
   const activeQuickPresetMinutes =
     typeof obj.activeQuickPresetMinutes === 'number' &&
@@ -121,6 +135,7 @@ export function restorePersistedSession(
     program: sanitizedProgram,
     phase: obj.phase,
     currentRound,
+    currentCycle,
     remainingMs,
     phaseDurationMs: canonicalPhaseDurationMs,
     isPaused: obj.isPaused,
@@ -184,6 +199,7 @@ export function savePersistedSession(
     program: state.program,
     phase: state.phase,
     currentRound: state.currentRound,
+    currentCycle: getEffectiveCurrentCycle(state),
     remainingMs: Math.max(1, state.remainingMs),
     phaseDurationMs: state.phaseDurationMs,
     isPaused: state.isPaused,

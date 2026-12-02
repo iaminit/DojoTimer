@@ -4,7 +4,13 @@ import { DisplaySettingsModal } from './components/DisplaySettingsModal';
 import { MinimalTimerScreen } from './components/MinimalTimerScreen';
 import { SetupScreen } from './components/SetupScreen';
 import { DISCIPLINES } from './config/disciplines';
-import { deriveVisualState, type TimerEngineState } from './engine/timerMachine';
+import {
+  deriveVisualState,
+  getEffectiveCurrentCycle,
+  INFINITE_REPEAT_COUNT,
+  normalizeRepeatCount,
+  type TimerEngineState,
+} from './engine/timerMachine';
 import { useNativeBackHandler } from './hooks/useNativeBackHandler';
 import { useTimerEngine } from './hooks/useTimerEngine';
 import {
@@ -246,6 +252,15 @@ export function App() {
       state.phase !== 'IDLE' &&
       state.phase !== 'FINISHED';
     const clock = getClockDisplay(state.remainingMs);
+    const repeatCount = normalizeRepeatCount(state.program.repeatCount);
+    const currentCycle = getEffectiveCurrentCycle(state);
+    const roundLabel = !isTimerActive
+      ? ''
+      : repeatCount !== 1
+        ? `R ${state.currentRound}/${state.program.rounds} • Ciclo ${currentCycle}/${
+            repeatCount === INFINITE_REPEAT_COUNT ? '∞' : repeatCount
+          }`
+        : `Round ${state.currentRound} / ${state.program.rounds}`;
     syncNativeTimerState({
       active: isTimerActive,
       running: isRunning,
@@ -253,19 +268,19 @@ export function App() {
       phaseLabel: isTimerActive
         ? resolveTimerPhaseBannerLabel(state.phase, state.program.discipline)
         : '',
-      roundLabel: isTimerActive
-        ? `Round ${state.currentRound} / ${state.program.rounds}`
-        : '',
+      roundLabel,
       timeText: `${clock.minutes}:${clock.seconds}`,
       remainingMs: state.remainingMs,
       colorHex: timerTheme.hex,
     });
   }, [
     screen,
+    state.currentCycle,
     state.currentRound,
     state.isPaused,
     state.phase,
     state.program.discipline,
+    state.program.repeatCount,
     state.program.rounds,
     state.remainingMs,
     timerTheme.hex,

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ChevronRight, Pencil, Play, Power } from 'lucide-react';
 import { DISCIPLINES } from '../config/disciplines';
+import { INFINITE_REPEAT_COUNT, normalizeRepeatCount } from '../engine/timerMachine';
 import type { DisciplineMode, WorkoutProgram } from '../types/timer';
 import { calculateTotalDurationSeconds, formatMMSS } from '../utils/formatTime';
 
@@ -160,7 +161,9 @@ export function DisciplineLandingScreen({
                       className="tabular-digits shrink-0 text-xs font-extrabold tracking-wider sm:text-sm"
                       style={{ color: accentHex }}
                     >
-                      {formatMMSS(totalDurationSec)}
+                      {normalizeRepeatCount(baseProgram.repeatCount) === INFINITE_REPEAT_COUNT
+                        ? `∞ • ${formatMMSS(totalDurationSec)}`
+                        : formatMMSS(totalDurationSec)}
                     </span>
                   </div>
 
@@ -168,6 +171,11 @@ export function DisciplineLandingScreen({
                     {baseProgram.rounds} Round • {formatMMSS(baseProgram.workSeconds)} • Rec{' '}
                     {formatMMSS(baseProgram.restSeconds)}
                     {baseProgram.prepSeconds > 0 ? ` • Prep ${baseProgram.prepSeconds}s` : ''}
+                    {normalizeRepeatCount(baseProgram.repeatCount) === INFINITE_REPEAT_COUNT
+                      ? ' • ∞'
+                      : normalizeRepeatCount(baseProgram.repeatCount) > 1
+                        ? ` • ${normalizeRepeatCount(baseProgram.repeatCount)}×`
+                        : ''}
                   </p>
 
                   <div className="grid grid-cols-2 gap-2.5 [@media(orientation:landscape)_and_(max-height:520px)]:gap-2">

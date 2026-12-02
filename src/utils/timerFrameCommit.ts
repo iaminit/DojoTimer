@@ -37,6 +37,7 @@ export function shouldCommitTimerFrame(
   if (
     committed.phase !== candidate.phase ||
     committed.currentRound !== candidate.currentRound ||
+    (committed.currentCycle ?? 1) !== (candidate.currentCycle ?? 1) ||
     committed.isPaused !== candidate.isPaused ||
     committed.phaseDurationMs !== candidate.phaseDurationMs ||
     committed.program.id !== candidate.program.id ||

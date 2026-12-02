@@ -206,6 +206,8 @@ describe('restartCurrentPhaseState & computeSessionSummary', () => {
   it('computes accurate completed rounds and total work/rest durations', () => {
     expect(computeSessionSummary(SAMPLE_PROGRAM)).toEqual({
       rounds: 6,
+      roundsPerCycle: 6,
+      cycles: 1,
       totalWorkSeconds: 1080,
       totalRestSeconds: 300,
       totalSessionSeconds: 1380,

@@ -48,6 +48,8 @@ export const PROGRAM_LIMITS = {
   restSeconds: { min: 0, max: 3600 },
   prepSeconds: { min: 0, max: 300 },
   warningSeconds: { min: 0, max: 120 },
+  /** 0 = infinito (∞), 1 = 1 volta (default), 2..99 = N cicli */
+  repeatCount: { min: 0, max: 99 },
 } as const;
 
 export const MAX_IMPORT_JSON_BYTES = 512 * 1024; // 512 KB max JSON import size
@@ -159,6 +161,7 @@ export function createDefaultPrograms(now = Date.now()): WorkoutProgram[] {
       restSeconds: 60,
       prepSeconds: 10,
       warningSeconds: 30,
+      repeatCount: 1,
       createdAt: now,
       updatedAt: now,
     },
@@ -171,6 +174,7 @@ export function createDefaultPrograms(now = Date.now()): WorkoutProgram[] {
       restSeconds: 60,
       prepSeconds: 10,
       warningSeconds: 30,
+      repeatCount: 1,
       createdAt: now + 1,
       updatedAt: now + 1,
     },
@@ -262,6 +266,12 @@ export function sanitizeWorkoutProgram(raw: unknown): WorkoutProgram | null {
       PROGRAM_LIMITS.warningSeconds.min,
       PROGRAM_LIMITS.warningSeconds.max,
       30,
+    ),
+    repeatCount: clampInt(
+      obj.repeatCount,
+      PROGRAM_LIMITS.repeatCount.min,
+      PROGRAM_LIMITS.repeatCount.max,
+      1,
     ),
     createdAt:
       typeof obj.createdAt === 'number' && Number.isFinite(obj.createdAt) ? obj.createdAt : now,
@@ -378,13 +388,14 @@ export function getDefaultSetupConfig(discipline: DisciplineMode): QuickSetupCon
     rounds: 6,
     prepSeconds: 10,
     warningSeconds: 30,
+    repeatCount: 1,
   };
 }
 
 export function programToSetupConfig(
   program: Pick<
     WorkoutProgram,
-    'workSeconds' | 'restSeconds' | 'rounds' | 'prepSeconds' | 'warningSeconds'
+    'workSeconds' | 'restSeconds' | 'rounds' | 'prepSeconds' | 'warningSeconds' | 'repeatCount'
   >,
 ): QuickSetupConfig {
   return {
@@ -412,6 +423,12 @@ export function programToSetupConfig(
       PROGRAM_LIMITS.warningSeconds.min,
       PROGRAM_LIMITS.warningSeconds.max,
       30,
+    ),
+    repeatCount: clampInt(
+      program.repeatCount,
+      PROGRAM_LIMITS.repeatCount.min,
+      PROGRAM_LIMITS.repeatCount.max,
+      1,
     ),
   };
 }
@@ -456,6 +473,12 @@ export function loadSetupConfig(discipline: DisciplineMode): QuickSetupConfig {
         PROGRAM_LIMITS.warningSeconds.min,
         PROGRAM_LIMITS.warningSeconds.max,
         defaults.warningSeconds,
+      ),
+      repeatCount: clampInt(
+        parsed.repeatCount,
+        PROGRAM_LIMITS.repeatCount.min,
+        PROGRAM_LIMITS.repeatCount.max,
+        defaults.repeatCount,
       ),
     };
   } catch {

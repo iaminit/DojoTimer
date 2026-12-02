@@ -7,6 +7,7 @@ import {
   Play,
   Power,
   RefreshCw,
+  Repeat,
   RotateCcw,
   SkipBack,
   SkipForward,
@@ -16,6 +17,9 @@ import {
 } from 'lucide-react';
 import {
   computeSessionSummary,
+  getEffectiveCurrentCycle,
+  INFINITE_REPEAT_COUNT,
+  normalizeRepeatCount,
   REST_SCRUB_MIN_REMAINING_MS,
   type TimerEngineState,
 } from '../engine/timerMachine';
@@ -127,6 +131,11 @@ export function MinimalTimerScreen({
 }: MinimalTimerScreenProps) {
   const isFinished = state.phase === 'FINISHED';
   const isProLayout = timerLayout === 'PRO';
+  const repeatCount = normalizeRepeatCount(state.program.repeatCount);
+  const currentCycle = getEffectiveCurrentCycle(state);
+  const hasRepeats = repeatCount !== 1;
+  const cycleCounterText =
+    repeatCount === INFINITE_REPEAT_COUNT ? `${currentCycle}/∞` : `${currentCycle}/${repeatCount}`;
   const bgOpacityAlpha = (Math.min(100, Math.max(0, backgroundOpacity)) / 100).toFixed(2);
   const phaseBannerLabel = resolveTimerPhaseBannerLabel(state.phase, state.program.discipline);
   const proClock = getClockDisplay(state.remainingMs);
@@ -652,6 +661,7 @@ export function MinimalTimerScreen({
             style={{ color: pipAccentHex }}
           >
             R {state.currentRound}/{state.program.rounds}
+            {hasRepeats ? ` • ${cycleCounterText}` : ''}
           </span>
         </div>
 
@@ -828,6 +838,22 @@ export function MinimalTimerScreen({
                 >
                   {state.currentRound} / {state.program.rounds}
                 </span>
+                {hasRepeats && (
+                  <>
+                    <span className="mx-2 h-3.5 w-px bg-white/20" aria-hidden="true" />
+                    <span
+                      className="tabular-digits inline-flex items-center gap-1 text-[13px] font-bold text-white/90 sm:text-[15px]"
+                      aria-label={
+                        repeatCount === INFINITE_REPEAT_COUNT
+                          ? `Ciclo ${currentCycle} infinito`
+                          : `Ciclo ${currentCycle} di ${repeatCount}`
+                      }
+                    >
+                      <Repeat className="h-3.5 w-3.5 shrink-0 opacity-85" style={{ color: proPalette.hex }} />
+                      <span>{cycleCounterText}</span>
+                    </span>
+                  </>
+                )}
               </div>
 
               {/* Landscape Unified Capsule: Dot + Phase | ROUND X / Y */}
@@ -855,6 +881,22 @@ export function MinimalTimerScreen({
                     {state.currentRound} / {state.program.rounds}
                   </span>
                 </span>
+                {hasRepeats && (
+                  <>
+                    <span className="h-4 w-px bg-white/20" aria-hidden="true" />
+                    <span
+                      className="tabular-digits inline-flex items-center gap-1 text-white/90"
+                      aria-label={
+                        repeatCount === INFINITE_REPEAT_COUNT
+                          ? `Ciclo ${currentCycle} infinito`
+                          : `Ciclo ${currentCycle} di ${repeatCount}`
+                      }
+                    >
+                      <Repeat className="h-3.5 w-3.5 shrink-0 opacity-85" style={{ color: proPalette.hex }} />
+                      <span>{cycleCounterText}</span>
+                    </span>
+                  </>
+                )}
               </div>
             </div>
 
@@ -906,6 +948,22 @@ export function MinimalTimerScreen({
               >
                 {state.currentRound} / {state.program.rounds}
               </span>
+              {hasRepeats && (
+                <>
+                  <span className="mx-1 h-3.5 w-px bg-white/25" aria-hidden="true" />
+                  <span
+                    className="tabular-digits inline-flex items-center gap-1 text-xs font-extrabold text-white/90 sm:text-sm"
+                    aria-label={
+                      repeatCount === INFINITE_REPEAT_COUNT
+                        ? `Ciclo ${currentCycle} infinito`
+                        : `Ciclo ${currentCycle} di ${repeatCount}`
+                    }
+                  >
+                    <Repeat className="h-3.5 w-3.5 shrink-0" style={{ color: theme.hex }} />
+                    <span>{cycleCounterText}</span>
+                  </span>
+                </>
+              )}
             </div>
 
             <div
@@ -1042,6 +1100,11 @@ export function MinimalTimerScreen({
                   </span>
                   <span className="tabular-digits mt-0.5 text-lg font-extrabold text-white sm:text-xl">
                     {sessionSummary.rounds}
+                    {sessionSummary.cycles > 1 && (
+                      <span className="ml-1 text-xs font-bold text-slate-400">
+                        ({sessionSummary.cycles}×{sessionSummary.roundsPerCycle})
+                      </span>
+                    )}
                   </span>
                 </div>
                 <div className="flex flex-col items-center rounded-2xl border border-white/12 bg-black/80 px-3 py-2.5">

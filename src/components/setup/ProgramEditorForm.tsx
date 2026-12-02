@@ -1,4 +1,5 @@
 import { Check } from 'lucide-react';
+import { normalizeRepeatCount } from '../../engine/timerMachine';
 import { generateUuid, PROGRAM_LIMITS, sanitizeTextInput } from '../../services/storage';
 import type { DisciplineMode, WorkoutProgram } from '../../types/timer';
 import { calculateTotalDurationSeconds, formatMMSS } from '../../utils/formatTime';
@@ -16,6 +17,7 @@ export interface ProgramDraft {
   restSeconds: number;
   prepSeconds: number;
   warningSeconds: number;
+  repeatCount: number;
 }
 
 const TAB_ORDER: readonly DisciplineMode[] = ['JUDO', 'BJJ'];
@@ -32,6 +34,7 @@ export function programToDraft(program: WorkoutProgram): ProgramDraft {
     restSeconds: program.restSeconds % 60,
     prepSeconds: program.prepSeconds,
     warningSeconds: program.warningSeconds,
+    repeatCount: normalizeRepeatCount(program.repeatCount),
   };
 }
 
@@ -47,6 +50,7 @@ export function createEmptyDraft(discipline: DisciplineMode): ProgramDraft {
     restSeconds: 0,
     prepSeconds: 10,
     warningSeconds: 30,
+    repeatCount: 1,
   };
 }
 
@@ -90,6 +94,11 @@ export function buildProgramFromDraft(
     PROGRAM_LIMITS.warningSeconds.min,
     PROGRAM_LIMITS.warningSeconds.max,
   );
+  const repeatCount = clampField(
+    draft.repeatCount,
+    PROGRAM_LIMITS.repeatCount.min,
+    PROGRAM_LIMITS.repeatCount.max,
+  );
 
   return {
     id: existing?.id ?? draft.id ?? idGenerator(),
@@ -100,6 +109,7 @@ export function buildProgramFromDraft(
     restSeconds,
     prepSeconds,
     warningSeconds,
+    repeatCount,
     createdAt: existing?.createdAt ?? now,
     updatedAt: now,
   };
@@ -122,11 +132,13 @@ export function ProgramEditorForm({
 }: ProgramEditorFormProps) {
   const draftTotalWorkSeconds = Math.max(5, draft.workMinutes * 60 + draft.workSeconds);
   const draftTotalRestSeconds = Math.max(0, draft.restMinutes * 60 + draft.restSeconds);
+  const draftRepeatCount = normalizeRepeatCount(draft.repeatCount);
   const draftTotalSessionSeconds = calculateTotalDurationSeconds({
     rounds: draft.rounds,
     workSeconds: draftTotalWorkSeconds,
     restSeconds: draftTotalRestSeconds,
     prepSeconds: draft.prepSeconds,
+    repeatCount: draftRepeatCount,
   });
 
   return (
@@ -265,41 +277,64 @@ export function ProgramEditorForm({
           onChange={(restSeconds) => onChangeDraft((prev) => ({ ...prev, restSeconds }))}
         />
 
-        <div className="sm:col-span-2">
-          <EditorStepper
-            label="Preavviso al termine"
-            value={draft.warningSeconds}
-            displayValue={
-              draft.warningSeconds === 0 ? 'Disattivato' : formatMMSS(draft.warningSeconds)
-            }
-            min={0}
-            max={120}
-            step={5}
-            accentHex="#FF5252"
-            onChange={(warningSeconds) => onChangeDraft((prev) => ({ ...prev, warningSeconds }))}
-          />
-        </div>
+        <EditorStepper
+          label="Preavviso al termine"
+          value={draft.warningSeconds}
+          displayValue={
+            draft.warningSeconds === 0 ? 'Disattivato' : formatMMSS(draft.warningSeconds)
+          }
+          min={0}
+          max={120}
+          step={5}
+          accentHex="#FF5252"
+          onChange={(warningSeconds) => onChangeDraft((prev) => ({ ...prev, warningSeconds }))}
+        />
+
+        <EditorStepper
+          label="Ripetizioni (∞ o 1-99)"
+          value={draftRepeatCount}
+          displayValue={draftRepeatCount === 0 ? '∞' : `${draftRepeatCount}×`}
+          min={PROGRAM_LIMITS.repeatCount.min}
+          max={PROGRAM_LIMITS.repeatCount.max}
+          step={1}
+          accentHex={theme.hex}
+          onChange={(repeatCount) => onChangeDraft((prev) => ({ ...prev, repeatCount }))}
+        />
       </div>
 
       <div
-        className="flex items-center justify-between rounded-xl border px-4 py-3"
+        className="flex items-center justify-between gap-3 rounded-xl border px-4 py-3"
         style={{
           borderColor: `rgba(${theme.rgb}, 0.5)`,
           backgroundColor: `rgba(${theme.rgb}, 0.08)`,
         }}
       >
-        <div className="flex flex-col">
+        <div className="flex min-w-0 flex-col">
           <span className="text-[11px] font-bold tracking-wider text-slate-300 uppercase">
-            Durata Totale Calcolata
+            {draftRepeatCount === 0 ? 'Durata per Ciclo (∞)' : 'Durata Totale Calcolata'}
           </span>
           <span className="text-xs text-slate-400">
             {draft.prepSeconds}s prep + {draft.rounds}×{formatMMSS(draftTotalWorkSeconds)}
-            {draft.rounds > 1 ? ` + ${draft.rounds - 1}×${formatMMSS(draftTotalRestSeconds)} rec` : ''}
+            {draft.rounds > 1 || draftRepeatCount !== 1
+              ? ` + rec ${formatMMSS(draftTotalRestSeconds)}`
+              : ''}
+            {draftRepeatCount === 0
+              ? ' • ciclo infinito'
+              : draftRepeatCount > 1
+                ? ` × ${draftRepeatCount} cicli`
+                : ''}
           </span>
         </div>
-        <span className="tabular-digits text-2xl font-bold" style={{ color: theme.hex }}>
-          {formatMMSS(draftTotalSessionSeconds)}
-        </span>
+        <div className="flex shrink-0 flex-col items-end">
+          <span className="tabular-digits text-2xl font-bold" style={{ color: theme.hex }}>
+            {draftRepeatCount === 0 ? '∞' : formatMMSS(draftTotalSessionSeconds)}
+          </span>
+          {draftRepeatCount === 0 && (
+            <span className="tabular-digits text-[11px] font-semibold text-slate-400">
+              {formatMMSS(draftTotalSessionSeconds)} / ciclo
+            </span>
+          )}
+        </div>
       </div>
 
       <button

@@ -695,6 +695,7 @@ describe('bugfixes verification (2026-11-18 report)', () => {
       rounds: 8,
       prepSeconds: 180,
       warningSeconds: 45,
+      repeatCount: 1,
     });
 
     saveSetupConfig('BJJ', { ...synced, workSeconds: 5 });

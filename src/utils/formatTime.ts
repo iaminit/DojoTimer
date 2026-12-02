@@ -1,3 +1,4 @@
+import { normalizeRepeatCount } from '../engine/timerMachine';
 import type { WorkoutProgram } from '../types/timer';
 
 export interface ClockDisplay {
@@ -8,17 +9,24 @@ export interface ClockDisplay {
 }
 
 /**
- * Calcola la durata totale della sessione in secondi:
- * prepSeconds + (rounds * workSeconds) + ((rounds - 1) * restSeconds)
+ * Calcola la durata di un singolo ciclo (o della sessione intera se repeatCount finito >= 1):
+ * - repeatCount === 1 (default): prepSeconds + (rounds * workSeconds) + ((rounds - 1) * restSeconds)
+ * - repeatCount > 1: include il recupero tra ogni ciclo -> prep + (rounds * repeatCount) * work + ((rounds * repeatCount) - 1) * rest
+ * - repeatCount === 0 (∞): restituisce la durata di un singolo ciclo (prep + rounds * work + (rounds - 1) * rest)
  */
 export function calculateTotalDurationSeconds(
-  program: Pick<WorkoutProgram, 'prepSeconds' | 'rounds' | 'workSeconds' | 'restSeconds'>,
+  program: Pick<WorkoutProgram, 'prepSeconds' | 'rounds' | 'workSeconds' | 'restSeconds'> & {
+    repeatCount?: number;
+  },
 ): number {
   const prep = Math.max(0, Math.trunc(program.prepSeconds));
   const rounds = Math.max(1, Math.trunc(program.rounds));
   const work = Math.max(0, Math.trunc(program.workSeconds));
   const rest = Math.max(0, Math.trunc(program.restSeconds));
-  return prep + rounds * work + Math.max(0, rounds - 1) * rest;
+  const repeatCount = normalizeRepeatCount(program.repeatCount);
+  const effectiveCycles = repeatCount === 0 ? 1 : repeatCount;
+  const totalRounds = rounds * effectiveCycles;
+  return prep + totalRounds * work + Math.max(0, totalRounds - 1) * rest;
 }
 
 /**

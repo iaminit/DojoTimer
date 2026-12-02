@@ -100,7 +100,13 @@ export function SetupScreen({
   const judoCount = programs.filter((p) => p.discipline === 'JUDO').length;
   const bjjCount = programs.filter((p) => p.discipline === 'BJJ').length;
 
-  const defaultProgramName = `${discipline} ${setupConfig.rounds}×${formatMMSS(setupConfig.workSeconds)}`;
+  const repeatSuffix =
+    setupConfig.repeatCount === 0
+      ? ' • ∞'
+      : setupConfig.repeatCount > 1
+        ? ` (${setupConfig.repeatCount}×)`
+        : '';
+  const defaultProgramName = `${discipline} ${setupConfig.rounds}×${formatMMSS(setupConfig.workSeconds)}${repeatSuffix}`;
 
   const handleStartConfiguredTimer = () => {
     const now = Date.now();
@@ -113,6 +119,7 @@ export function SetupScreen({
       restSeconds: setupConfig.restSeconds,
       prepSeconds: setupConfig.prepSeconds,
       warningSeconds: setupConfig.warningSeconds,
+      repeatCount: setupConfig.repeatCount,
       createdAt: now,
       updatedAt: now,
     };
@@ -134,6 +141,7 @@ export function SetupScreen({
       restSeconds: setupConfig.restSeconds,
       prepSeconds: setupConfig.prepSeconds,
       warningSeconds: setupConfig.warningSeconds,
+      repeatCount: setupConfig.repeatCount,
       createdAt: now,
       updatedAt: now,
     };
@@ -152,6 +160,9 @@ export function SetupScreen({
       : setupConfig.warningSeconds >= setupConfig.workSeconds
         ? 'Preavviso fine (> round)'
         : 'Preavviso al termine';
+
+  const repeatSubtitle =
+    setupConfig.repeatCount === 0 ? 'Ripetizioni (ciclo infinito)' : 'Ripetizioni programma';
 
   const workStepDown = setupConfig.workSeconds <= 15 ? 5 : 15;
   const workStepUp = setupConfig.workSeconds < 15 ? 5 : 15;
@@ -235,13 +246,13 @@ export function SetupScreen({
         </div>
       </header>
 
-      {/* VIEW 1: SINGLE-PAGE 5-ROW SETTINGS SCREEN (scrollable in compact landscape) */}
+      {/* VIEW 1: SINGLE-PAGE 6-ROW SETTINGS SCREEN (scrollable in compact viewports) */}
       {view === 'SETTINGS' ? (
         <section className="flex min-h-0 flex-1 flex-col" aria-label="Settaggi Timer">
           <div className="dojo-scroll min-h-0 flex-1 overflow-y-auto pt-1 pb-2 pl-[max(1.25rem,env(safe-area-inset-left,0px))] pr-[max(1.25rem,env(safe-area-inset-right,0px))] sm:px-6">
             <div className="mx-auto flex min-h-full w-full max-w-xl flex-col justify-evenly divide-y divide-white/12 [@media(orientation:landscape)_and_(max-height:520px)]:grid [@media(orientation:landscape)_and_(max-height:520px)]:min-h-0 [@media(orientation:landscape)_and_(max-height:520px)]:max-w-4xl [@media(orientation:landscape)_and_(max-height:520px)]:grid-cols-2 [@media(orientation:landscape)_and_(max-height:520px)]:gap-x-6 [@media(orientation:landscape)_and_(max-height:520px)]:divide-y-0">
               {/* Row 1: Durata del Round */}
-              <div className="flex items-center justify-between gap-4 py-2 sm:py-3 [@media(orientation:landscape)_and_(max-height:520px)]:border-b [@media(orientation:landscape)_and_(max-height:520px)]:border-white/12 [@media(orientation:landscape)_and_(max-height:520px)]:py-2">
+              <div className="flex items-center justify-between gap-4 py-1.5 sm:py-2.5 [@media(orientation:landscape)_and_(max-height:520px)]:border-b [@media(orientation:landscape)_and_(max-height:520px)]:border-white/12 [@media(orientation:landscape)_and_(max-height:520px)]:py-2">
               <ScrubbableValueControl
                 value={setupConfig.workSeconds}
                 displayValue={formatMMSS(setupConfig.workSeconds)}
@@ -291,7 +302,7 @@ export function SetupScreen({
             </div>
 
               {/* Row 2: Tempo di Riposo */}
-              <div className="flex items-center justify-between gap-4 py-2 sm:py-3 [@media(orientation:landscape)_and_(max-height:520px)]:border-b [@media(orientation:landscape)_and_(max-height:520px)]:border-white/12 [@media(orientation:landscape)_and_(max-height:520px)]:py-2">
+              <div className="flex items-center justify-between gap-4 py-1.5 sm:py-2.5 [@media(orientation:landscape)_and_(max-height:520px)]:border-b [@media(orientation:landscape)_and_(max-height:520px)]:border-white/12 [@media(orientation:landscape)_and_(max-height:520px)]:py-2">
               <ScrubbableValueControl
                 value={setupConfig.restSeconds}
                 displayValue={formatMMSS(setupConfig.restSeconds)}
@@ -344,7 +355,7 @@ export function SetupScreen({
             </div>
 
               {/* Row 3: Round */}
-              <div className="flex items-center justify-between gap-4 py-2 sm:py-3 [@media(orientation:landscape)_and_(max-height:520px)]:border-b [@media(orientation:landscape)_and_(max-height:520px)]:border-white/12 [@media(orientation:landscape)_and_(max-height:520px)]:py-2">
+              <div className="flex items-center justify-between gap-4 py-1.5 sm:py-2.5 [@media(orientation:landscape)_and_(max-height:520px)]:border-b [@media(orientation:landscape)_and_(max-height:520px)]:border-white/12 [@media(orientation:landscape)_and_(max-height:520px)]:py-2">
               <ScrubbableValueControl
                 value={setupConfig.rounds}
                 displayValue={String(setupConfig.rounds)}
@@ -385,7 +396,7 @@ export function SetupScreen({
             </div>
 
               {/* Row 4: Tempo di preparazione */}
-              <div className="flex items-center justify-between gap-4 py-2 sm:py-3 [@media(orientation:landscape)_and_(max-height:520px)]:border-b [@media(orientation:landscape)_and_(max-height:520px)]:border-white/12 [@media(orientation:landscape)_and_(max-height:520px)]:py-2">
+              <div className="flex items-center justify-between gap-4 py-1.5 sm:py-2.5 [@media(orientation:landscape)_and_(max-height:520px)]:border-b [@media(orientation:landscape)_and_(max-height:520px)]:border-white/12 [@media(orientation:landscape)_and_(max-height:520px)]:py-2">
               <ScrubbableValueControl
                 value={setupConfig.prepSeconds}
                 displayValue={formatMMSS(setupConfig.prepSeconds)}
@@ -432,7 +443,7 @@ export function SetupScreen({
             </div>
 
               {/* Row 5: Preavviso al termine (default 00:30, modificabile) */}
-              <div className="flex items-center justify-between gap-4 py-2 sm:py-3 [@media(orientation:landscape)_and_(max-height:520px)]:col-span-2 [@media(orientation:landscape)_and_(max-height:520px)]:py-2">
+              <div className="flex items-center justify-between gap-4 py-1.5 sm:py-2.5 [@media(orientation:landscape)_and_(max-height:520px)]:py-2">
               <ScrubbableValueControl
                 value={setupConfig.warningSeconds}
                 displayValue={formatMMSS(setupConfig.warningSeconds)}
@@ -474,6 +485,58 @@ export function SetupScreen({
                       warningSeconds: Math.min(
                         PROGRAM_LIMITS.warningSeconds.max,
                         setupConfig.warningSeconds + 5,
+                      ),
+                    })
+                  }
+                />
+              </div>
+            </div>
+
+              {/* Row 6: Ripetizioni del programma (0 = ∞ ciclo infinito, 1..99 = N volte) */}
+              <div className="flex items-center justify-between gap-4 py-1.5 sm:py-2.5 [@media(orientation:landscape)_and_(max-height:520px)]:py-2">
+              <ScrubbableValueControl
+                value={setupConfig.repeatCount}
+                displayValue={setupConfig.repeatCount === 0 ? '∞' : `${setupConfig.repeatCount}×`}
+                label={repeatSubtitle}
+                min={PROGRAM_LIMITS.repeatCount.min}
+                max={PROGRAM_LIMITS.repeatCount.max}
+                step={1}
+                pxPerStep={18}
+                textColor={setupConfig.repeatCount !== 1 ? theme.hex : '#FFFFFF'}
+                accentHex={theme.hex}
+                accentRgb={theme.rgb}
+                isHotspotValue={(v) => v === 0 || v === 1 || v % 5 === 0}
+                onChange={(repeatCount) => onChangeSetupConfig({ ...setupConfig, repeatCount })}
+              />
+              <div className="flex items-center gap-3 sm:gap-4">
+                <RoundStepperButton
+                  kind="minus"
+                  label={
+                    setupConfig.repeatCount === 1
+                      ? 'Imposta ripetizione infinita'
+                      : 'Diminuisci Ripetizioni programma'
+                  }
+                  disabled={setupConfig.repeatCount <= PROGRAM_LIMITS.repeatCount.min}
+                  onStep={() =>
+                    onChangeSetupConfig({
+                      ...setupConfig,
+                      repeatCount: Math.max(
+                        PROGRAM_LIMITS.repeatCount.min,
+                        setupConfig.repeatCount - 1,
+                      ),
+                    })
+                  }
+                />
+                <RoundStepperButton
+                  kind="plus"
+                  label="Aumenta Ripetizioni programma"
+                  disabled={setupConfig.repeatCount >= PROGRAM_LIMITS.repeatCount.max}
+                  onStep={() =>
+                    onChangeSetupConfig({
+                      ...setupConfig,
+                      repeatCount: Math.min(
+                        PROGRAM_LIMITS.repeatCount.max,
+                        setupConfig.repeatCount + 1,
                       ),
                     })
                   }

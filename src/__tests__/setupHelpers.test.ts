@@ -54,6 +54,7 @@ describe('ProgramEditorForm draft helpers', () => {
       restSeconds: 15,
       prepSeconds: 15,
       warningSeconds: 20,
+      repeatCount: 1,
     });
   });
 
@@ -70,6 +71,7 @@ describe('ProgramEditorForm draft helpers', () => {
         restSeconds: 0,
         prepSeconds: 999,
         warningSeconds: 999,
+        repeatCount: 999,
       },
       null,
       5000,
@@ -83,6 +85,7 @@ describe('ProgramEditorForm draft helpers', () => {
     expect(clamped.restSeconds).toBe(PROGRAM_LIMITS.restSeconds.max);
     expect(clamped.prepSeconds).toBe(PROGRAM_LIMITS.prepSeconds.max);
     expect(clamped.warningSeconds).toBe(PROGRAM_LIMITS.warningSeconds.max);
+    expect(clamped.repeatCount).toBe(PROGRAM_LIMITS.repeatCount.max);
     expect(clamped.createdAt).toBe(5000);
     expect(clamped.updatedAt).toBe(5000);
 
@@ -112,6 +115,7 @@ describe('ProgramEditorForm draft helpers', () => {
         restSeconds: 0,
         prepSeconds: -5,
         warningSeconds: -5,
+        repeatCount: -3,
       },
       existing,
       9000,
@@ -125,6 +129,7 @@ describe('ProgramEditorForm draft helpers', () => {
     expect(edited.restSeconds).toBe(0);
     expect(edited.prepSeconds).toBe(0);
     expect(edited.warningSeconds).toBe(0);
+    expect(edited.repeatCount).toBe(0);
     expect(edited.createdAt).toBe(1234);
     expect(edited.updatedAt).toBe(9000);
   });

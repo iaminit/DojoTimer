@@ -9,6 +9,8 @@ export interface WorkoutProgram {
   restSeconds: number;
   prepSeconds: number; // default 10s
   warningSeconds: number; // default 30s
+  /** Numero di ripetizioni del programma: 0 = infinito (∞), 1 = singola esecuzione (default), 2-99 = N cicli */
+  repeatCount?: number;
   createdAt: number;
   updatedAt: number;
 }
@@ -19,6 +21,8 @@ export interface QuickSetupConfig {
   rounds: number;
   prepSeconds: number;
   warningSeconds: number; // default 30s
+  /** 0 = infinito (∞), 1-99 = numero di ripetizioni del programma */
+  repeatCount: number;
 }
 
 export type TimerPhase = 'IDLE' | 'PREP' | 'WORK' | 'REST' | 'FINISHED';

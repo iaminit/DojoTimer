@@ -13,6 +13,7 @@ import {
   X,
 } from 'lucide-react';
 import { DISCIPLINES } from '../../config/disciplines';
+import { INFINITE_REPEAT_COUNT, normalizeRepeatCount } from '../../engine/timerMachine';
 import { useNativeBackHandler } from '../../hooks/useNativeBackHandler';
 import {
   exportProgramsJson,
@@ -432,6 +433,8 @@ export function SavedProgramsView({
           <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
             {visiblePrograms.map((prog) => {
               const isActive = prog.id === activeProgramId;
+              const repeatCount = normalizeRepeatCount(prog.repeatCount);
+              const isInfinite = repeatCount === INFINITE_REPEAT_COUNT;
               const totalSec = calculateTotalDurationSeconds(prog);
               const isRenaming = renamingId === prog.id;
 
@@ -504,19 +507,32 @@ export function SavedProgramsView({
                                 {prog.warningSeconds === 0 ? 'OFF' : `${prog.warningSeconds}s`}
                               </strong>
                             </span>
+                            {repeatCount !== 1 && (
+                              <span>
+                                Ripet.{' '}
+                                <strong style={{ color: theme.hex }}>
+                                  {isInfinite ? '∞' : `${repeatCount}×`}
+                                </strong>
+                              </span>
+                            )}
                           </div>
                         </div>
 
                         <div className="flex shrink-0 flex-col items-end">
                           <span className="text-[10px] font-bold tracking-wider text-slate-400 uppercase">
-                            Totale
+                            {isInfinite ? 'Ciclo' : 'Totale'}
                           </span>
                           <span
                             className="tabular-digits text-sm font-bold"
                             style={{ color: theme.hex }}
                           >
-                            {formatMMSS(totalSec)}
+                            {isInfinite ? '∞' : formatMMSS(totalSec)}
                           </span>
+                          {isInfinite && (
+                            <span className="tabular-digits text-[10px] font-semibold text-slate-400">
+                              {formatMMSS(totalSec)}
+                            </span>
+                          )}
                         </div>
                       </>
                     )}
@@ -539,7 +555,7 @@ export function SavedProgramsView({
                           type="button"
                           onClick={() => onLoadProgram(prog)}
                           className="flex min-h-[44px] items-center whitespace-nowrap rounded-xl border border-white/20 bg-black px-3 text-xs font-bold tracking-wider text-white uppercase hover:border-white/45 cursor-pointer"
-                          title="Carica i parametri nei 5 settaggi principali"
+                          title="Carica i parametri nei settaggi principali"
                         >
                           Carica
                         </button>
