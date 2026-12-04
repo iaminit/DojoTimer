@@ -75,21 +75,13 @@ import type {
 } from './types/timer';
 import { getClockDisplay } from './utils/formatTime';
 import { shouldTriggerTimerSpaceShortcut } from './utils/keyboardShortcuts';
+import { resolveLogoTimerPalette } from './utils/logoVariants';
 import { resolveTimerPhaseBannerLabel, resolveVisualTheme } from './utils/themePalette';
 
 type AppScreen = 'LANDING' | 'SETUP' | 'TIMER';
 
-function resolveDisplaySettingsForSelection(
-  discipline: DisciplineMode,
-  forceBjjScoreboard: boolean,
-): DisplaySettings {
-  const loaded = loadDisplaySettingsForDiscipline(discipline);
-  if (forceBjjScoreboard && discipline === 'BJJ' && loaded.timerLayout !== 'PRO') {
-    const forced: DisplaySettings = { ...loaded, timerLayout: 'PRO' };
-    saveDisplaySettingsForDiscipline('BJJ', forced);
-    return forced;
-  }
-  return loaded;
+function resolveDisplaySettingsForSelection(discipline: DisciplineMode): DisplaySettings {
+  return loadDisplaySettingsForDiscipline(discipline);
 }
 
 export function App() {
@@ -296,6 +288,15 @@ export function App() {
             repeatCount === INFINITE_REPEAT_COUNT ? '∞' : repeatCount
           }`
         : `Round ${state.currentRound} / ${state.program.rounds}`;
+    const nativeColorHex =
+      displaySettings.timerLayout === 'LOGO'
+        ? resolveLogoTimerPalette(
+            logoVariant,
+            state.phase,
+            clock.totalDisplaySeconds,
+            state.isPaused,
+          ).accentHex
+        : timerTheme.hex;
     syncNativeTimerState({
       active: isTimerActive,
       running: isRunning,
@@ -306,9 +307,11 @@ export function App() {
       roundLabel,
       timeText: `${clock.minutes}:${clock.seconds}`,
       remainingMs: state.remainingMs,
-      colorHex: timerTheme.hex,
+      colorHex: nativeColorHex,
     });
   }, [
+    displaySettings.timerLayout,
+    logoVariant,
     screen,
     state.currentCycle,
     state.currentRound,
@@ -473,7 +476,7 @@ export function App() {
       }
       soundEngine.setMode(nextEffectiveAudio);
       setSetupConfig(loadSetupConfig(mode));
-      setDisplaySettings(resolveDisplaySettingsForSelection(mode, true));
+      setDisplaySettings(resolveDisplaySettingsForSelection(mode));
 
       const modePrograms = programs.filter((p) => p.discipline === mode);
       const savedForModeId = loadActiveProgramIdForDiscipline(mode);
@@ -545,10 +548,10 @@ export function App() {
       soundEngine.setMode(targetAudioMode);
       if (
         program.discipline !== selectedDiscipline ||
-        (screen === 'LANDING' && program.discipline === 'BJJ')
+        screen === 'LANDING'
       ) {
         setSelectedDiscipline(program.discipline);
-        setDisplaySettings(resolveDisplaySettingsForSelection(program.discipline, true));
+        setDisplaySettings(resolveDisplaySettingsForSelection(program.discipline));
       }
       if (programsRef.current.some((p) => p.id === program.id)) {
         setActiveProgramId(program.id);
@@ -785,6 +788,7 @@ export function App() {
         state={state}
         theme={timerTheme}
         timerLayout={displaySettings.timerLayout}
+        logoVariant={logoVariant}
         backgroundOpacity={displaySettings.backgroundOpacity}
         digitScale={displaySettings.digitScale}
         vuMeterMode={vuMeterMode}
@@ -848,6 +852,8 @@ export function App() {
         onClose={() => setIsColorSettingsOpen(false)}
         discipline={selectedDiscipline}
         settings={displaySettings}
+        logoVariant={logoVariant}
+        onChangeLogoVariant={handleChangeLogoVariant}
         onUpdateSettings={handleUpdateDisplaySettings}
       />
     </>

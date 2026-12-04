@@ -62,7 +62,7 @@ function encodePng(width, height, rgbaBuffer) {
   ]);
 }
 
-// Variant B — Hinomaru (Judo Feltre palette: #FFFFFF, #141414, #E10511, wedge #6B7280 @ 18%)
+// Default Icon — Giallo / Rosso su sfondo nero (#000000, #FFD600, #FF3B30, fetta #B0B8C4 @ 24%)
 const TWO_PI = Math.PI * 2;
 const R = 176;
 const R_WEDGE = 174;
@@ -151,40 +151,40 @@ function renderHinomaruPixels(size) {
         for (let sx = 0; sx < samples; sx++) {
           const px = (x + (sx + 0.5) / samples) * scaleTo512;
 
-          // Base white judogi background #FFFFFF
-          let r = 255;
-          let g = 255;
-          let b = 255;
+          // Base pure OLED black background #000000
+          let r = 0;
+          let g = 0;
+          let b = 0;
 
-          // 1. Rounded semi-transparent pie slice (#6B7280 @ 18% alpha)
+          // 1. Rounded semi-transparent pie slice (#B0B8C4 @ 24% alpha)
           if (insideRoundedWedge(px, py)) {
-            const a = 0.18;
-            r = r * (1 - a) + 107 * a;
-            g = g * (1 - a) + 114 * a;
-            b = b * (1 - a) + 128 * a;
+            const a = 0.24;
+            r = r * (1 - a) + 176 * a;
+            g = g * (1 - a) + 184 * a;
+            b = b * (1 - a) + 196 * a;
           }
 
-          // 2. Short tangent rounded red arc (#E10511)
+          // 2. Short tangent rounded red arc (#FF3B30)
           if (
             distToArc(px, py, R, SHORT_START, SHORT_SWEEP, shortX0, shortY0, shortX1, shortY1) <= HW
           ) {
-            r = 225;
-            g = 5;
-            b = 17;
+            r = 255;
+            g = 59;
+            b = 48;
           }
 
-          // 3. Main 3/4 rounded sumi-black arc (#141414)
+          // 3. Main 3/4 rounded Dojo yellow arc (#FFD600)
           if (distToArc(px, py, R, MAIN_START, MAIN_SWEEP, mainX0, mainY0, mainX1, mainY1) <= HW) {
-            r = 20;
-            g = 20;
-            b = 20;
+            r = 255;
+            g = 214;
+            b = 0;
           }
 
-          // 4. Hinomaru red center dot (#E10511)
+          // 4. Dojo yellow center dot (#FFD600)
           if (Math.hypot(px - 256, py - 256) <= DOT_R) {
-            r = 225;
-            g = 5;
-            b = 17;
+            r = 255;
+            g = 214;
+            b = 0;
           }
 
           accR += r;
@@ -216,14 +216,14 @@ for (const item of sizes) {
 }
 
 const svgContent = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
-  <rect width="512" height="512" fill="#FFFFFF"/>
-  <g opacity="0.18">
-    <path d="M 256 256 L ${wedgeX0.toFixed(2)} ${wedgeY0.toFixed(2)} A ${R_WEDGE} ${R_WEDGE} 0 0 1 ${wedgeX1.toFixed(2)} ${wedgeY1.toFixed(2)} Z" fill="#6B7280" stroke="#6B7280" stroke-width="26" stroke-linejoin="round" stroke-linecap="round"/>
+  <rect width="512" height="512" fill="#000000"/>
+  <g opacity="0.24">
+    <path d="M 256 256 L ${wedgeX0.toFixed(2)} ${wedgeY0.toFixed(2)} A ${R_WEDGE} ${R_WEDGE} 0 0 1 ${wedgeX1.toFixed(2)} ${wedgeY1.toFixed(2)} Z" fill="#B0B8C4" stroke="#B0B8C4" stroke-width="26" stroke-linejoin="round" stroke-linecap="round"/>
   </g>
-  <path d="M ${shortX0.toFixed(2)} ${shortY0.toFixed(2)} A ${R} ${R} 0 0 1 ${shortX1.toFixed(2)} ${shortY1.toFixed(2)}" fill="none" stroke="#E10511" stroke-width="${STROKE_W}" stroke-linecap="round"/>
-  <path d="M ${mainX0.toFixed(2)} ${mainY0.toFixed(2)} A ${R} ${R} 0 1 1 ${mainX1.toFixed(2)} ${mainY1.toFixed(2)}" fill="none" stroke="#141414" stroke-width="${STROKE_W}" stroke-linecap="round"/>
-  <circle cx="256" cy="256" r="${DOT_R}" fill="#E10511"/>
+  <path d="M ${shortX0.toFixed(2)} ${shortY0.toFixed(2)} A ${R} ${R} 0 0 1 ${shortX1.toFixed(2)} ${shortY1.toFixed(2)}" fill="none" stroke="#FF3B30" stroke-width="${STROKE_W}" stroke-linecap="round"/>
+  <path d="M ${mainX0.toFixed(2)} ${mainY0.toFixed(2)} A ${R} ${R} 0 1 1 ${mainX1.toFixed(2)} ${mainY1.toFixed(2)}" fill="none" stroke="#FFD600" stroke-width="${STROKE_W}" stroke-linecap="round"/>
+  <circle cx="256" cy="256" r="${DOT_R}" fill="#FFD600"/>
 </svg>
 `;
 writeFileSync(resolve(publicDir, 'pwa-icon.svg'), svgContent, 'utf8');
-console.log('Generated Hinomaru (Variant B) PWA icons in public/');
+console.log('Generated Giallo/Rosso default PWA icons in public/');

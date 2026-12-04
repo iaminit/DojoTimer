@@ -110,7 +110,7 @@ export function updateLiveFavicon(params: LiveFaviconUpdate): void {
     return;
   }
 
-  const spec = LOGO_VARIANT_SPECS[params.variant] ?? LOGO_VARIANT_SPECS.HINOMARU;
+  const spec = LOGO_VARIANT_SPECS[params.variant] ?? LOGO_VARIANT_SPECS.GIALLO_ROSSO;
   const geo = computeLogoArcGeometry(quantized);
   const scale = FAVICON_SIZE / 512;
 

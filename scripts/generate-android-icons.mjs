@@ -60,7 +60,7 @@ function encodePng(width, height, rgbaBuffer) {
   ]);
 }
 
-// Variant B — Hinomaru (Judo Feltre: #FFFFFF bg, #141414 main arc, #E10511 red arc & center dot, #6B7280 18% pie slice)
+// Default Icon — Giallo / Rosso su sfondo nero (#000000 bg, #FFD600 main arc & dot, #FF3B30 red arc, #B0B8C4 24% pie slice)
 const TWO_PI = Math.PI * 2;
 const R = 176;
 const R_WEDGE = 174;
@@ -161,50 +161,50 @@ function renderDojoLauncherPixels(
             continue;
           }
 
-          let r = transparentBg ? 0 : 255;
-          let g = transparentBg ? 0 : 255;
-          let b = transparentBg ? 0 : 255;
+          let r = 0;
+          let g = 0;
+          let b = 0;
           let a = transparentBg ? 0 : 1;
 
-          // 1. Rounded semi-transparent pie slice (#6B7280 @ 18% alpha)
+          // 1. Rounded semi-transparent pie slice (#B0B8C4 @ 24% alpha)
           if (insideRoundedWedge(px, py)) {
-            const wa = 0.18;
+            const wa = 0.24;
             if (transparentBg) {
-              r = 107;
-              g = 114;
-              b = 128;
+              r = 176;
+              g = 184;
+              b = 196;
               a = wa;
             } else {
-              r = r * (1 - wa) + 107 * wa;
-              g = g * (1 - wa) + 114 * wa;
-              b = b * (1 - wa) + 128 * wa;
+              r = r * (1 - wa) + 176 * wa;
+              g = g * (1 - wa) + 184 * wa;
+              b = b * (1 - wa) + 196 * wa;
               a = 1;
             }
           }
 
-          // 2. Short tangent rounded red arc (#E10511)
+          // 2. Short tangent rounded red arc (#FF3B30)
           if (
             distToArc(px, py, R, SHORT_START, SHORT_SWEEP, shortX0, shortY0, shortX1, shortY1) <= HW
           ) {
-            r = 225;
-            g = 5;
-            b = 17;
+            r = 255;
+            g = 59;
+            b = 48;
             a = 1;
           }
 
-          // 3. Main 3/4 rounded sumi-black arc (#141414)
+          // 3. Main 3/4 rounded Dojo yellow arc (#FFD600)
           if (distToArc(px, py, R, MAIN_START, MAIN_SWEEP, mainX0, mainY0, mainX1, mainY1) <= HW) {
-            r = 20;
-            g = 20;
-            b = 20;
+            r = 255;
+            g = 214;
+            b = 0;
             a = 1;
           }
 
-          // 4. Hinomaru red center dot (#E10511)
+          // 4. Dojo yellow center dot (#FFD600)
           if (Math.hypot(px - 256, py - 256) <= DOT_R) {
-            r = 225;
-            g = 5;
-            b = 17;
+            r = 255;
+            g = 214;
+            b = 0;
             a = 1;
           }
 
@@ -270,10 +270,10 @@ writeFileSync(
   resolve(valuesDir, 'ic_launcher_background.xml'),
   `<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="ic_launcher_background">#FFFFFF</color>
+    <color name="ic_launcher_background">#000000</color>
 </resources>
 `,
   'utf8',
 );
 
-console.log('Generated Hinomaru (Variant B) Android launcher icons in android/app/src/main/res/');
+console.log('Generated Giallo/Rosso default Android launcher icons in android/app/src/main/res/');

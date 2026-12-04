@@ -34,8 +34,15 @@ import {
 } from '../services/haptics';
 import { getNativeMediaVolumePercent } from '../services/nativeAndroid';
 import { soundEngine, type SoundImpactEvent } from '../services/soundEngine';
-import type { SolidColorKey, TimerColorMode, TimerLayoutMode, VuMeterMode } from '../types/timer';
+import type {
+  LogoVariant,
+  SolidColorKey,
+  TimerColorMode,
+  TimerLayoutMode,
+  VuMeterMode,
+} from '../types/timer';
 import { formatDurationHuman, getClockDisplay } from '../utils/formatTime';
+import { resolveLogoTimerPalette } from '../utils/logoVariants';
 import { resolveProTimerPalette } from '../utils/proTimerTheme';
 import {
   resolveTimerPhaseBannerLabel,
@@ -43,9 +50,11 @@ import {
 } from '../utils/themePalette';
 import { CircularTimerDisplay } from './CircularTimerDisplay';
 import { ClassicWaveBackground } from './ClassicWaveBackground';
+import { DojoLogoMark } from './DojoLogoMark';
 import { GongRippleOverlay } from './GongRippleOverlay';
 import { GongVideoBackdrop } from './GongVideoBackdrop';
 import { LedSpectrumMeter } from './LedSpectrumMeter';
+import { LogoTimerDisplay } from './LogoTimerDisplay';
 import { RoundSegmentsBar } from './RoundSegmentsBar';
 import { UltraModernTimerDisplay } from './UltraModernTimerDisplay';
 
@@ -68,6 +77,7 @@ interface MinimalTimerScreenProps {
   state: TimerEngineState;
   theme: VisualThemeTokens;
   timerLayout?: TimerLayoutMode;
+  logoVariant?: LogoVariant;
   backgroundOpacity?: number;
   digitScale?: number;
   vuMeterMode?: VuMeterMode;
@@ -108,6 +118,7 @@ export function MinimalTimerScreen({
   state,
   theme,
   timerLayout = 'CLASSIC',
+  logoVariant = 'GIALLO_ROSSO',
   backgroundOpacity = 50,
   digitScale = 100,
   vuMeterMode = 'OFF',
@@ -131,6 +142,7 @@ export function MinimalTimerScreen({
 }: MinimalTimerScreenProps) {
   const isFinished = state.phase === 'FINISHED';
   const isProLayout = timerLayout === 'PRO';
+  const isLogoLayout = timerLayout === 'LOGO';
   const repeatCount = normalizeRepeatCount(state.program.repeatCount);
   const currentCycle = getEffectiveCurrentCycle(state);
   const hasRepeats = repeatCount !== 1;
@@ -149,6 +161,22 @@ export function MinimalTimerScreen({
     fillProgress,
     { colorMode, solidColor },
   );
+  const logoPalette = resolveLogoTimerPalette(
+    logoVariant,
+    state.phase,
+    proClock.totalDisplaySeconds,
+    state.isPaused,
+  );
+  const activeAccentHex = isProLayout
+    ? proPalette.hex
+    : isLogoLayout
+      ? logoPalette.accentHex
+      : theme.hex;
+  const activeAccentRgb = isProLayout
+    ? proPalette.rgb
+    : isLogoLayout
+      ? logoPalette.accentRgb
+      : theme.rgb;
   const currentTime = useCurrentClock();
   const [gongRippleKey, setGongRippleKey] = useState(0);
   const [isGongVideoActive, setIsGongVideoActive] = useState(false);
@@ -634,8 +662,8 @@ export function MinimalTimerScreen({
   }, [handleOpenExitModal, isExitModalOpen, isFinished, isRoundMenuOpen, onConfirmExit]);
 
   if (isPipMode) {
-    const pipAccentHex = isProLayout ? proPalette.hex : theme.hex;
-    const pipAccentRgb = isProLayout ? proPalette.rgb : theme.rgb;
+    const pipAccentHex = activeAccentHex;
+    const pipAccentRgb = activeAccentRgb;
     const pipLabel = state.isPaused ? 'IN PAUSA' : phaseBannerLabel;
 
     return (
@@ -650,14 +678,22 @@ export function MinimalTimerScreen({
       >
         <div className="flex w-full items-center justify-between gap-1.5 text-[11px] font-extrabold tracking-[0.12em] uppercase">
           <span className="inline-flex min-w-0 items-center gap-1.5 truncate text-white/95">
-            <span
-              className="h-2 w-2 shrink-0 rounded-full"
-              style={{
-                backgroundColor: pipAccentHex,
-                boxShadow: `0 0 8px ${pipAccentHex}`,
-              }}
-              aria-hidden="true"
-            />
+            {isLogoLayout ? (
+              <DojoLogoMark
+                variant={logoVariant}
+                fraction={latestFillRef.current}
+                className="h-4 w-4 shrink-0 rounded"
+              />
+            ) : (
+              <span
+                className="h-2 w-2 shrink-0 rounded-full"
+                style={{
+                  backgroundColor: pipAccentHex,
+                  boxShadow: `0 0 8px ${pipAccentHex}`,
+                }}
+                aria-hidden="true"
+              />
+            )}
             <span className="truncate">{pipLabel}</span>
           </span>
           <span
@@ -786,6 +822,14 @@ export function MinimalTimerScreen({
           <div className="timer-pro-ticks-top hidden landscape:block" aria-hidden="true" />
           <div className="timer-pro-ticks-bottom hidden landscape:block" aria-hidden="true" />
         </>
+      ) : isLogoLayout ? (
+        <div
+          className="pointer-events-none absolute inset-0 z-0 overflow-hidden bg-black"
+          style={{
+            background: `radial-gradient(circle at 50% 50%, rgba(${logoPalette.accentRgb}, ${(Number(bgOpacityAlpha) * 0.34).toFixed(3)}) 0%, rgba(${logoPalette.accentRgb}, ${(Number(bgOpacityAlpha) * 0.1).toFixed(3)}) 44%, #000000 78%)`,
+          }}
+          aria-hidden="true"
+        />
       ) : (
         <div
           className="pointer-events-none absolute inset-0 z-0 overflow-hidden bg-black"
@@ -811,8 +855,8 @@ export function MinimalTimerScreen({
       {/* 1b. Hajime Gong Concentric Wave Ripple (Proposta A) */}
       <GongRippleOverlay
         triggerKey={gongRippleKey}
-        hex={isProLayout ? proPalette.hex : theme.hex}
-        rgb={isProLayout ? proPalette.rgb : theme.rgb}
+        hex={activeAccentHex}
+        rgb={activeAccentRgb}
       />
 
       {/* 2. Top Bar */}
@@ -948,8 +992,8 @@ export function MinimalTimerScreen({
               <span
                 className="tabular-digits tracking-[0.04em] transition-colors duration-300"
                 style={{
-                  color: theme.hex,
-                  textShadow: `0 0 10px rgba(${theme.rgb}, 0.4)`,
+                  color: activeAccentHex,
+                  textShadow: `0 0 10px rgba(${activeAccentRgb}, 0.4)`,
                 }}
               >
                 {state.currentRound} / {state.program.rounds}
@@ -965,7 +1009,7 @@ export function MinimalTimerScreen({
                         : `Ciclo ${currentCycle} di ${repeatCount}`
                     }
                   >
-                    <Repeat className="h-3.5 w-3.5 shrink-0" style={{ color: theme.hex }} />
+                    <Repeat className="h-3.5 w-3.5 shrink-0" style={{ color: activeAccentHex }} />
                     <span>{cycleCounterText}</span>
                   </span>
                 </>
@@ -975,15 +1019,15 @@ export function MinimalTimerScreen({
             <div
               className="hidden h-10 items-center justify-center whitespace-nowrap rounded-full border-2 bg-black/90 px-4 text-sm font-extrabold leading-none shadow-lg landscape:inline-flex sm:h-11 sm:px-5 sm:text-base [@media(orientation:landscape)_and_(max-height:520px)]:h-9 [@media(orientation:landscape)_and_(max-height:520px)]:px-3.5 [@media(orientation:landscape)_and_(max-height:520px)]:text-xs"
               style={{
-                borderColor: `rgba(${theme.rgb}, 0.65)`,
-                boxShadow: `0 0 18px rgba(${theme.rgb}, 0.25), 0 6px 20px rgba(0, 0, 0, 0.85)`,
+                borderColor: `rgba(${activeAccentRgb}, 0.65)`,
+                boxShadow: `0 0 18px rgba(${activeAccentRgb}, 0.25), 0 6px 20px rgba(0, 0, 0, 0.85)`,
               }}
               aria-live="polite"
             >
               <span
                 className="max-w-[34vw] truncate tracking-[0.16em] text-white uppercase"
                 style={{
-                  textShadow: `0 0 12px rgba(${theme.rgb}, 0.45)`,
+                  textShadow: `0 0 12px rgba(${activeAccentRgb}, 0.45)`,
                 }}
               >
                 {phaseBannerLabel}
@@ -1020,7 +1064,7 @@ export function MinimalTimerScreen({
         </div>
       )}
 
-      {/* 3. Modalità 1 (Classic Circle / Landscape) vs Modalità 2 (Versione B Scoreboard Pro) */}
+      {/* 3. Modalità 1 (Classic) vs Modalità 2 (Scoreboard Pro) vs Modalità 3 (Logo SVG) */}
       <div
         className="relative z-10 flex min-h-0 w-full flex-1 flex-col items-center transition-opacity ease-out"
         style={{
@@ -1030,6 +1074,14 @@ export function MinimalTimerScreen({
       >
         {isProLayout ? (
           <UltraModernTimerDisplay state={state} palette={proPalette} digitScale={digitScale} />
+        ) : isLogoLayout ? (
+          <LogoTimerDisplay
+            state={state}
+            palette={logoPalette}
+            digitScale={digitScale}
+            fillProgress={fillProgress}
+            subscribeFillProgress={subscribeFillProgress}
+          />
         ) : (
           <CircularTimerDisplay
             state={state}
@@ -1079,18 +1131,18 @@ export function MinimalTimerScreen({
             <div
               className="my-auto mx-auto flex w-full max-w-sm flex-col items-center gap-4 rounded-3xl border-2 bg-neutral-950/95 p-6 text-center text-white shadow-2xl sm:p-7 [@media(orientation:landscape)_and_(max-height:520px)]:gap-3 [@media(orientation:landscape)_and_(max-height:520px)]:p-4"
               style={{
-                borderColor: `rgba(${isProLayout ? proPalette.rgb : theme.rgb}, 0.65)`,
-                boxShadow: `0 0 42px rgba(${isProLayout ? proPalette.rgb : theme.rgb}, 0.25), 0 18px 40px rgba(0, 0, 0, 0.9)`,
+                borderColor: `rgba(${activeAccentRgb}, 0.65)`,
+                boxShadow: `0 0 42px rgba(${activeAccentRgb}, 0.25), 0 18px 40px rgba(0, 0, 0, 0.9)`,
               }}
             >
               <div className="flex flex-col items-center gap-1.5">
                 <CheckCircle2
                   className="h-10 w-10 [@media(orientation:landscape)_and_(max-height:520px)]:h-8 [@media(orientation:landscape)_and_(max-height:520px)]:w-8"
-                  style={{ color: isProLayout ? proPalette.hex : theme.hex }}
+                  style={{ color: activeAccentHex }}
                 />
                 <h2
                   className="text-2xl font-extrabold tracking-[0.14em] uppercase sm:text-3xl [@media(orientation:landscape)_and_(max-height:520px)]:text-xl"
-                  style={{ color: isProLayout ? proPalette.hex : theme.hex }}
+                  style={{ color: activeAccentHex }}
                 >
                   {phaseBannerLabel}
                 </h2>
@@ -1128,7 +1180,7 @@ export function MinimalTimerScreen({
                   type="button"
                   onClick={() => onRestartSession(true)}
                   className="flex min-h-[52px] w-full items-center justify-center gap-2 rounded-full text-sm font-extrabold tracking-[0.14em] text-black uppercase transition-transform hover:brightness-110 active:scale-[0.98] cursor-pointer"
-                  style={{ backgroundColor: isProLayout ? proPalette.hex : theme.hex }}
+                  style={{ backgroundColor: activeAccentHex }}
                 >
                   <RefreshCw className="h-4 w-4 stroke-[2.6]" />
                   <span>RIPARTI</span>
@@ -1248,7 +1300,11 @@ export function MinimalTimerScreen({
           </button>
 
           <div className="flex min-w-0 flex-1 items-center justify-center">
-            <LedSpectrumMeter mode={vuMeterMode} accentHex={theme.hex} accentRgb={theme.rgb} />
+            <LedSpectrumMeter
+              mode={vuMeterMode}
+              accentHex={activeAccentHex}
+              accentRgb={activeAccentRgb}
+            />
           </div>
 
           <button

@@ -48,7 +48,7 @@ export type LogoVariant = 'HINOMARU' | 'DOJO_DARK' | 'ROSSO_DOMINANTE' | 'GIALLO
 
 export type PaletteColorKey = 'YELLOW' | 'GREEN' | 'RED' | 'ORANGE';
 
-export type TimerLayoutMode = 'CLASSIC' | 'PRO';
+export type TimerLayoutMode = 'CLASSIC' | 'PRO' | 'LOGO';
 
 export type TimerColorMode = 'AUTO' | 'SOLID';
 

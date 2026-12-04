@@ -130,7 +130,7 @@ export const DEFAULT_AUDIO_MODE: AudioMode = 'VOICE_GONG';
 export const DEFAULT_VOICE_PROFILE: VoiceProfile = 'KENGURO';
 
 const VALID_PALETTE_COLORS: readonly PaletteColorKey[] = ['YELLOW', 'GREEN', 'RED', 'ORANGE'];
-const VALID_TIMER_LAYOUTS: readonly TimerLayoutMode[] = ['CLASSIC', 'PRO'];
+const VALID_TIMER_LAYOUTS: readonly TimerLayoutMode[] = ['CLASSIC', 'PRO', 'LOGO'];
 const VALID_COLOR_MODES: readonly TimerColorMode[] = ['AUTO', 'SOLID'];
 const VALID_SOLID_COLORS: readonly SolidColorKey[] = ['RED', 'GREEN', 'ORANGE', 'AZURE'];
 const VALID_AUDIO_MODES: readonly AudioMode[] = ['VOICE_GONG', 'GONG_ONLY'];
@@ -756,12 +756,12 @@ export function saveVuMeterMode(mode: VuMeterMode): void {
   safeSetItem(STORAGE_KEYS.VU_METER_MODE, mode);
 }
 
-export const DEFAULT_LOGO_VARIANT: LogoVariant = 'HINOMARU';
+export const DEFAULT_LOGO_VARIANT: LogoVariant = 'GIALLO_ROSSO';
 const VALID_LOGO_VARIANTS: readonly LogoVariant[] = [
+  'GIALLO_ROSSO',
   'HINOMARU',
   'DOJO_DARK',
   'ROSSO_DOMINANTE',
-  'GIALLO_ROSSO',
 ];
 
 export function loadLogoVariant(): LogoVariant {

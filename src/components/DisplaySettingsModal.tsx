@@ -9,23 +9,134 @@ import { DIGIT_SCALE_LIMITS, resolveDigitScaleFactors } from '../services/storag
 import type {
   DisciplineMode,
   DisplaySettings,
+  LogoVariant,
   SolidColorKey,
   TimerLayoutMode,
   TimerPhase,
 } from '../types/timer';
+import {
+  computeLiveLogoTimerGeometry,
+  LOGO_CX,
+  LOGO_CY,
+  LOGO_TIMER_RING_RADIUS,
+  LOGO_TIMER_RING_STROKE_WIDTH,
+  LOGO_TIMER_RING_WEDGE_STROKE_WIDTH,
+  ORDERED_LOGO_VARIANTS,
+  resolveLogoTimerPalette,
+  type LogoTimerPalette,
+} from '../utils/logoVariants';
 import { resolveProTimerPalette } from '../utils/proTimerTheme';
 import { resolveVisualTheme, SOLID_COLOR_OPTIONS } from '../utils/themePalette';
 import { CircularWaterTank } from './CircularWaterTank';
 import { ClassicWaveBackground } from './ClassicWaveBackground';
+import { DojoLogoMark } from './DojoLogoMark';
 
 const LAYOUT_MODE_OPTIONS: Array<{
   mode: TimerLayoutMode;
   title: string;
   subtitle: string;
 }> = [
-  { mode: 'CLASSIC', title: 'MODALITÀ 1', subtitle: 'CERCHIO CLASSICO' },
-  { mode: 'PRO', title: 'MODALITÀ 2', subtitle: 'SCOREBOARD PRO' },
+  { mode: 'CLASSIC', title: 'MODALITÀ 1', subtitle: 'CLASSICO' },
+  { mode: 'PRO', title: 'MODALITÀ 2', subtitle: 'SCOREBOARD' },
+  { mode: 'LOGO', title: 'MODALITÀ 3', subtitle: 'LOGO SVG' },
 ];
+
+function LogoTimerDialPreview({
+  palette,
+  fill,
+  timeText,
+  dialSizeClass = 'h-24 w-24',
+  fontSizePx = 20,
+}: {
+  palette: LogoTimerPalette;
+  fill: number;
+  timeText: string;
+  dialSizeClass?: string;
+  fontSizePx?: number;
+}) {
+  const geo = computeLiveLogoTimerGeometry(fill);
+  return (
+    <div
+      className={`relative z-10 flex ${dialSizeClass} items-center justify-center overflow-hidden rounded-full`}
+      style={{
+        backgroundColor: palette.dialBg,
+        boxShadow: palette.isLightDial
+          ? `0 0 0 1.5px rgba(255,255,255,0.3), 0 0 14px rgba(${palette.accentRgb}, 0.35)`
+          : `0 0 0 1px ${palette.dialBorder}, 0 0 14px rgba(${palette.accentRgb}, 0.32)`,
+      }}
+    >
+      <svg viewBox="0 0 512 512" className="pointer-events-none absolute inset-0 h-full w-full" aria-hidden="true">
+        <circle cx={LOGO_CX} cy={LOGO_CY} r={256} fill={palette.dialBg} />
+        {geo.hasShortArc && geo.shortOpacity > 0.001 && (
+          <g opacity={Number((palette.wedgeOpacity * geo.shortOpacity).toFixed(3))}>
+            <path
+              d={geo.wedgePath}
+              fill={palette.wedgeColor}
+              stroke={palette.wedgeColor}
+              strokeWidth={LOGO_TIMER_RING_WEDGE_STROKE_WIDTH}
+              strokeLinejoin="round"
+              strokeLinecap="round"
+            />
+          </g>
+        )}
+        {geo.hasShortArc && geo.shortOpacity > 0.001 && (
+          <path
+            d={geo.shortArcPath}
+            fill="none"
+            stroke={palette.shortArc}
+            strokeWidth={LOGO_TIMER_RING_STROKE_WIDTH}
+            strokeLinecap="round"
+            opacity={Number(geo.shortOpacity.toFixed(3))}
+          />
+        )}
+        {geo.isFullMainCircle ? (
+          <circle
+            cx={LOGO_CX}
+            cy={LOGO_CY}
+            r={LOGO_TIMER_RING_RADIUS}
+            fill="none"
+            stroke={palette.mainArc}
+            strokeWidth={LOGO_TIMER_RING_STROKE_WIDTH}
+          />
+        ) : (
+          <path
+            d={geo.mainArcPath}
+            fill="none"
+            stroke={palette.mainArc}
+            strokeWidth={LOGO_TIMER_RING_STROKE_WIDTH}
+            strokeLinecap="round"
+          />
+        )}
+      </svg>
+      <div className="relative z-10 flex flex-col items-center justify-center">
+        <span
+          className={`font-timer tabular-digits font-extrabold leading-none tracking-[-0.02em] transition-[font-size] duration-100 ${
+            palette.isLightDial ? '' : 'timer-digits-luminescent'
+          }`}
+          style={{
+            color: palette.digitColor,
+            fontSize: `${fontSizePx.toFixed(1)}px`,
+            ...(palette.isLightDial
+              ? {
+                  paintOrder: 'stroke fill',
+                  WebkitTextStroke: '1.6px rgba(255, 255, 255, 0.92)',
+                }
+              : {
+                  ['--digit-stroke' as string]: '1.6px',
+                }),
+          }}
+        >
+          {timeText}
+        </span>
+        <span
+          className="mt-1 h-1.5 w-1.5 rounded-full"
+          style={{ backgroundColor: palette.dot }}
+          aria-hidden="true"
+        />
+      </div>
+    </div>
+  );
+}
 
 const SOLID_COLOR_ORDER: readonly SolidColorKey[] = ['RED', 'GREEN', 'ORANGE', 'AZURE'];
 const OPACITY_QUICK_PRESETS: readonly number[] = [0, 20, 50, 100];
@@ -36,6 +147,8 @@ interface DisplaySettingsModalProps {
   onClose: () => void;
   discipline: DisciplineMode;
   settings: DisplaySettings;
+  logoVariant?: LogoVariant;
+  onChangeLogoVariant?: (variant: LogoVariant) => void;
   onUpdateSettings: (next: DisplaySettings) => void;
 }
 
@@ -44,6 +157,8 @@ export function DisplaySettingsModal({
   onClose,
   discipline,
   settings,
+  logoVariant = 'GIALLO_ROSSO',
+  onChangeLogoVariant,
   onUpdateSettings,
 }: DisplaySettingsModalProps) {
   const dialogRef = useRef<HTMLDivElement | null>(null);
@@ -81,6 +196,7 @@ export function DisplaySettingsModal({
 
   const exampleClassicTokens = resolveVisualTheme('WORK', settings, discipline, 0.55);
   const exampleProPalette = resolveProTimerPalette('WORK', 161, 0.55, colorOverride);
+  const exampleLogoPalette = resolveLogoTimerPalette(logoVariant, 'WORK', 161, false);
 
   const solidLabel = SOLID_COLOR_OPTIONS[settings.solidColor]?.label ?? 'VERDE';
 
@@ -175,6 +291,7 @@ export function DisplaySettingsModal({
     ...snap,
     classicTokens: resolveVisualTheme(snap.visualState, settings, discipline, snap.fill),
     proPalette: resolveProTimerPalette(snap.phase, snap.seconds, snap.fill, colorOverride),
+    logoPalette: resolveLogoTimerPalette(logoVariant, snap.phase, snap.seconds, false),
   }));
 
   const selectLayout = (timerLayout: TimerLayoutMode) => {
@@ -219,13 +336,13 @@ export function DisplaySettingsModal({
 
       <div className="dojo-scroll min-h-0 flex-1 overflow-y-auto pl-[max(1.25rem,env(safe-area-inset-left,0px))] pr-[max(1.25rem,env(safe-area-inset-right,0px))] pb-[calc(env(safe-area-inset-bottom,0px)+1.5rem)]">
         <div className="mx-auto flex w-full max-w-3xl flex-col gap-5 py-5">
-          {/* 1. Timer Layout Selector: Modalità 1 vs Modalità 2 */}
+          {/* 1. Timer Layout Selector: Modalità 1 vs Modalità 2 vs Modalità 3 Logo SVG */}
           <div className="flex flex-col gap-3 rounded-2xl border border-white/15 bg-neutral-900/75 p-4 sm:p-5">
             <h3 className="whitespace-nowrap text-center text-sm font-extrabold tracking-[0.12em] text-white uppercase sm:text-base">
               STILE TIMER
             </h3>
             <div
-              className="grid grid-cols-2 rounded-xl border border-white/15 bg-black p-1"
+              className="grid grid-cols-3 gap-1 rounded-xl border border-white/15 bg-black p-1"
               role="group"
               aria-label="Stile Timer"
             >
@@ -237,16 +354,16 @@ export function DisplaySettingsModal({
                     type="button"
                     onClick={() => selectLayout(mode)}
                     aria-pressed={active}
-                    className={`flex min-h-[52px] flex-col items-center justify-center rounded-lg px-2.5 py-1.5 transition-all cursor-pointer ${
+                    className={`flex min-h-[52px] flex-col items-center justify-center rounded-lg px-1.5 py-1.5 transition-all sm:px-2.5 cursor-pointer ${
                       active ? 'text-black shadow-sm' : 'text-slate-300 hover:text-white'
                     }`}
                     style={active ? { backgroundColor: accentHex } : undefined}
                   >
-                    <span className="whitespace-nowrap text-xs font-extrabold tracking-[0.06em] uppercase sm:text-sm">
+                    <span className="whitespace-nowrap text-[11px] font-extrabold tracking-[0.05em] uppercase sm:text-sm">
                       {title}
                     </span>
                     <span
-                      className={`whitespace-nowrap text-[10px] font-bold tracking-[0.12em] uppercase ${
+                      className={`whitespace-nowrap text-[9px] font-bold tracking-[0.1em] uppercase sm:text-[10px] ${
                         active ? 'text-black/75' : 'text-slate-400'
                       }`}
                     >
@@ -258,7 +375,7 @@ export function DisplaySettingsModal({
             </div>
           </div>
 
-          {/* 2. Background Opacity Slider + Live Side-by-Side Examples (Classic & Scoreboard Pro) */}
+          {/* 2. Background Opacity Slider + Live Side-by-Side Examples (Classic, Pro & Logo SVG) */}
           <div className="flex flex-col gap-4 rounded-2xl border border-white/15 bg-neutral-900/75 p-4 sm:p-5">
             <div className="flex items-center justify-between gap-2">
               <div className="flex flex-col">
@@ -266,7 +383,7 @@ export function DisplaySettingsModal({
                   OPACITÀ SFONDO
                 </h3>
                 <span className="text-[11px] font-medium text-slate-400">
-                  Valida su Modalità 1 e Modalità 2 (predefinita 50%)
+                  Valida su tutte le modalità (predefinita 50%)
                 </span>
               </div>
               <span
@@ -381,8 +498,8 @@ export function DisplaySettingsModal({
               </div>
             </div>
 
-            {/* Side-by-side Live Examples */}
-            <div className="grid grid-cols-2 gap-3 pt-1">
+            {/* Side-by-side Live Examples (Modalità 1, Modalità 2, Modalità 3 Logo SVG) */}
+            <div className="grid grid-cols-2 gap-3 pt-1 sm:grid-cols-3">
               {/* Example 1: Modalità 1 Cerchio Classico */}
               <button
                 type="button"
@@ -574,7 +691,91 @@ export function DisplaySettingsModal({
                   </div>
                 </div>
               </button>
+
+              {/* Example 3: Modalità 3 Logo SVG */}
+              <button
+                type="button"
+                onClick={() => selectLayout('LOGO')}
+                aria-label="Esempio Modalità 3 Logo SVG"
+                className={`group col-span-2 flex flex-col gap-2 rounded-2xl border p-2.5 text-left transition-all sm:col-span-1 cursor-pointer ${
+                  settings.timerLayout === 'LOGO'
+                    ? 'border-white/70 bg-black shadow-[0_0_20px_rgba(255,255,255,0.12)]'
+                    : 'border-white/15 bg-black/75 hover:border-white/35'
+                }`}
+              >
+                <div className="flex items-center justify-between gap-1">
+                  <span className="truncate text-[10px] font-extrabold tracking-[0.08em] text-white uppercase">
+                    MODALITÀ 3 • LOGO SVG
+                  </span>
+                  {settings.timerLayout === 'LOGO' && (
+                    <span
+                      className="shrink-0 rounded-full px-1.5 py-0.5 text-[9px] font-extrabold text-black uppercase"
+                      style={{ backgroundColor: accentHex }}
+                    >
+                      ATTIVA
+                    </span>
+                  )}
+                </div>
+
+                <div
+                  className="relative flex h-40 w-full items-center justify-center overflow-hidden rounded-xl border border-white/12 bg-black sm:h-44"
+                  style={{
+                    background: `radial-gradient(circle at 50% 50%, rgba(${exampleLogoPalette.accentRgb}, ${(Number(opacityAlpha) * 0.34).toFixed(3)}) 0%, rgba(${exampleLogoPalette.accentRgb}, ${(Number(opacityAlpha) * 0.1).toFixed(3)}) 46%, #000000 82%)`,
+                  }}
+                >
+                  <LogoTimerDialPreview
+                    palette={exampleLogoPalette}
+                    fill={0.75}
+                    timeText="02:41"
+                    dialSizeClass="h-24 w-24"
+                    fontSizePx={21 * previewDigitFactor}
+                  />
+                </div>
+              </button>
             </div>
+
+            {onChangeLogoVariant && settings.timerLayout === 'LOGO' && (
+              <div className="flex flex-col gap-2 border-t border-white/10 pt-3">
+                <span className="text-[11px] font-extrabold tracking-[0.1em] text-slate-300 uppercase">
+                  ICONA SVG ATTIVA PER MODALITÀ 3
+                </span>
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-4" role="group" aria-label="Icona SVG Modalità 3">
+                  {ORDERED_LOGO_VARIANTS.map((item) => {
+                    const active = logoVariant === item.id;
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => {
+                          soundEngine.unlock();
+                          triggerButtonFeedback('soft');
+                          onChangeLogoVariant(item.id);
+                        }}
+                        aria-pressed={active}
+                        className={`flex items-center gap-2 rounded-xl border px-2.5 py-2 text-left transition-all cursor-pointer ${
+                          active
+                            ? 'bg-white/10 text-white'
+                            : 'border-white/15 bg-black/80 text-slate-300 hover:border-white/35 hover:text-white'
+                        }`}
+                        style={
+                          active
+                            ? {
+                                borderColor: accentHex,
+                                boxShadow: `0 0 12px rgba(255, 214, 0, 0.2)`,
+                              }
+                            : undefined
+                        }
+                      >
+                        <DojoLogoMark variant={item.id} className="h-7 w-7 shrink-0 rounded-lg" />
+                        <span className="truncate text-[10px] font-extrabold tracking-[0.05em] uppercase">
+                          {item.title}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
           </div>
 
           {/* 3. Colors Selector: Automatico vs 4 Solid Colors (ROSSO, VERDE, ARANCIO, AZZURRO) */}
@@ -803,7 +1004,13 @@ export function DisplaySettingsModal({
           {/* 6. Live PREVIEW Section */}
           <div className="flex flex-col items-center gap-3 rounded-2xl border border-white/15 bg-black p-4">
             <span className="text-xs font-bold tracking-[0.18em] text-slate-300 uppercase">
-              PREVIEW ({settings.timerLayout === 'PRO' ? 'SCOREBOARD PRO' : 'CERCHIO CLASSICO'})
+              PREVIEW (
+              {settings.timerLayout === 'PRO'
+                ? 'SCOREBOARD PRO'
+                : settings.timerLayout === 'LOGO'
+                  ? 'LOGO SVG'
+                  : 'CERCHIO CLASSICO'}
+              )
             </span>
 
             <div className="flex flex-wrap items-center justify-center gap-5">
@@ -812,9 +1019,27 @@ export function DisplaySettingsModal({
                 const secElapsedPct = (((60 - (Number(ss) % 60)) % 60) / 60) * 100;
                 const classic = item.classicTokens;
                 const pro = item.proPalette;
+                const logo = item.logoPalette;
                 return (
                   <div key={item.key} className="flex flex-col items-center gap-1.5">
-                    {settings.timerLayout === 'PRO' ? (
+                    {settings.timerLayout === 'LOGO' ? (
+                      <div
+                        className="relative flex h-34 w-24 items-center justify-center overflow-hidden rounded-2xl border bg-black"
+                        style={{
+                          borderColor: `rgba(${logo.accentRgb}, 0.55)`,
+                          boxShadow: `0 0 ${Math.round(8 + (settings.contrastLevel / 100) * 18)}px rgba(${logo.accentRgb}, 0.35)`,
+                          background: `radial-gradient(circle at 50% 50%, rgba(${logo.accentRgb}, ${(Number(opacityAlpha) * 0.34).toFixed(3)}) 0%, #000000 82%)`,
+                        }}
+                      >
+                        <LogoTimerDialPreview
+                          palette={logo}
+                          fill={item.fill}
+                          timeText={item.time}
+                          dialSizeClass="h-20 w-20"
+                          fontSizePx={16.5}
+                        />
+                      </div>
+                    ) : settings.timerLayout === 'PRO' ? (
                       <div
                         className="font-timer-pro relative flex h-34 w-24 flex-col justify-between overflow-hidden rounded-2xl border bg-black"
                         style={{
@@ -955,7 +1180,14 @@ export function DisplaySettingsModal({
                     )}
                     <span
                       className="text-[10px] font-bold tracking-wider uppercase"
-                      style={{ color: settings.timerLayout === 'PRO' ? pro.hex : classic.hex }}
+                      style={{
+                        color:
+                          settings.timerLayout === 'PRO'
+                            ? pro.hex
+                            : settings.timerLayout === 'LOGO'
+                              ? logo.accentHex
+                              : classic.hex,
+                      }}
                     >
                       {item.label}
                     </span>

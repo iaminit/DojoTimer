@@ -173,7 +173,7 @@ describe('DisplaySettings persistence (per-discipline defaults, 50% opacity, sol
     });
   });
 
-  it('persists PRO layout, custom opacity, and AZURE solid color round-trip', () => {
+  it('persists PRO and LOGO layouts, custom opacity, and AZURE solid color round-trip', () => {
     saveDisplaySettings({
       ...DEFAULT_DISPLAY_SETTINGS,
       timerLayout: 'PRO',
@@ -188,6 +188,17 @@ describe('DisplaySettings persistence (per-discipline defaults, 50% opacity, sol
       colorMode: 'SOLID',
       solidColor: 'AZURE',
     });
+
+    saveDisplaySettingsForDiscipline('JUDO', {
+      ...getDefaultDisplaySettings('JUDO'),
+      timerLayout: 'LOGO',
+    });
+    saveDisplaySettingsForDiscipline('BJJ', {
+      ...getDefaultDisplaySettings('BJJ'),
+      timerLayout: 'LOGO',
+    });
+    expect(loadDisplaySettingsForDiscipline('JUDO').timerLayout).toBe('LOGO');
+    expect(loadDisplaySettingsForDiscipline('BJJ').timerLayout).toBe('LOGO');
   });
 });
 

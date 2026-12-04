@@ -30,7 +30,7 @@ export function DojoLogoMark({
   className = 'h-10 w-10 rounded-xl',
   decorative = true,
 }: DojoLogoMarkProps) {
-  const spec = LOGO_VARIANT_SPECS[variant] ?? LOGO_VARIANT_SPECS.HINOMARU;
+  const spec = LOGO_VARIANT_SPECS[variant] ?? LOGO_VARIANT_SPECS.GIALLO_ROSSO;
   const geo = computeLogoArcGeometry(fraction);
 
   return (

@@ -109,8 +109,9 @@ const LAYOUT_OPTIONS: Array<{
   title: string;
   subtitle: string;
 }> = [
-  { mode: 'CLASSIC', title: 'MODALITÀ 1', subtitle: 'CERCHIO CLASSICO' },
-  { mode: 'PRO', title: 'MODALITÀ 2', subtitle: 'SCOREBOARD PRO' },
+  { mode: 'CLASSIC', title: 'MODALITÀ 1', subtitle: 'CLASSICO' },
+  { mode: 'PRO', title: 'MODALITÀ 2', subtitle: 'SCOREBOARD' },
+  { mode: 'LOGO', title: 'MODALITÀ 3', subtitle: 'LOGO SVG' },
 ];
 
 const VU_METER_OPTIONS: Array<{
@@ -609,13 +610,13 @@ export function SetupOptionsModal({
             )}
           </div>
 
-          {/* 1d. Timer Visual Layout Mode (Modalità 1 Classic vs Modalità 2 Pro) */}
+          {/* 1d. Timer Visual Layout Mode (Modalità 1 Classic vs Modalità 2 Pro vs Modalità 3 Logo SVG) */}
           <div className="flex flex-col gap-2">
             <span className="whitespace-nowrap text-xs font-extrabold tracking-[0.08em] text-slate-400 uppercase">
               STILE TIMER
             </span>
             <div
-              className="grid grid-cols-2 rounded-xl border border-white/15 bg-black p-1"
+              className="grid grid-cols-3 gap-1 rounded-xl border border-white/15 bg-black p-1"
               role="group"
               aria-label="Stile Timer"
             >
@@ -627,16 +628,16 @@ export function SetupOptionsModal({
                     type="button"
                     onClick={() => onChangeTimerLayout(mode)}
                     aria-pressed={active}
-                    className={`flex min-h-[50px] flex-col items-center justify-center rounded-lg px-2.5 py-1.5 transition-all cursor-pointer ${
+                    className={`flex min-h-[50px] flex-col items-center justify-center rounded-lg px-1.5 py-1.5 transition-all sm:px-2.5 cursor-pointer ${
                       active ? 'text-black shadow-sm' : 'text-slate-300 hover:text-white'
                     }`}
                     style={active ? { backgroundColor: theme.hex } : undefined}
                   >
-                    <span className="whitespace-nowrap text-xs font-extrabold tracking-[0.06em] uppercase sm:text-sm">
+                    <span className="whitespace-nowrap text-[11px] font-extrabold tracking-[0.05em] uppercase sm:text-sm">
                       {title}
                     </span>
                     <span
-                      className={`whitespace-nowrap text-[10px] font-bold tracking-[0.12em] uppercase ${
+                      className={`whitespace-nowrap text-[9px] font-bold tracking-[0.1em] uppercase sm:text-[10px] ${
                         active ? 'text-black/75' : 'text-slate-400'
                       }`}
                     >
@@ -648,14 +649,17 @@ export function SetupOptionsModal({
             </div>
           </div>
 
-          {/* 1e. Logo & Live Favicon Variant (Hinomaru B default + Dojo Dark A + Rosso C + Giallo/Rosso D) */}
+          {/* 1e. Logo & Live Favicon Variant (usato anche da Modalità 3 Logo SVG) */}
           <div className="flex flex-col gap-2 rounded-2xl border border-white/15 bg-black p-3.5">
             <div className="flex items-center justify-between gap-2">
               <span className="whitespace-nowrap text-xs font-extrabold tracking-[0.08em] text-slate-300 uppercase">
                 LOGO &amp; FAVICON
               </span>
-              <span className="text-[10px] font-bold tracking-[0.06em] text-slate-400 uppercase">
-                TIMER LIVE SU TAB
+              <span
+                className="text-[10px] font-bold tracking-[0.06em] uppercase"
+                style={{ color: timerLayout === 'LOGO' ? theme.hex : '#94A3B8' }}
+              >
+                {timerLayout === 'LOGO' ? 'ATTIVO SU MODALITÀ 3' : 'FAVICON & MODALITÀ 3'}
               </span>
             </div>
             <div

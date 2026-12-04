@@ -6,6 +6,7 @@ import {
   STORAGE_KEYS,
 } from '../services/storage';
 import {
+  computeLiveLogoTimerGeometry,
   computeLogoArcGeometry,
   LOGO_CX,
   LOGO_CY,
@@ -14,6 +15,7 @@ import {
   LOGO_STROKE_WIDTH,
   LOGO_VARIANT_SPECS,
   ORDERED_LOGO_VARIANTS,
+  resolveLogoTimerPalette,
 } from '../utils/logoVariants';
 
 function createMemoryStorage(): Storage {
@@ -35,13 +37,13 @@ function createMemoryStorage(): Storage {
 }
 
 describe('Logo variants & clockwise tangent geometry', () => {
-  it('defines Hinomaru (B) as default with Judo Feltre palette plus all 4 selectable variants', () => {
-    expect(DEFAULT_LOGO_VARIANT).toBe('HINOMARU');
+  it('defines Giallo/Rosso on black as default plus all 4 selectable variants including Judo Feltre Hinomaru', () => {
+    expect(DEFAULT_LOGO_VARIANT).toBe('GIALLO_ROSSO');
     expect(ORDERED_LOGO_VARIANTS.map((v) => v.id)).toEqual([
+      'GIALLO_ROSSO',
       'HINOMARU',
       'DOJO_DARK',
       'ROSSO_DOMINANTE',
-      'GIALLO_ROSSO',
     ]);
     expect(LOGO_VARIANT_SPECS.HINOMARU).toMatchObject({
       bg: '#FFFFFF',
@@ -96,13 +98,94 @@ describe('Logo variant persistence', () => {
     vi.unstubAllGlobals();
   });
 
-  it('defaults to HINOMARU, persists all 4 variants, and ignores corrupted storage', () => {
-    expect(loadLogoVariant()).toBe('HINOMARU');
-    for (const v of ['DOJO_DARK', 'ROSSO_DOMINANTE', 'GIALLO_ROSSO', 'HINOMARU'] as const) {
+  it('defaults to GIALLO_ROSSO, persists all 4 variants, and ignores corrupted storage', () => {
+    expect(loadLogoVariant()).toBe('GIALLO_ROSSO');
+    for (const v of ['HINOMARU', 'DOJO_DARK', 'ROSSO_DOMINANTE', 'GIALLO_ROSSO'] as const) {
       saveLogoVariant(v);
       expect(loadLogoVariant()).toBe(v);
     }
     mem.setItem(STORAGE_KEYS.LOGO_VARIANT, 'INVALID_VALUE');
-    expect(loadLogoVariant()).toBe('HINOMARU');
+    expect(loadLogoVariant()).toBe('GIALLO_ROSSO');
+  });
+});
+
+describe('Modalità 3 (LOGO) live geometry & palette', () => {
+  it('computes continuous clockwise [0..1] geometry with full circle closure at 100%', () => {
+    const start = computeLiveLogoTimerGeometry(0);
+    expect(start.progress).toBe(0);
+    expect(start.isFullMainCircle).toBe(false);
+    expect(start.hasShortArc).toBe(true);
+    expect(start.shortOpacity).toBe(1);
+    expect(start.mainArcPath.startsWith('M ')).toBe(true);
+    expect(start.shortArcPath.startsWith('M ')).toBe(true);
+    expect(start.wedgePath.endsWith(' Z')).toBe(true);
+
+    const mid = computeLiveLogoTimerGeometry(0.75);
+    expect(mid.isFullMainCircle).toBe(false);
+    expect(mid.hasShortArc).toBe(true);
+    expect(mid.shortOpacity).toBe(1);
+
+    const almostDone = computeLiveLogoTimerGeometry(0.95);
+    expect(almostDone.isFullMainCircle).toBe(false);
+    expect(almostDone.hasShortArc).toBe(true);
+    expect(almostDone.shortOpacity).toBeGreaterThan(0);
+    expect(almostDone.shortOpacity).toBeLessThanOrEqual(1);
+
+    const done = computeLiveLogoTimerGeometry(1);
+    expect(done.progress).toBe(1);
+    expect(done.isFullMainCircle).toBe(true);
+    expect(done.hasShortArc).toBe(false);
+    expect(done.shortOpacity).toBe(0);
+
+    const invalid = computeLiveLogoTimerGeometry(Number.NaN);
+    expect(invalid.progress).toBe(0);
+    expect(invalid.hasShortArc).toBe(true);
+  });
+
+  it('resolves variant-faithful WORK palette, light Hinomaru dial, urgent <=9s, REST, PREP and PAUSED', () => {
+    const gialloWork = resolveLogoTimerPalette('GIALLO_ROSSO', 'WORK', 120, false);
+    expect(gialloWork).toMatchObject({
+      isLightDial: false,
+      dialBg: '#000000',
+      digitColor: '#FFFFFF',
+      mainArc: '#FFD600',
+      shortArc: '#FF3B30',
+      dot: '#FFD600',
+      accentHex: '#FFD600',
+      isUrgent: false,
+    });
+
+    const hinomaruWork = resolveLogoTimerPalette('HINOMARU', 'WORK', 90, false);
+    expect(hinomaruWork).toMatchObject({
+      isLightDial: true,
+      dialBg: '#FFFFFF',
+      digitColor: '#141414',
+      mainArc: '#141414',
+      shortArc: '#E10511',
+      dot: '#E10511',
+      accentHex: '#E10511',
+      isUrgent: false,
+    });
+
+    const hinomaruUrgent = resolveLogoTimerPalette('HINOMARU', 'WORK', 5, false);
+    expect(hinomaruUrgent.isUrgent).toBe(true);
+    expect(hinomaruUrgent.digitColor).toBe('#E10511');
+
+    const darkUrgent = resolveLogoTimerPalette('DOJO_DARK', 'WORK', 9, false);
+    expect(darkUrgent.isUrgent).toBe(true);
+    expect(darkUrgent.digitColor).toBe('#FF4D4D');
+
+    const rest = resolveLogoTimerPalette('GIALLO_ROSSO', 'REST', 45, false);
+    expect(rest.mainArc).toBe('#00E5FF');
+    expect(rest.accentHex).toBe('#00E5FF');
+    expect(rest.isUrgent).toBe(false);
+
+    const prep = resolveLogoTimerPalette('ROSSO_DOMINANTE', 'PREP', 5, false);
+    expect(prep.mainArc).toBe('#FFAB00');
+    expect(prep.isUrgent).toBe(false);
+
+    const paused = resolveLogoTimerPalette('GIALLO_ROSSO', 'WORK', 5, true);
+    expect(paused.mainArc).toBe('#94A3B8');
+    expect(paused.isUrgent).toBe(false);
   });
 });
