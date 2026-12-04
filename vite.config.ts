@@ -1,5 +1,8 @@
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
@@ -60,6 +63,48 @@ function resolveProgressiveBuildInfo(): {
 }
 
 const buildInfo = resolveProgressiveBuildInfo();
+const includeAndroidApk = process.env.DOJO_INCLUDE_ANDROID_APK === '1';
+
+function webSourceFingerprint(): string {
+  const root = fileURLToPath(new URL('.', import.meta.url));
+  const hash = createHash('sha256');
+  function addFile(path: string) {
+    hash.update(`${path}\0`).update(readFileSync(join(root, path))).update('\0');
+  }
+  function addDirectory(path: string) {
+    for (const entry of readdirSync(join(root, path), { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name, 'en'))) {
+      if (entry.name.startsWith('.')) continue;
+      const child = `${path}/${entry.name}`;
+      if (entry.isDirectory()) addDirectory(child);
+      else if (entry.isFile()) addFile(child);
+    }
+  }
+  ['index.html', 'package.json', 'package-lock.json', 'vite.config.ts'].forEach(addFile);
+  ['src', 'public'].forEach(addDirectory);
+  return hash.digest('hex');
+}
+
+function readVerifiedAndroidApk(sourceFingerprint: string): Buffer {
+  const apk = new URL('./DojoTimer.apk', import.meta.url);
+  try {
+    const raw = execFileSync('unzip', ['-p', fileURLToPath(apk), 'assets/public/version.json'], {
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+    });
+    const packaged = JSON.parse(raw);
+    if (
+      packaged.version === buildInfo.version &&
+      packaged.buildNumber === buildInfo.buildNumber &&
+      packaged.commitSha === buildInfo.commitSha &&
+      packaged.sourceFingerprint === sourceFingerprint
+    ) {
+      return readFileSync(apk);
+    }
+  } catch {
+    // Missing or unreadable APK is also a release mismatch.
+  }
+  throw new Error('DojoTimer.apk non corrisponde alla build web. Rigenera l’APK dagli stessi sorgenti con npm run build:apk.');
+}
 
 function normalizeBasePath(raw?: string): string {
   const trimmed = raw?.trim();
@@ -86,6 +131,8 @@ const PRODUCTION_CSP = [
   "base-uri 'self'",
   "form-action 'none'",
 ].join('; ');
+
+let sourceFingerprint: string;
 
 export default defineConfig({
   base: basePath,
@@ -129,6 +176,12 @@ export default defineConfig({
     {
       name: 'dojo-timer-version-json',
       apply: 'build',
+      buildStart() {
+        sourceFingerprint = webSourceFingerprint();
+        if (includeAndroidApk) {
+          this.emitFile({ type: 'asset', fileName: 'DojoTimer.apk', source: readVerifiedAndroidApk(sourceFingerprint) });
+        }
+      },
       generateBundle() {
         this.emitFile({
           type: 'asset',
@@ -138,6 +191,7 @@ export default defineConfig({
               version: buildInfo.version,
               buildNumber: buildInfo.buildNumber,
               commitSha: buildInfo.commitSha,
+              sourceFingerprint,
               apkUrl: 'https://1ms.it/timer/DojoTimer.apk',
             },
             null,
@@ -150,7 +204,7 @@ export default defineConfig({
     tailwindcss(),
     VitePWA({
       base: basePath,
-      registerType: 'autoUpdate',
+      registerType: 'prompt',
       injectRegister: 'auto',
       includeAssets: [
         'pwa-icon.svg',

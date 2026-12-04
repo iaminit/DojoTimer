@@ -25,19 +25,27 @@ export interface PersistedTimerSession {
   isPaused: boolean;
   activeQuickPresetMinutes: number | null;
   savedAtEpochMs: number;
+  warningKey?: string;
 }
 
 export interface RestoredTimerSession {
   discipline: DisciplineMode;
   engineState: TimerEngineState;
+  warningKey?: string;
+}
+
+let tabScopedStorage = false;
+
+export function useTabScopedSessionStorage(): void {
+  tabScopedStorage = true;
 }
 
 function getLocalStorageSafe(): Storage | null {
   try {
-    if (typeof window === 'undefined' || !window.localStorage) {
+    if (typeof window === 'undefined') {
       return null;
     }
-    return window.localStorage;
+    return tabScopedStorage ? window.sessionStorage : window.localStorage;
   } catch {
     return null;
   }
@@ -142,10 +150,16 @@ export function restorePersistedSession(
     activeQuickPresetMinutes,
   };
 
+  const expectedWarningKey = `WARN-${currentCycle}-${currentRound}`;
+  const warningKey = obj.phase === 'WORK' && obj.warningKey === expectedWarningKey
+    ? expectedWarningKey
+    : undefined;
+
   if (obj.isPaused) {
     return {
       discipline,
       engineState: baseState,
+      ...(warningKey && { warningKey }),
     };
   }
 
@@ -156,6 +170,7 @@ export function restorePersistedSession(
         ...baseState,
         remainingMs: Math.max(1, remainingMs - elapsedMs),
       },
+      ...(warningKey && { warningKey }),
     };
   }
 
@@ -185,6 +200,7 @@ export function savePersistedSession(
   discipline: DisciplineMode,
   state: TimerEngineState,
   nowEpochMs = Date.now(),
+  warningKey?: string,
 ): void {
   if (!isPersistablePhase(state.phase)) {
     clearPersistedSession();
@@ -205,6 +221,7 @@ export function savePersistedSession(
     isPaused: state.isPaused,
     activeQuickPresetMinutes: state.activeQuickPresetMinutes,
     savedAtEpochMs: nowEpochMs,
+    warningKey,
   };
 
   try {
@@ -243,4 +260,12 @@ export function loadPersistedSession(nowEpochMs = Date.now()): RestoredTimerSess
   }
 
   return restored;
+}
+
+export function hasPersistedSession(): boolean {
+  try {
+    return Boolean(getLocalStorageSafe()?.getItem(STORAGE_KEYS.ACTIVE_SESSION));
+  } catch {
+    return false;
+  }
 }

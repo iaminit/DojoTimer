@@ -146,11 +146,11 @@ describe('storage & JSON Import/Export', () => {
     expect(reloaded[0].name).toBe('Sparring Serale');
   });
 
-  it('migrates legacy 6 default programs to the 2 base programs once while keeping custom ones', () => {
+  it('preserves programs, including customized legacy factory IDs', () => {
     const legacyWithCustom = [
       {
         id: 'd0j00001-0001-4000-8000-000000000001',
-        name: 'Sparring 1 Ora',
+        name: 'Randori personalizzato',
         discipline: 'JUDO',
         rounds: 10,
         workSeconds: 240,
@@ -184,11 +184,13 @@ describe('storage & JSON Import/Export', () => {
     const migrated = loadPrograms();
     expect(migrated).toHaveLength(3);
     expect(migrated.map((p) => p.name)).toEqual([
-      'Randori Judo',
-      'Sparring BJJ',
+      'Randori personalizzato',
+      'BJJ Open Mat No-Gi',
       'Gara Domenica',
     ]);
-    expect(store.get(STORAGE_KEYS.BASE_PROGRAMS_V2_MIGRATED)).toBe('1');
+    expect(migrated[0].rounds).toBe(10);
+    expect(migrated[0].workSeconds).toBe(240);
+    expect(migrated[0].prepSeconds).toBe(10);
 
     // Subsequent edits remain preserved after v2 migration
     savePrograms(migrated.filter((p) => p.id === 'custom-user-prog'));
@@ -237,7 +239,7 @@ describe('storage & JSON Import/Export', () => {
     expect(sanitizeWorkoutProgram({ name: '   ', rounds: 3, workSeconds: 60 })).toBeNull();
   });
 
-  it('migrates legacy warningSeconds 10 to 30 once and preserves subsequent edits', () => {
+  it('preserves deliberately saved 10-second warning and preparation values', () => {
     const legacy = [
       {
         id: 'legacy-w10',
@@ -253,10 +255,10 @@ describe('storage & JSON Import/Export', () => {
     store.set(STORAGE_KEYS.PROGRAMS, JSON.stringify(legacy));
 
     const firstLoad = loadPrograms();
-    expect(firstLoad[0].warningSeconds).toBe(30);
-    expect(firstLoad[0].prepSeconds).toBe(0);
+    expect(firstLoad[0].warningSeconds).toBe(10);
+    expect(firstLoad[0].prepSeconds).toBe(10);
 
-    // User subsequently customizes warningSeconds/prepSeconds back to 10 -> preserved after migration flag
+    // Saving and reloading preserves the same values.
     savePrograms([{ ...firstLoad[0], warningSeconds: 10, prepSeconds: 10 }]);
     const secondLoad = loadPrograms();
     expect(secondLoad[0].warningSeconds).toBe(10);

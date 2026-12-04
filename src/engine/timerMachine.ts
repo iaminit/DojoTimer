@@ -475,7 +475,7 @@ export function computeSessionSummary(program: WorkoutProgram): SessionSummarySt
     cycles,
     totalWorkSeconds,
     totalRestSeconds,
-    totalSessionSeconds: totalWorkSeconds + totalRestSeconds,
+    totalSessionSeconds: Math.max(0, Math.round(program.prepSeconds)) + totalWorkSeconds + totalRestSeconds,
   };
 }
 

@@ -271,6 +271,59 @@ describe('sound playback and cancellation', () => {
     expect(context.sources[0].buffer).toBe(warningBellBuffer);
   });
 
+  it('keeps the Mate fallback behind the three-bell attack', async () => {
+    vi.resetModules();
+    const speak = vi.fn();
+    vi.stubGlobal('SpeechSynthesisUtterance', class {
+      constructor(public text: string) {}
+    });
+    window.speechSynthesis = {
+      speak,
+      cancel: vi.fn(),
+      getVoices: () => [{ lang: 'ja-JP', name: 'Keita' }],
+    } as unknown as SpeechSynthesis;
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => ({
+      ok: !url.endsWith('matte.mp3'), arrayBuffer: async () => new ArrayBuffer(4),
+    })));
+    engine = (await import('../services/soundEngine')).soundEngine;
+    engine.unlock();
+    await settle();
+
+    vi.useFakeTimers();
+    window.setTimeout = setTimeout;
+    window.clearTimeout = clearTimeout;
+    engine.playMate();
+    await vi.advanceTimersByTimeAsync(819);
+    expect(speak).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(speak).toHaveBeenCalledWith(expect.objectContaining({ text: 'まて' }));
+  });
+
+  it('discards Hajime if its audio is decoded after the opening gong', async () => {
+    vi.resetModules();
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => ({
+      ok: true,
+      arrayBuffer: async () => new ArrayBuffer(url.endsWith('/hajime.mp3') ? 8 : 4),
+    })));
+    const hajime = new FakeBuffer(2400);
+    let finishHajime: (buffer: FakeBuffer) => void = () => {};
+    context.decodeAudioData.mockImplementation(async (raw) => raw.byteLength === 8
+      ? new Promise((resolve) => { finishHajime = resolve; })
+      : new FakeBuffer(2400));
+    engine = (await import('../services/soundEngine')).soundEngine;
+    engine.unlock();
+    await settle();
+    context.sources.length = 0;
+    engine.playHajime();
+    expect(context.sources).toHaveLength(1);
+    expect(context.sources[0].start).toHaveBeenCalledWith(0.5);
+
+    context.currentTime = 1.1;
+    finishHajime(hajime);
+    await settle();
+    expect(context.sources).toHaveLength(1);
+  });
+
   it('switches between Kenguro (male) and Arale (female) voice directories cleanly', async () => {
     vi.resetModules();
     context = new FakeContext();

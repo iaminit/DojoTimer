@@ -1,7 +1,10 @@
 import { useEffect, useState } from 'react';
 import type { VuMeterMode } from '../types/timer';
 
+export type NativePauseCommand = 'play' | 'pause';
+
 export interface NativeTimerSyncPayload {
+  revision?: number;
   active: boolean;
   running: boolean;
   paused: boolean;
@@ -45,7 +48,7 @@ interface DojoNativeInterface {
 type DojoWindow = Window & {
   DojoNative?: DojoNativeInterface;
   __dojoSetPipMode?: (isInPip: boolean) => void;
-  __dojoNativeTogglePause?: () => void;
+  __dojoNativeTogglePause?: (command?: NativePauseCommand) => void;
   __dojoSetPlaybackCaptureActive?: (active: boolean) => void;
   __dojoOnUpdateManifest?: (reqId: number, payload: string | null) => void;
 };
@@ -101,7 +104,7 @@ export function useAndroidPipMode(): boolean {
   return isPip;
 }
 
-export function registerNativeTogglePauseHandler(handler: () => void): () => void {
+export function registerNativeTogglePauseHandler(handler: (command?: NativePauseCommand) => void): () => void {
   const win = getDojoWindow();
   if (!win) {
     return () => {};
@@ -145,6 +148,7 @@ export function syncNativeTimerState(
     payload.roundLabel,
     payload.paused || !payload.running ? payload.timeText : '',
     payload.colorHex,
+    payload.revision ?? 0,
   ].join('|');
 
   let shouldSend = signature !== lastSyncedSignature;

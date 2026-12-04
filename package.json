@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
-    "build:web": "VITE_BASE_PATH=/timer/ npm run build && cp DojoTimer.apk dist/DojoTimer.apk",
+    "build:web": "VITE_BASE_PATH=/timer/ DOJO_INCLUDE_ANDROID_APK=1 npm run build",
     "preview": "vite preview",
     "typecheck": "tsc -b --noEmit",
     "test": "vitest run",

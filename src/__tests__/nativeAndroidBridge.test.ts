@@ -161,12 +161,27 @@ describe('nativeAndroid PiP, tray notification, audio ducking & volume bridge', 
 
     const onToggle = vi.fn();
     const unregisterToggle = registerNativeTogglePauseHandler(onToggle);
-    const nativeToggle = mockWin.__dojoNativeTogglePause as () => void;
+    const nativeToggle = mockWin.__dojoNativeTogglePause as (command?: 'play' | 'pause') => void;
     nativeToggle();
     expect(onToggle).toHaveBeenCalledTimes(1);
+    nativeToggle('pause');
+    nativeToggle('play');
+    expect(onToggle.mock.calls).toEqual([[], ['pause'], ['play']]);
 
     unregisterToggle();
     expect(mockWin.__dojoNativeTogglePause).toBeUndefined();
+  });
+
+  it('immediately resyncs a one-second correction when the manual revision changes', () => {
+    const rest = {
+      active: true, running: true, paused: false, phaseLabel: 'RIPOSO',
+      roundLabel: 'Round 1 / 6', timeText: '00:30', remainingMs: 30_000,
+      colorHex: '#00E5FF', revision: 0,
+    };
+    syncNativeTimerState(rest, 10_000);
+    expect(syncNativeTimerState({ ...rest, revision: 1 }, 11_000)).toBe(true);
+    expect(syncNativeTimerState({ ...rest, revision: 1, remainingMs: 29_000 }, 12_000)).toBe(false);
+    expect(syncMock).toHaveBeenCalledTimes(2);
   });
 
   it('requests clamped transient audio ducking and reads native media volume safely', () => {

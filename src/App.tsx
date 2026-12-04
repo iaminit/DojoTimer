@@ -30,12 +30,8 @@ import {
   syncNativeTimerState,
   useAndroidPipMode,
 } from './services/nativeAndroid';
-import {
-  clearPersistedSession,
-  loadPersistedSession,
-  savePersistedSession,
-  type RestoredTimerSession,
-} from './services/sessionPersistence';
+import { savePersistedSession, type RestoredTimerSession } from './services/sessionPersistence';
+import { claimTimerSession, ownsTimerSession, releaseTimerSession } from './services/timerSessionOwner';
 import { soundEngine } from './services/soundEngine';
 import { setTimerSessionActive } from './services/swUpdateGuard';
 import {
@@ -52,6 +48,7 @@ import {
   loadVoiceProfile,
   loadVolumeKeyTogglePause,
   loadVuMeterMode,
+  parseImportProgramsJson,
   programToSetupConfig,
   resolveEffectiveAudioMode,
   resolveLandingProgramsForDiscipline,
@@ -90,12 +87,22 @@ function resolveDisplaySettingsForSelection(discipline: DisciplineMode): Display
   return loadDisplaySettingsForDiscipline(discipline);
 }
 
-export function App() {
-  const initialRestoredRef = useRef<RestoredTimerSession | null | undefined>(undefined);
-  if (initialRestoredRef.current === undefined) {
-    initialRestoredRef.current = loadPersistedSession();
-  }
-  const restoredSession = initialRestoredRef.current;
+export function App({ restoredSession }: { restoredSession: RestoredTimerSession | null }) {
+  const openingTimerRef = useRef(false);
+
+  const withOwnedSession = useCallback(async (open: () => void) => {
+    if (openingTimerRef.current) return;
+    openingTimerRef.current = true;
+    try {
+      if (await claimTimerSession()) {
+        open();
+      } else {
+        window.alert('Il timer è già in uso in un’altra scheda. Torna a quella scheda per controllarlo.');
+      }
+    } finally {
+      openingTimerRef.current = false;
+    }
+  }, []);
 
   const [screen, setScreen] = useState<AppScreen>(() => (restoredSession ? 'TIMER' : 'LANDING'));
   const [selectedDiscipline, setSelectedDiscipline] = useState<DisciplineMode>(() =>
@@ -182,14 +189,17 @@ export function App() {
     );
   }, [activeProgramId, programs]);
 
-  const handlePersistTimerState = useCallback((snapshot: TimerEngineState) => {
-    savePersistedSession(snapshot.program.discipline, snapshot);
+  const handlePersistTimerState = useCallback((snapshot: TimerEngineState, warningKey: string) => {
+    if (ownsTimerSession()) {
+      savePersistedSession(snapshot.program.discipline, snapshot, Date.now(), warningKey);
+    }
   }, []);
 
   const {
     state,
     visualState,
     fillProgress,
+    nativeSyncRevision,
     subscribeFillProgress,
     start,
     pause,
@@ -207,6 +217,7 @@ export function App() {
     triggerQuickPreset,
   } = useTimerEngine(initialProgram, {
     initialState: restoredSession?.engineState ?? null,
+    initialWarningKey: restoredSession?.warningKey,
     onPersistState: handlePersistTimerState,
   });
 
@@ -263,17 +274,21 @@ export function App() {
 
   // Allow native Android PiP / Tray Bar notification action to toggle Pause/Resume
   useEffect(() => {
-    return registerNativeTogglePauseHandler(() => {
+    return registerNativeTogglePauseHandler((command) => {
       if (screen !== 'TIMER') {
         return;
       }
-      if (state.phase === 'FINISHED') {
+      if (command === 'pause') {
+        pause();
+      } else if (state.phase === 'FINISHED') {
         start();
+      } else if (command === 'play') {
+        resume();
       } else {
         toggleStartPause();
       }
     });
-  }, [screen, start, state.phase, toggleStartPause]);
+  }, [pause, resume, screen, start, state.phase, toggleStartPause]);
 
   // Sync live browser tab favicon (clockwise timer animation + chosen logo variant)
   useEffect(() => {
@@ -328,6 +343,7 @@ export function App() {
           ).accentHex
         : timerTheme.hex;
     syncNativeTimerState({
+      revision: nativeSyncRevision,
       active: isTimerActive,
       running: isRunning,
       paused: isTimerActive && state.isPaused,
@@ -342,6 +358,7 @@ export function App() {
   }, [
     displaySettings.timerLayout,
     logoVariant,
+    nativeSyncRevision,
     screen,
     state.currentCycle,
     state.currentRound,
@@ -561,15 +578,19 @@ export function App() {
   // Page 2 -> Page 3: Quick Preset Minutes (inherits current prepSeconds & warningSeconds)
   const handleStartQuickPreset = useCallback(
     (minutes: number) => {
-      soundEngine.setMode(effectiveAudioMode);
-      setIsColorSettingsOpen(false);
-      triggerQuickPreset(minutes, selectedDiscipline, {
-        prepSeconds: setupConfig.prepSeconds,
-        warningSeconds: setupConfig.warningSeconds,
+      soundEngine.unlock();
+      void withOwnedSession(() => {
+        soundEngine.setMode(effectiveAudioMode);
+        setIsColorSettingsOpen(false);
+        triggerQuickPreset(minutes, selectedDiscipline, {
+          prepSeconds: setupConfig.prepSeconds,
+          warningSeconds: setupConfig.warningSeconds,
+        });
+        setScreen('TIMER');
       });
-      setScreen('TIMER');
     },
     [
+      withOwnedSession,
       effectiveAudioMode,
       selectedDiscipline,
       setupConfig.prepSeconds,
@@ -582,29 +603,31 @@ export function App() {
   const handleStartProgram = useCallback(
     (program: WorkoutProgram) => {
       soundEngine.unlock();
-      const targetAudioMode = resolveEffectiveAudioMode(program.discipline, judoAudioMode);
-      soundEngine.setMode(targetAudioMode);
-      if (
-        program.discipline !== selectedDiscipline ||
-        screen === 'LANDING'
-      ) {
-        setSelectedDiscipline(program.discipline);
-        setDisplaySettings(resolveDisplaySettingsForSelection(program.discipline));
-      }
-      if (programsRef.current.some((p) => p.id === program.id)) {
-        setActiveProgramId(program.id);
-        saveActiveProgramId(program.id);
-        persistActiveForDiscipline(program.discipline, program.id);
-        const syncedConfig = programToSetupConfig(program);
-        setSetupConfig(syncedConfig);
-        saveSetupConfig(program.discipline, syncedConfig);
-      }
-      setIsColorSettingsOpen(false);
-      setInitialEditProgram(null);
-      selectProgram(program, true);
-      setScreen('TIMER');
+      void withOwnedSession(() => {
+        const targetAudioMode = resolveEffectiveAudioMode(program.discipline, judoAudioMode);
+        soundEngine.setMode(targetAudioMode);
+        if (
+          program.discipline !== selectedDiscipline ||
+          screen === 'LANDING'
+        ) {
+          setSelectedDiscipline(program.discipline);
+          setDisplaySettings(resolveDisplaySettingsForSelection(program.discipline));
+        }
+        if (programsRef.current.some((p) => p.id === program.id)) {
+          setActiveProgramId(program.id);
+          saveActiveProgramId(program.id);
+          persistActiveForDiscipline(program.discipline, program.id);
+          const syncedConfig = programToSetupConfig(program);
+          setSetupConfig(syncedConfig);
+          saveSetupConfig(program.discipline, syncedConfig);
+        }
+        setIsColorSettingsOpen(false);
+        setInitialEditProgram(null);
+        selectProgram(program, true);
+        setScreen('TIMER');
+      });
     },
-    [judoAudioMode, persistActiveForDiscipline, screen, selectProgram, selectedDiscipline],
+    [judoAudioMode, persistActiveForDiscipline, screen, selectProgram, selectedDiscipline, withOwnedSession],
   );
 
   // Page 1: Remember program chosen in the Home discipline slider
@@ -629,8 +652,8 @@ export function App() {
 
   // Page 3 -> Page 2: STOP
   const handleStopTimer = useCallback(() => {
-    clearPersistedSession();
     reset();
+    releaseTimerSession();
     setScreen('SETUP');
   }, [reset]);
 
@@ -735,17 +758,16 @@ export function App() {
         saveActiveProgramId(fallback.id);
         persistActiveForDiscipline(fallback.discipline, fallback.id);
         selectProgram(fallback, false);
-      } else {
-        const updatedActive = nextPrograms.find((p) => p.id === activeProgramId);
-        if (updatedActive && updatedActive.discipline === selectedDiscipline) {
-          const synced = programToSetupConfig(updatedActive);
-          setSetupConfig(synced);
-          saveSetupConfig(updatedActive.discipline, synced);
-        }
       }
     },
     [activeProgramId, persistActiveForDiscipline, selectProgram, selectedDiscipline],
   );
+
+  const handleImportPrograms = useCallback((jsonText: string) => {
+    const result = parseImportProgramsJson(jsonText, programsRef.current);
+    if (result.ok) handleSavePrograms(result.programs);
+    return result;
+  }, [handleSavePrograms]);
 
   const handleRestoreDefaults = useCallback(() => {
     const defaults = createDefaultPrograms();
@@ -833,8 +855,8 @@ export function App() {
     localMusicPlayer.pause();
     const closedNatively = exitNativeApp();
     if (closedNatively) {
-      clearPersistedSession();
       reset();
+      releaseTimerSession();
     }
     return closedNatively;
   }, [reset]);
@@ -928,6 +950,7 @@ export function App() {
         onStartProgram={handleStartProgram}
         onLoadProgram={handleLoadProgram}
         onSavePrograms={handleSavePrograms}
+        onImportPrograms={handleImportPrograms}
         onRestoreDefaults={handleRestoreDefaults}
       />
       <DisplaySettingsModal

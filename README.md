@@ -38,6 +38,8 @@ npm run build
 VITE_BASE_PATH=/timer/ npm run build
 ```
 
+To include the Android download in the web release, run `npm run build:apk` and then `npm run build:web` without changing the source. The web build checks the APK's embedded version, commit and source fingerprint before including it.
+
 ## Android Build (Capacitor)
 
 1. Copy `android/keystore.properties.example` to `~/.android/dojo-timer/keystore.properties` (or `android/keystore.properties`, both ignored by Git) and fill in your release keystore path/passwords, or set `DOJO_UPLOAD_STORE_FILE`, `DOJO_UPLOAD_STORE_PASSWORD`, `DOJO_UPLOAD_KEY_ALIAS`, `DOJO_UPLOAD_KEY_PASSWORD`.

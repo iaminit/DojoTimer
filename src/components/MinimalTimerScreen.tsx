@@ -452,7 +452,11 @@ export function MinimalTimerScreen({
     checkVolume();
     window.addEventListener('focus', checkVolume);
     document.addEventListener('visibilitychange', checkVolume);
-    const pollId = isMediaMuted ? window.setInterval(checkVolume, 1500) : null;
+    const pollId = getNativeMediaVolumePercent() === null
+      ? null
+      : window.setInterval(() => {
+          if (document.visibilityState === 'visible') checkVolume();
+        }, 1500);
 
     return () => {
       window.removeEventListener('focus', checkVolume);
@@ -461,7 +465,7 @@ export function MinimalTimerScreen({
         window.clearInterval(pollId);
       }
     };
-  }, [isMediaMuted]);
+  }, []);
 
   useNativeBackHandler(
     true,
@@ -1493,7 +1497,7 @@ export function MinimalTimerScreen({
               <div className="grid w-full grid-cols-2 gap-2.5">
                 <div className="flex flex-col items-center rounded-2xl border border-white/12 bg-black/80 px-3 py-2.5">
                   <span className="text-[10px] font-bold tracking-[0.12em] text-slate-400 uppercase">
-                    ROUND COMPLETATI
+                    ROUND PROGRAMMATI
                   </span>
                   <span className="tabular-digits mt-0.5 text-lg font-extrabold text-white sm:text-xl">
                     {sessionSummary.rounds}
@@ -1506,7 +1510,7 @@ export function MinimalTimerScreen({
                 </div>
                 <div className="flex flex-col items-center rounded-2xl border border-white/12 bg-black/80 px-3 py-2.5">
                   <span className="text-[10px] font-bold tracking-[0.12em] text-slate-400 uppercase">
-                    TEMPO TOTALE
+                    DURATA PROGRAMMATA
                   </span>
                   <span className="tabular-digits mt-0.5 text-lg font-extrabold text-white sm:text-xl">
                     {formatDurationHuman(sessionSummary.totalSessionSeconds)}

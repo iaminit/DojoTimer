@@ -22,7 +22,7 @@ import {
   generateUuid,
   MAX_IMPORT_JSON_BYTES,
   MAX_STORED_PROGRAMS,
-  parseImportProgramsJson,
+  type ImportProgramsResult,
   sanitizeTextInput,
 } from '../../services/storage';
 import type { DisciplineMode, WorkoutProgram } from '../../types/timer';
@@ -46,7 +46,8 @@ interface SavedProgramsViewProps {
   onBackToSettings: () => void;
   onStartProgram: (program: WorkoutProgram) => void;
   onLoadProgram: (program: WorkoutProgram) => void;
-  onSavePrograms: (next: WorkoutProgram[]) => void;
+  onImportPrograms: (jsonText: string) => ImportProgramsResult;
+  onSavePrograms: (next: WorkoutProgram[], selectProgramId?: string) => void;
   onRestoreDefaults: () => void;
 }
 
@@ -63,6 +64,7 @@ export function SavedProgramsView({
   onStartProgram,
   onLoadProgram,
   onSavePrograms,
+  onImportPrograms,
   onRestoreDefaults,
 }: SavedProgramsViewProps) {
   const [selectedTab, setSelectedTab] = useState<DisciplineMode>(
@@ -134,7 +136,7 @@ export function SavedProgramsView({
 
     if (editingDraft.id && existing) {
       const updated = programs.map((p) => (p.id === editingDraft.id ? built : p));
-      onSavePrograms(updated);
+      onSavePrograms(updated, built.id === activeProgramId ? built.id : undefined);
       setSelectedTab(built.discipline);
       setStatusMessage({ type: 'ok', text: `Programma "${built.name}" aggiornato.` });
     } else {
@@ -228,12 +230,11 @@ export function SavedProgramsView({
 
     try {
       const text = await file.text();
-      const result = parseImportProgramsJson(text, programs);
+      const result = onImportPrograms(text);
       if (!result.ok) {
         setStatusMessage({ type: 'error', text: result.error });
         return;
       }
-      onSavePrograms(result.programs);
       setStatusMessage({
         type: 'ok',
         text: `Importati ${result.importedCount} programmi${
@@ -283,6 +284,7 @@ export function SavedProgramsView({
             <button
               type="button"
               onClick={handleExportJson}
+              aria-label="Esporta programmi"
               className="flex min-h-[44px] items-center gap-1.5 whitespace-nowrap rounded-xl border border-white/20 bg-neutral-900 px-3 text-xs font-bold tracking-wider text-white uppercase hover:border-white/45 cursor-pointer"
             >
               <Download className="h-4 w-4 shrink-0" />
@@ -292,6 +294,7 @@ export function SavedProgramsView({
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
+              aria-label="Importa programmi"
               className="flex min-h-[44px] items-center gap-1.5 whitespace-nowrap rounded-xl border border-white/20 bg-neutral-900 px-3 text-xs font-bold tracking-wider text-white uppercase hover:border-white/45 cursor-pointer"
             >
               <Upload className="h-4 w-4 shrink-0" />

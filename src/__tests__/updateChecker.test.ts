@@ -203,14 +203,14 @@ describe('restartCurrentPhaseState & computeSessionSummary', () => {
     expect(restartedRest.remainingMs).toBe(60_000);
   });
 
-  it('computes accurate completed rounds and total work/rest durations', () => {
+  it('computes the planned duration including preparation', () => {
     expect(computeSessionSummary(SAMPLE_PROGRAM)).toEqual({
       rounds: 6,
       roundsPerCycle: 6,
       cycles: 1,
       totalWorkSeconds: 1080,
       totalRestSeconds: 300,
-      totalSessionSeconds: 1380,
+      totalSessionSeconds: 1390,
     });
   });
 });

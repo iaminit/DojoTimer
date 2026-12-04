@@ -26,7 +26,8 @@ export type FillProgressSubscriber = (listener: FillProgressListener) => () => v
 
 export interface UseTimerEngineOptions {
   initialState?: TimerEngineState | null;
-  onPersistState?: (snapshot: TimerEngineState) => void;
+  initialWarningKey?: string;
+  onPersistState?: (snapshot: TimerEngineState, warningKey: string) => void;
 }
 
 function emitAudioCue(cue: AudioCue | null): void {
@@ -50,6 +51,7 @@ function emitAudioCue(cue: AudioCue | null): void {
 export interface UseTimerEngineResult {
   state: TimerEngineState;
   visualState: VisualTimerState;
+  nativeSyncRevision: number;
   fillProgress: number; // 0..1 elapsed fill fraction
   subscribeFillProgress: FillProgressSubscriber;
   wakeLockSupported: boolean;
@@ -101,19 +103,9 @@ export function useTimerEngine(
   }
   const phaseEndPerfRef = useRef<number>(initialPhaseEndRef.current);
 
-  const initialWarningKeyRef = useRef<string | null>(null);
-  if (initialWarningKeyRef.current === null) {
-    initialWarningKeyRef.current =
-      seedState.phase === 'WORK' &&
-      seedState.program.warningSeconds > 0 &&
-      seedState.program.workSeconds > seedState.program.warningSeconds &&
-      seedState.remainingMs > 0 &&
-      seedState.remainingMs <= seedState.program.warningSeconds * 1000
-        ? `WARN-${getEffectiveCurrentCycle(seedState)}-${seedState.currentRound}`
-        : '';
-  }
   const lastCountdownBeepKeyRef = useRef<string>('');
-  const lastWarningKeyRef = useRef<string>(initialWarningKeyRef.current);
+  const lastWarningKeyRef = useRef(options.initialWarningKey ?? '');
+  const [nativeSyncRevision, setNativeSyncRevision] = useState(0);
   const lastGongPreCueKeyRef = useRef<string>('');
   const isScrubbingRestRef = useRef<boolean>(false);
 
@@ -134,7 +126,7 @@ export function useTimerEngine(
       setState(next);
       notifyProgress(computeFillProgress(next));
       if (persist) {
-        onPersistStateRef.current?.(next);
+        onPersistStateRef.current?.(next, lastWarningKeyRef.current);
       }
     },
     [notifyProgress],
@@ -191,6 +183,7 @@ export function useTimerEngine(
       if (lastWarningKeyRef.current !== warnKey) {
         lastWarningKeyRef.current = warnKey;
         soundEngine.playWarningBell();
+        onPersistStateRef.current?.(current, warnKey);
       }
     }
   }, []);
@@ -276,13 +269,13 @@ export function useTimerEngine(
       if (current.phase === 'IDLE' || current.phase === 'FINISHED') {
         return;
       }
-      const liveRemainingMs = current.isPaused
-        ? current.remainingMs
-        : Math.max(1, phaseEndPerfRef.current - performance.now());
-      onPersistStateRef.current?.({
-        ...current,
-        remainingMs: liveRemainingMs,
-      });
+      const remainingMs = phaseEndPerfRef.current - performance.now();
+      const snapshot = current.isPaused || isScrubbingRestRef.current
+        ? current
+        : remainingMs <= 0
+          ? advanceWithOvershoot(current, -remainingMs).nextState
+          : { ...current, remainingMs };
+      onPersistStateRef.current?.(snapshot, lastWarningKeyRef.current);
     };
 
     const onVisibilityChange = () => {
@@ -323,7 +316,11 @@ export function useTimerEngine(
   }, [checkEdgeAudio, commitState, resetEdgeDetectors]);
 
   const pause = useCallback(() => {
+    const wasScrubbingRest = isScrubbingRestRef.current;
     isScrubbingRestRef.current = false;
+    if (!wasScrubbingRest && phaseEndPerfRef.current > 0 && phaseEndPerfRef.current <= performance.now()) {
+      tick();
+    }
     const current = liveStateRef.current;
     if (current.isPaused || current.phase === 'IDLE' || current.phase === 'FINISHED') {
       return;
@@ -331,14 +328,16 @@ export function useTimerEngine(
     soundEngine.stopAllVoice();
     soundEngine.cancelGongVisual();
     lastGongPreCueKeyRef.current = '';
-    const frozenMs = Math.max(1, phaseEndPerfRef.current - performance.now());
+    const frozenMs = wasScrubbingRest
+      ? current.remainingMs
+      : Math.max(1, phaseEndPerfRef.current - performance.now());
     const pausedState: TimerEngineState = {
       ...current,
       remainingMs: frozenMs,
       isPaused: true,
     };
     commitState(pausedState, true);
-  }, [commitState]);
+  }, [commitState, tick]);
 
   const resume = useCallback(() => {
     isScrubbingRestRef.current = false;
@@ -632,6 +631,7 @@ export function useTimerEngine(
       phaseEndPerfRef.current = performance.now() + current.remainingMs;
     }
     commitState(current, true);
+    setNativeSyncRevision((revision) => revision + 1);
     if (!current.isPaused) {
       checkEdgeAudio(current);
     }
@@ -652,6 +652,7 @@ export function useTimerEngine(
   return {
     state,
     visualState,
+    nativeSyncRevision,
     fillProgress,
     subscribeFillProgress,
     wakeLockSupported,

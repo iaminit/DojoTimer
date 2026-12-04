@@ -8,6 +8,7 @@ import { App } from './App';
 import { AppErrorBoundary } from './components/AppErrorBoundary';
 import { isNativeAndroidRuntime } from './services/nativeAndroid';
 import { notifySwControllerChange } from './services/swUpdateGuard';
+import { restoreOwnedTimerSession } from './services/timerSessionOwner';
 
 const isCapacitorNative = isNativeAndroidRuntime();
 
@@ -36,8 +37,10 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
 }
 
 if (!isCapacitorNative && typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
+  let hadController = Boolean(navigator.serviceWorker.controller);
   navigator.serviceWorker.addEventListener('controllerchange', () => {
-    notifySwControllerChange();
+    if (hadController) notifySwControllerChange();
+    hadController = Boolean(navigator.serviceWorker.controller);
   });
   navigator.serviceWorker
     .getRegistrations()
@@ -47,10 +50,12 @@ if (!isCapacitorNative && typeof navigator !== 'undefined' && 'serviceWorker' in
     .catch(() => {});
 }
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <AppErrorBoundary>
-      <App />
-    </AppErrorBoundary>
-  </StrictMode>,
-);
+void restoreOwnedTimerSession().then((restoredSession) => {
+  createRoot(document.getElementById('root')!).render(
+    <StrictMode>
+      <AppErrorBoundary>
+        <App restoredSession={restoredSession} />
+      </AppErrorBoundary>
+    </StrictMode>,
+  );
+});

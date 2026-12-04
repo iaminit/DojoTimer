@@ -667,7 +667,7 @@ class SoundEngine {
         const playAt = Math.max(ctx.currentTime, targetStartTime);
         this.scheduleBufferPlayback(ctx, buffer, playAt, gainBoost);
       } else {
-        this.speakFallback(fallbackText, 0);
+        this.speakFallback(fallbackText, Math.ceil(Math.max(0, targetStartTime - ctx.currentTime) * 1000));
       }
     });
   }
@@ -899,7 +899,11 @@ class SoundEngine {
     this.playStartGong(HAJIME_GONG_DELAY_SEC);
     const targetStartTime = ctx.currentTime;
     void this.ensureDecodedClip(hajimeClipId, ctx).then((buffer) => {
-      if (seq !== this.hajimePlaySeq || this.mode !== 'VOICE_GONG') {
+      if (
+        seq !== this.hajimePlaySeq ||
+        this.mode !== 'VOICE_GONG' ||
+        ctx.currentTime >= targetStartTime + HAJIME_GONG_DELAY_SEC
+      ) {
         return;
       }
       if (buffer) {

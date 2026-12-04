@@ -309,7 +309,13 @@ public class MainActivity extends BridgeActivity {
                   || keyCode == KeyEvent.KEYCODE_VOLUME_DOWN);
       if (isMediaPlayPauseKey || isVolumeRemoteKey) {
         if (event.getAction() == KeyEvent.ACTION_DOWN && event.getRepeatCount() == 0) {
-          dispatchNativeTogglePauseToWeb();
+          if (keyCode == KeyEvent.KEYCODE_MEDIA_PLAY) {
+            dispatchNativePauseCommandToWeb("play");
+          } else if (keyCode == KeyEvent.KEYCODE_MEDIA_PAUSE) {
+            dispatchNativePauseCommandToWeb("pause");
+          } else {
+            dispatchNativeTogglePauseToWeb();
+          }
         }
         return true;
       }
@@ -1128,10 +1134,15 @@ public class MainActivity extends BridgeActivity {
   }
 
   private void dispatchNativeTogglePauseToWeb() {
+    dispatchNativePauseCommandToWeb(null);
+  }
+
+  private void dispatchNativePauseCommandToWeb(String command) {
+    String argument = command == null ? "" : JSONObject.quote(command);
     WebView webView = getTrustedWebView();
     if (webView != null) {
       webView.evaluateJavascript(
-          "(function(){ if (typeof window.__dojoNativeTogglePause === 'function') { window.__dojoNativeTogglePause(); } })()",
+          "(function(){ if (typeof window.__dojoNativeTogglePause === 'function') { window.__dojoNativeTogglePause(" + argument + "); } })()",
           null);
     }
   }

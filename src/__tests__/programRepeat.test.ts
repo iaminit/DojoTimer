@@ -191,7 +191,7 @@ describe('Program repetition (finite N cycles & infinite loop ∞)', () => {
       rounds: 3,
       roundsPerCycle: 3,
       cycles: 1,
-      totalSessionSeconds: 3 * 60 + 2 * 30,
+      totalSessionSeconds: 10 + 3 * 60 + 2 * 30,
     });
 
     const triple = makeProgram({ rounds: 3, workSeconds: 60, restSeconds: 30, prepSeconds: 10, repeatCount: 3 });
@@ -201,7 +201,7 @@ describe('Program repetition (finite N cycles & infinite loop ∞)', () => {
       rounds: 9,
       roundsPerCycle: 3,
       cycles: 3,
-      totalSessionSeconds: 9 * 60 + 8 * 30,
+      totalSessionSeconds: 10 + 9 * 60 + 8 * 30,
     });
 
     const inf = makeProgram({ rounds: 3, workSeconds: 60, restSeconds: 30, prepSeconds: 10, repeatCount: 0 });

@@ -122,6 +122,23 @@ describe('sessionPersistence active session recovery', () => {
     expect(restored!.engineState.remainingMs).toBe(170_000);
   });
 
+  it('distinguishes entering the warning window while closed from an already emitted warning', () => {
+    const t0 = 1_700_000_000_000;
+    const state: TimerEngineState = {
+      program: { ...SAMPLE_PROGRAM, warningSeconds: 20 },
+      phase: 'WORK', currentRound: 1, remainingMs: 25_000,
+      phaseDurationMs: 180_000, isPaused: false, activeQuickPresetMinutes: null,
+    };
+
+    savePersistedSession('JUDO', state, t0);
+    expect(loadPersistedSession(t0 + 9_000)).toMatchObject({ engineState: { remainingMs: 16_000 } });
+    expect(loadPersistedSession(t0 + 9_000)?.warningKey).toBeUndefined();
+
+    savePersistedSession('JUDO', { ...state, remainingMs: 19_500 }, t0, 'WARN-1-1');
+    expect(loadPersistedSession(t0 + 5_000)?.warningKey).toBe('WARN-1-1');
+    expect(loadPersistedSession(t0 + 90_000)?.warningKey).toBeUndefined();
+  });
+
   it('returns null and clears storage when a running session already finished while closed', () => {
     const t0 = 1_700_000_000_000;
     const lastRound: TimerEngineState = {

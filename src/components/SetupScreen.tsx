@@ -1,3 +1,4 @@
+import type { ImportProgramsResult } from '../services/storage';
 import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, BookmarkPlus, Check, Menu } from 'lucide-react';
 import { DISCIPLINES } from '../config/disciplines';
@@ -60,6 +61,7 @@ interface SetupScreenProps {
   onStartQuickPreset: (minutes: number) => void;
   onStartProgram: (program: WorkoutProgram) => void;
   onLoadProgram: (program: WorkoutProgram) => void;
+  onImportPrograms: (jsonText: string) => ImportProgramsResult;
   onSavePrograms: (next: WorkoutProgram[], selectProgramId?: string) => void;
   onRestoreDefaults: () => void;
 }
@@ -97,6 +99,7 @@ export function SetupScreen({
   onStartProgram,
   onLoadProgram,
   onSavePrograms,
+  onImportPrograms,
   onRestoreDefaults,
 }: SetupScreenProps) {
   const currentTime = useCurrentClock();
@@ -628,6 +631,7 @@ export function SetupScreen({
           onStartProgram={onStartProgram}
           onLoadProgram={handleLoadProgramIntoSetup}
           onSavePrograms={onSavePrograms}
+          onImportPrograms={onImportPrograms}
           onRestoreDefaults={onRestoreDefaults}
         />
       )}

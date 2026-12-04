@@ -25,29 +25,15 @@ export const STORAGE_KEYS = {
   DISPLAY_SETTINGS: 'dojo_timer_display_settings_v1',
   DISPLAY_SETTINGS_JUDO: 'dojo_timer_display_settings_judo_v1',
   DISPLAY_SETTINGS_BJJ: 'dojo_timer_display_settings_bjj_v1',
-  WARNING_30_MIGRATED: 'dojo_timer_warning_30_migrated_v1',
-  PREP_ZERO_PROGRAMS_MIGRATED: 'dojo_timer_prep_zero_programs_migrated_v1',
-  PREP_ZERO_SETUP_JUDO_MIGRATED: 'dojo_timer_prep_zero_setup_judo_migrated_v1',
-  PREP_ZERO_SETUP_BJJ_MIGRATED: 'dojo_timer_prep_zero_setup_bjj_migrated_v1',
   SETUP_CONFIG_JUDO: 'dojo_timer_setup_config_judo_v1',
   SETUP_CONFIG_BJJ: 'dojo_timer_setup_config_bjj_v1',
   ACTIVE_SESSION: 'dojo_timer_active_session_v1',
-  BASE_PROGRAMS_V2_MIGRATED: 'dojo_timer_base_programs_v2_migrated_v1',
   EVENT_HAPTICS_ENABLED: 'dojo_timer_event_haptics_v1',
   VU_METER_MODE: 'dojo_timer_vu_meter_mode_v1',
   LOGO_VARIANT: 'dojo_timer_logo_variant_v1',
   AUTO_HIGH_BRIGHTNESS: 'dojo_timer_auto_high_brightness_v1',
   VOLUME_KEY_TOGGLE_PAUSE: 'dojo_timer_volume_key_toggle_pause_v1',
 } as const;
-
-const LEGACY_DEFAULT_PROGRAM_IDS = new Set([
-  'd0j00001-0001-4000-8000-000000000001',
-  'd0j00002-0002-4000-8000-000000000002',
-  'd0j00003-0003-4000-8000-000000000003',
-  'd0j00004-0004-4000-8000-000000000004',
-  'd0j00005-0005-4000-8000-000000000005',
-  'd0j00006-0006-4000-8000-000000000006',
-]);
 
 export const PROGRAM_LIMITS = {
   rounds: { min: 1, max: 99 },
@@ -321,9 +307,6 @@ export function loadPrograms(): WorkoutProgram[] {
   if (raw === null) {
     const seeded = createDefaultPrograms();
     savePrograms(seeded);
-    safeSetItem(STORAGE_KEYS.WARNING_30_MIGRATED, '1');
-    safeSetItem(STORAGE_KEYS.BASE_PROGRAMS_V2_MIGRATED, '1');
-    safeSetItem(STORAGE_KEYS.PREP_ZERO_PROGRAMS_MIGRATED, '1');
     return seeded;
   }
 
@@ -332,9 +315,6 @@ export function loadPrograms(): WorkoutProgram[] {
     if (!Array.isArray(parsed)) {
       const seeded = createDefaultPrograms();
       savePrograms(seeded);
-      safeSetItem(STORAGE_KEYS.WARNING_30_MIGRATED, '1');
-      safeSetItem(STORAGE_KEYS.BASE_PROGRAMS_V2_MIGRATED, '1');
-      safeSetItem(STORAGE_KEYS.PREP_ZERO_PROGRAMS_MIGRATED, '1');
       return seeded;
     }
 
@@ -361,49 +341,12 @@ export function loadPrograms(): WorkoutProgram[] {
       const missingDefaults = defaults.filter(
         (d) => !existingIds.has(d.id) && !existingNames.has(d.name.toLowerCase()),
       );
-      result = [...valid, ...missingDefaults];
+      result = [...valid, ...missingDefaults].slice(0, MAX_STORED_PROGRAMS);
       shouldPersist = true;
     }
 
-    if (safeGetItem(STORAGE_KEYS.WARNING_30_MIGRATED) !== '1') {
-      let migratedWarning = false;
-      result = result.map((p) => {
-        if (p.warningSeconds === 10) {
-          migratedWarning = true;
-          return { ...p, warningSeconds: 30 };
-        }
-        return p;
-      });
-      if (migratedWarning) {
-        shouldPersist = true;
-      }
-      safeSetItem(STORAGE_KEYS.WARNING_30_MIGRATED, '1');
-    }
-
-    if (safeGetItem(STORAGE_KEYS.BASE_PROGRAMS_V2_MIGRATED) !== '1') {
-      if (result.some((p) => LEGACY_DEFAULT_PROGRAM_IDS.has(p.id))) {
-        const customPrograms = result.filter((p) => !LEGACY_DEFAULT_PROGRAM_IDS.has(p.id));
-        result = [...createDefaultPrograms(), ...customPrograms];
-        shouldPersist = true;
-      }
-      safeSetItem(STORAGE_KEYS.BASE_PROGRAMS_V2_MIGRATED, '1');
-    }
-
-    if (safeGetItem(STORAGE_KEYS.PREP_ZERO_PROGRAMS_MIGRATED) !== '1') {
-      let migratedPrep = false;
-      result = result.map((p) => {
-        if (p.prepSeconds === 10) {
-          migratedPrep = true;
-          return { ...p, prepSeconds: 0 };
-        }
-        return p;
-      });
-      if (migratedPrep) {
-        shouldPersist = true;
-      }
-      safeSetItem(STORAGE_KEYS.PREP_ZERO_PROGRAMS_MIGRATED, '1');
-    }
-
+    // Existing values may be deliberate, even when the program kept a factory ID.
+    // New defaults apply to new installations and to explicitly restored presets.
     if (shouldPersist) {
       savePrograms(result);
     }
@@ -412,9 +355,6 @@ export function loadPrograms(): WorkoutProgram[] {
   } catch {
     const seeded = createDefaultPrograms();
     savePrograms(seeded);
-    safeSetItem(STORAGE_KEYS.WARNING_30_MIGRATED, '1');
-    safeSetItem(STORAGE_KEYS.BASE_PROGRAMS_V2_MIGRATED, '1');
-    safeSetItem(STORAGE_KEYS.PREP_ZERO_PROGRAMS_MIGRATED, '1');
     return seeded;
   }
 }
@@ -479,34 +419,14 @@ export function loadSetupConfig(discipline: DisciplineMode): QuickSetupConfig {
   const defaults = getDefaultSetupConfig(discipline);
   const key =
     discipline === 'BJJ' ? STORAGE_KEYS.SETUP_CONFIG_BJJ : STORAGE_KEYS.SETUP_CONFIG_JUDO;
-  const migrationKey =
-    discipline === 'BJJ'
-      ? STORAGE_KEYS.PREP_ZERO_SETUP_BJJ_MIGRATED
-      : STORAGE_KEYS.PREP_ZERO_SETUP_JUDO_MIGRATED;
   const raw = safeGetItem(key);
-  if (!raw) {
-    safeSetItem(migrationKey, '1');
-    return defaults;
-  }
+  if (!raw) return defaults;
   try {
     const parsed = JSON.parse(raw) as Partial<QuickSetupConfig>;
     const workoutName =
       typeof parsed.workoutName === 'string'
         ? sanitizeTextInput(parsed.workoutName, 80)
         : defaults.workoutName;
-    let prepSeconds = clampInt(
-      parsed.prepSeconds,
-      PROGRAM_LIMITS.prepSeconds.min,
-      PROGRAM_LIMITS.prepSeconds.max,
-      defaults.prepSeconds,
-    );
-    const needsPrepMigration = safeGetItem(migrationKey) !== '1';
-    if (needsPrepMigration) {
-      safeSetItem(migrationKey, '1');
-      if (prepSeconds === 10) {
-        prepSeconds = 0;
-      }
-    }
     const config: QuickSetupConfig = {
       workSeconds: clampInt(
         parsed.workSeconds,
@@ -526,7 +446,12 @@ export function loadSetupConfig(discipline: DisciplineMode): QuickSetupConfig {
         PROGRAM_LIMITS.rounds.max,
         defaults.rounds,
       ),
-      prepSeconds,
+      prepSeconds: clampInt(
+        parsed.prepSeconds,
+        PROGRAM_LIMITS.prepSeconds.min,
+        PROGRAM_LIMITS.prepSeconds.max,
+        defaults.prepSeconds,
+      ),
       warningSeconds: clampInt(
         parsed.warningSeconds,
         PROGRAM_LIMITS.warningSeconds.min,
@@ -541,12 +466,8 @@ export function loadSetupConfig(discipline: DisciplineMode): QuickSetupConfig {
       ),
       workoutName,
     };
-    if (needsPrepMigration && parsed.prepSeconds === 10) {
-      saveSetupConfig(discipline, config);
-    }
     return config;
   } catch {
-    safeSetItem(migrationKey, '1');
     return defaults;
   }
 }
@@ -554,11 +475,6 @@ export function loadSetupConfig(discipline: DisciplineMode): QuickSetupConfig {
 export function saveSetupConfig(discipline: DisciplineMode, config: QuickSetupConfig): void {
   const key =
     discipline === 'BJJ' ? STORAGE_KEYS.SETUP_CONFIG_BJJ : STORAGE_KEYS.SETUP_CONFIG_JUDO;
-  const migrationKey =
-    discipline === 'BJJ'
-      ? STORAGE_KEYS.PREP_ZERO_SETUP_BJJ_MIGRATED
-      : STORAGE_KEYS.PREP_ZERO_SETUP_JUDO_MIGRATED;
-  safeSetItem(migrationKey, '1');
   safeSetItem(key, JSON.stringify(config));
 }
 
