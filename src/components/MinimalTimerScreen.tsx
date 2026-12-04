@@ -137,7 +137,11 @@ export function MinimalTimerScreen({
   const cycleCounterText =
     repeatCount === INFINITE_REPEAT_COUNT ? `${currentCycle}/∞` : `${currentCycle}/${repeatCount}`;
   const bgOpacityAlpha = (Math.min(100, Math.max(0, backgroundOpacity)) / 100).toFixed(2);
-  const phaseBannerLabel = resolveTimerPhaseBannerLabel(state.phase, state.program.discipline);
+  const phaseBannerLabel = resolveTimerPhaseBannerLabel(
+    state.phase,
+    state.program.discipline,
+    state.program.name,
+  );
   const proClock = getClockDisplay(state.remainingMs);
   const proPalette = resolveProTimerPalette(
     state.phase,
@@ -867,7 +871,7 @@ export function MinimalTimerScreen({
                     }}
                     aria-hidden="true"
                   />
-                  <span className="tracking-[0.18em] text-white uppercase">
+                  <span className="max-w-[34vw] truncate tracking-[0.18em] text-white uppercase">
                     {phaseBannerLabel}
                   </span>
                 </span>
@@ -909,7 +913,7 @@ export function MinimalTimerScreen({
           </div>
 
           {/* Portrait Phase Pill Centered Below Top Row */}
-          <div className="mt-2.5 flex h-[32px] items-center gap-2.5 self-center whitespace-nowrap rounded-full border border-white/16 bg-black/38 pr-4 pl-3.5 text-[13px] font-bold leading-none tracking-[0.18em] text-white uppercase sm:mt-3 sm:h-[34px] sm:gap-3 sm:pr-5 sm:pl-4 sm:text-[15px] sm:tracking-[0.22em] landscape:hidden">
+          <div className="mt-2.5 flex h-[32px] max-w-[88vw] items-center gap-2.5 self-center whitespace-nowrap rounded-full border border-white/16 bg-black/38 pr-4 pl-3.5 text-[13px] font-bold leading-none tracking-[0.18em] text-white uppercase sm:mt-3 sm:h-[34px] sm:gap-3 sm:pr-5 sm:pl-4 sm:text-[15px] sm:tracking-[0.22em] landscape:hidden">
             <span
               className="h-[11px] w-[11px] shrink-0 rounded-full transition-colors duration-200"
               style={{
@@ -918,7 +922,9 @@ export function MinimalTimerScreen({
               }}
               aria-hidden="true"
             />
-            <span aria-live="polite">{phaseBannerLabel}</span>
+            <span className="truncate" aria-live="polite">
+              {phaseBannerLabel}
+            </span>
           </div>
         </header>
       ) : (
@@ -975,7 +981,7 @@ export function MinimalTimerScreen({
               aria-live="polite"
             >
               <span
-                className="tracking-[0.16em] text-white uppercase"
+                className="max-w-[34vw] truncate tracking-[0.16em] text-white uppercase"
                 style={{
                   textShadow: `0 0 12px rgba(${theme.rgb}, 0.45)`,
                 }}

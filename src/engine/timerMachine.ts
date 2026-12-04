@@ -542,7 +542,7 @@ export function createQuickPresetProgram(
   const prepSeconds =
     typeof options.prepSeconds === 'number' && Number.isFinite(options.prepSeconds)
       ? Math.min(300, Math.max(0, Math.round(options.prepSeconds)))
-      : 10;
+      : 0;
   const warningSeconds =
     typeof options.warningSeconds === 'number' && Number.isFinite(options.warningSeconds)
       ? Math.min(120, Math.max(0, Math.round(options.warningSeconds)))

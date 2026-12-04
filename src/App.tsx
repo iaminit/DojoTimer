@@ -48,7 +48,7 @@ import {
   loadVuMeterMode,
   programToSetupConfig,
   resolveEffectiveAudioMode,
-  resolveLandingProgramForDiscipline,
+  resolveLandingProgramsForDiscipline,
   saveActiveProgramId,
   saveActiveProgramIdForDiscipline,
   saveAudioModeForDiscipline,
@@ -135,24 +135,29 @@ export function App() {
   const [isColorSettingsOpen, setIsColorSettingsOpen] = useState(false);
   const [initialEditProgram, setInitialEditProgram] = useState<WorkoutProgram | null>(null);
 
-  const landingJudoProgram = useMemo(
-    () =>
-      resolveLandingProgramForDiscipline(
-        programs,
-        'JUDO',
-        loadActiveProgramIdForDiscipline('JUDO'),
-      ),
-    [activeProgramId, programs],
+  const landingJudoPrograms = useMemo(
+    () => resolveLandingProgramsForDiscipline(programs, 'JUDO'),
+    [programs],
   );
-  const landingBjjProgram = useMemo(
-    () =>
-      resolveLandingProgramForDiscipline(
-        programs,
-        'BJJ',
-        loadActiveProgramIdForDiscipline('BJJ'),
-      ),
-    [activeProgramId, programs],
+  const landingBjjPrograms = useMemo(
+    () => resolveLandingProgramsForDiscipline(programs, 'BJJ'),
+    [programs],
   );
+  const [activeJudoProgramId, setActiveJudoProgramId] = useState<string | null>(() =>
+    loadActiveProgramIdForDiscipline('JUDO'),
+  );
+  const [activeBjjProgramId, setActiveBjjProgramId] = useState<string | null>(() =>
+    loadActiveProgramIdForDiscipline('BJJ'),
+  );
+
+  const persistActiveForDiscipline = useCallback((discipline: DisciplineMode, id: string) => {
+    saveActiveProgramIdForDiscipline(discipline, id);
+    if (discipline === 'BJJ') {
+      setActiveBjjProgramId(id);
+    } else {
+      setActiveJudoProgramId(id);
+    }
+  }, []);
 
   const initialProgram = useMemo(() => {
     return (
@@ -266,7 +271,7 @@ export function App() {
       running: isRunning,
       paused: isTimerActive && state.isPaused,
       phaseLabel: isTimerActive
-        ? resolveTimerPhaseBannerLabel(state.phase, state.program.discipline)
+        ? resolveTimerPhaseBannerLabel(state.phase, state.program.discipline, state.program.name)
         : '',
       roundLabel,
       timeText: `${clock.minutes}:${clock.seconds}`,
@@ -280,6 +285,7 @@ export function App() {
     state.isPaused,
     state.phase,
     state.program.discipline,
+    state.program.name,
     state.program.repeatCount,
     state.program.rounds,
     state.remainingMs,
@@ -452,7 +458,7 @@ export function App() {
       if (matchingProgram) {
         setActiveProgramId(matchingProgram.id);
         saveActiveProgramId(matchingProgram.id);
-        saveActiveProgramIdForDiscipline(mode, matchingProgram.id);
+        persistActiveForDiscipline(mode, matchingProgram.id);
         selectProgram(matchingProgram, false);
       }
 
@@ -460,7 +466,7 @@ export function App() {
       setInitialEditProgram(null);
       setScreen('SETUP');
     },
-    [programs, selectProgram],
+    [persistActiveForDiscipline, programs, selectProgram],
   );
 
   // Page 2 -> Page 2: Load Saved Program into matching discipline setup atomically
@@ -475,10 +481,10 @@ export function App() {
       saveSetupConfig(program.discipline, synced);
       setActiveProgramId(program.id);
       saveActiveProgramId(program.id);
-      saveActiveProgramIdForDiscipline(program.discipline, program.id);
+      persistActiveForDiscipline(program.discipline, program.id);
       selectProgram(program, false);
     },
-    [judoAudioMode, selectProgram],
+    [judoAudioMode, persistActiveForDiscipline, selectProgram],
   );
 
   // Page 2 -> Page 3: Quick Preset Minutes (inherits current prepSeconds & warningSeconds)
@@ -517,7 +523,7 @@ export function App() {
       if (programsRef.current.some((p) => p.id === program.id)) {
         setActiveProgramId(program.id);
         saveActiveProgramId(program.id);
-        saveActiveProgramIdForDiscipline(program.discipline, program.id);
+        persistActiveForDiscipline(program.discipline, program.id);
         const syncedConfig = programToSetupConfig(program);
         setSetupConfig(syncedConfig);
         saveSetupConfig(program.discipline, syncedConfig);
@@ -527,7 +533,15 @@ export function App() {
       selectProgram(program, true);
       setScreen('TIMER');
     },
-    [judoAudioMode, screen, selectProgram, selectedDiscipline],
+    [judoAudioMode, persistActiveForDiscipline, screen, selectProgram, selectedDiscipline],
+  );
+
+  // Page 1: Remember program chosen in the Home discipline slider
+  const handleSelectLandingProgram = useCallback(
+    (program: WorkoutProgram) => {
+      persistActiveForDiscipline(program.discipline, program.id);
+    },
+    [persistActiveForDiscipline],
   );
 
   // Page 1 -> Page 2 (Program Editor): Open base/selected program directly for editing
@@ -587,16 +601,32 @@ export function App() {
   }, []);
 
   const handleSavePrograms = useCallback(
-    (nextPrograms: WorkoutProgram[]) => {
+    (nextPrograms: WorkoutProgram[], selectProgramId?: string) => {
       programsRef.current = nextPrograms;
       setPrograms(nextPrograms);
       savePrograms(nextPrograms);
+
+      const explicitlySelected = selectProgramId
+        ? nextPrograms.find((p) => p.id === selectProgramId)
+        : undefined;
+      if (explicitlySelected) {
+        setActiveProgramId(explicitlySelected.id);
+        saveActiveProgramId(explicitlySelected.id);
+        persistActiveForDiscipline(explicitlySelected.discipline, explicitlySelected.id);
+        if (explicitlySelected.discipline === selectedDiscipline) {
+          const synced = programToSetupConfig(explicitlySelected);
+          setSetupConfig(synced);
+          saveSetupConfig(explicitlySelected.discipline, synced);
+        }
+        return;
+      }
+
       if (nextPrograms.length > 0 && !nextPrograms.some((p) => p.id === activeProgramId)) {
         const fallback =
           nextPrograms.find((p) => p.discipline === selectedDiscipline) ?? nextPrograms[0];
         setActiveProgramId(fallback.id);
         saveActiveProgramId(fallback.id);
-        saveActiveProgramIdForDiscipline(fallback.discipline, fallback.id);
+        persistActiveForDiscipline(fallback.discipline, fallback.id);
         selectProgram(fallback, false);
       } else {
         const updatedActive = nextPrograms.find((p) => p.id === activeProgramId);
@@ -607,7 +637,7 @@ export function App() {
         }
       }
     },
-    [activeProgramId, selectProgram, selectedDiscipline],
+    [activeProgramId, persistActiveForDiscipline, selectProgram, selectedDiscipline],
   );
 
   const handleRestoreDefaults = useCallback(() => {
@@ -700,9 +730,12 @@ export function App() {
   if (screen === 'LANDING') {
     return (
       <DisciplineLandingScreen
-        judoProgram={landingJudoProgram}
-        bjjProgram={landingBjjProgram}
+        judoPrograms={landingJudoPrograms}
+        bjjPrograms={landingBjjPrograms}
+        activeJudoProgramId={activeJudoProgramId}
+        activeBjjProgramId={activeBjjProgramId}
         onSelectDiscipline={handleSelectDiscipline}
+        onSelectLandingProgram={handleSelectLandingProgram}
         onStartProgram={handleStartProgram}
         onEditProgram={handleEditLandingProgram}
         onExitApp={handleExitApp}

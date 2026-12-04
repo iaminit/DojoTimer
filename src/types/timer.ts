@@ -7,7 +7,7 @@ export interface WorkoutProgram {
   rounds: number; // 1-99
   workSeconds: number;
   restSeconds: number;
-  prepSeconds: number; // default 10s
+  prepSeconds: number; // default 0s
   warningSeconds: number; // default 30s
   /** Numero di ripetizioni del programma: 0 = infinito (∞), 1 = singola esecuzione (default), 2-99 = N cicli */
   repeatCount?: number;
@@ -23,6 +23,8 @@ export interface QuickSetupConfig {
   warningSeconds: number; // default 30s
   /** 0 = infinito (∞), 1-99 = numero di ripetizioni del programma */
   repeatCount: number;
+  /** Nome workout modificabile dall'utente o scelto dal selettore a slide (es. Uchikomi, Randori, Nagekomi) */
+  workoutName?: string;
 }
 
 export type TimerPhase = 'IDLE' | 'PREP' | 'WORK' | 'REST' | 'FINISHED';

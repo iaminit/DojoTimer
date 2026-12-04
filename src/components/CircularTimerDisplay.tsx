@@ -32,7 +32,11 @@ export function CircularTimerDisplay({
 }: CircularTimerDisplayProps) {
   const clock = getClockDisplay(state.remainingMs);
   const { portraitFactor, landscapeFactor } = resolveDigitScaleFactors(digitScale);
-  const phaseBannerLabel = resolveTimerPhaseBannerLabel(state.phase, state.program.discipline);
+  const phaseBannerLabel = resolveTimerPhaseBannerLabel(
+    state.phase,
+    state.program.discipline,
+    state.program.name,
+  );
   const progressCircleRef = useRef<SVGCircleElement | null>(null);
   const progressHaloCircleRef = useRef<SVGCircleElement | null>(null);
   const lastDashOffsetRef = useRef<string>('');
@@ -79,7 +83,7 @@ export function CircularTimerDisplay({
         {/* Phase Banner symmetrically centered between ROUND pill and main circle */}
         <div className="flex min-h-0 w-full flex-1 items-center justify-center py-2">
           <div
-            className="inline-flex shrink-0 items-center justify-center rounded-full border-2 bg-black/92 px-6 py-1.5 sm:px-8 sm:py-2"
+            className="inline-flex max-w-[90vw] shrink-0 items-center justify-center rounded-full border-2 bg-black/92 px-6 py-1.5 sm:px-8 sm:py-2"
             style={{
               borderColor: `rgba(${theme.rgb}, 0.65)`,
               boxShadow: `0 0 22px rgba(${theme.rgb}, 0.24), 0 6px 24px rgba(0, 0, 0, 0.85)`,
@@ -87,7 +91,7 @@ export function CircularTimerDisplay({
             aria-live="polite"
           >
             <span
-              className="whitespace-nowrap text-lg font-extrabold tracking-[0.2em] text-white uppercase sm:text-2xl md:text-3xl"
+              className="truncate whitespace-nowrap text-lg font-extrabold tracking-[0.2em] text-white uppercase sm:text-2xl md:text-3xl"
               style={{
                 textShadow: `0 0 14px rgba(${theme.rgb}, 0.45)`,
               }}

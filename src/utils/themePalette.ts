@@ -239,17 +239,33 @@ export function resolveVisualTheme(
 
 /**
  * Restituisce la dicitura principale sopra il cerchio del timer:
- * - WORK: RANDORI (Judo) / SPARRING (BJJ)
+ * - WORK: nome workout selezionato (es. UCHIKOMI, RANDORI, NAGEKOMI o nome personalizzato),
+ *   oppure RANDORI (Judo) / SPARRING (BJJ) come default.
  * - REST: RECUPERO (entrambi)
  * - PREP / IDLE / FINISHED: etichetta di stato corrispondente
  */
 export function resolveTimerPhaseBannerLabel(
   phase: TimerPhase,
   discipline: DisciplineMode,
+  workoutName?: string | null,
 ): string {
   switch (phase) {
-    case 'WORK':
+    case 'WORK': {
+      const cleaned = typeof workoutName === 'string' ? workoutName.trim() : '';
+      if (cleaned) {
+        const lower = cleaned.toLowerCase();
+        if (lower === 'randori judo') {
+          return 'RANDORI';
+        }
+        if (lower === 'sparring bjj') {
+          return 'SPARRING';
+        }
+        if (!lower.startsWith('incontro rapido')) {
+          return cleaned.toUpperCase();
+        }
+      }
       return discipline === 'JUDO' ? 'RANDORI' : 'SPARRING';
+    }
     case 'REST':
       return 'RECUPERO';
     case 'PREP':

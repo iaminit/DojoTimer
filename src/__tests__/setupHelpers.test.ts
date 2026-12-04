@@ -17,7 +17,7 @@ describe('ProgramEditorForm draft helpers', () => {
     expect(judo.rounds).toBe(6);
     expect(judo.workMinutes).toBe(3);
     expect(judo.workSeconds).toBe(0);
-    expect(judo.prepSeconds).toBe(10);
+    expect(judo.prepSeconds).toBe(0);
     expect(judo.warningSeconds).toBe(30);
 
     const bjj = createEmptyDraft('BJJ');

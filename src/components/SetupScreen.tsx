@@ -1,17 +1,13 @@
-import { useEffect, useState } from 'react';
-import { ArrowLeft, Menu } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { ArrowLeft, BookmarkPlus, Check, Menu } from 'lucide-react';
 import { DISCIPLINES } from '../config/disciplines';
 import { useCurrentClock } from '../hooks/useCurrentClock';
-import {
-  generateUuid,
-  MAX_STORED_PROGRAMS,
-  PROGRAM_LIMITS,
-  sanitizeTextInput,
-} from '../services/storage';
+import { PROGRAM_LIMITS, sanitizeTextInput } from '../services/storage';
 import { RoundDurationWheelModal } from './RoundDurationWheelModal';
 import { SavedProgramsView } from './setup/SavedProgramsView';
 import { SetupOptionsModal } from './setup/SetupOptionsModal';
 import { RoundStepperButton, ScrubbableValueControl } from './setup/SetupValueControls';
+import { WorkoutNameSelector } from './setup/WorkoutNameSelector';
 import type {
   AudioMode,
   DisciplineMode,
@@ -24,6 +20,10 @@ import type {
 import { formatMMSS } from '../utils/formatTime';
 import type { VisualThemeTokens } from '../utils/themePalette';
 import { isHotspotDuration, type WheelKind } from '../utils/wheelMath';
+import {
+  getDefaultWorkoutName,
+  upsertSavedProgramFromSetup,
+} from '../utils/workoutPresets';
 
 const REST_ACCENT_HEX = '#00E5FF';
 const REST_ACCENT_RGB = '0, 229, 255';
@@ -52,7 +52,7 @@ interface SetupScreenProps {
   onStartQuickPreset: (minutes: number) => void;
   onStartProgram: (program: WorkoutProgram) => void;
   onLoadProgram: (program: WorkoutProgram) => void;
-  onSavePrograms: (next: WorkoutProgram[]) => void;
+  onSavePrograms: (next: WorkoutProgram[], selectProgramId?: string) => void;
   onRestoreDefaults: () => void;
 }
 
@@ -89,12 +89,29 @@ export function SetupScreen({
   const [view, setView] = useState<SetupView>(() => (initialEditProgram ? 'PROGRAMS' : 'SETTINGS'));
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [wheelMode, setWheelMode] = useState<WheelKind | null>(null);
+  const [quickSaveFeedback, setQuickSaveFeedback] = useState<{
+    type: 'ok' | 'error';
+    text: string;
+  } | null>(null);
+  const quickSaveTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
     if (initialEditProgram) {
       setView('PROGRAMS');
     }
   }, [initialEditProgram]);
+
+  useEffect(() => {
+    setQuickSaveFeedback(null);
+  }, [discipline, view]);
+
+  useEffect(() => {
+    return () => {
+      if (quickSaveTimerRef.current !== null) {
+        window.clearTimeout(quickSaveTimerRef.current);
+      }
+    };
+  }, []);
 
   const activeCfg = DISCIPLINES[discipline];
   const judoCount = programs.filter((p) => p.discipline === 'JUDO').length;
@@ -106,13 +123,16 @@ export function SetupScreen({
       : setupConfig.repeatCount > 1
         ? ` (${setupConfig.repeatCount}×)`
         : '';
-  const defaultProgramName = `${discipline} ${setupConfig.rounds}×${formatMMSS(setupConfig.workSeconds)}${repeatSuffix}`;
+  const fallbackProgramName = `${discipline} ${setupConfig.rounds}×${formatMMSS(setupConfig.workSeconds)}${repeatSuffix}`;
+  const activeWorkoutNameInput = setupConfig.workoutName ?? '';
+  const effectiveProgramName =
+    sanitizeTextInput(activeWorkoutNameInput, 80) || getDefaultWorkoutName(discipline);
 
   const handleStartConfiguredTimer = () => {
     const now = Date.now();
     const adhocProgram: WorkoutProgram = {
       id: `custom-${now}`,
-      name: defaultProgramName,
+      name: effectiveProgramName,
       discipline,
       rounds: setupConfig.rounds,
       workSeconds: setupConfig.workSeconds,
@@ -126,27 +146,54 @@ export function SetupScreen({
     onStartProgram(adhocProgram);
   };
 
-  const handleSaveCurrentAsProgram = (customName: string): string | null => {
-    if (programs.length >= MAX_STORED_PROGRAMS) {
+  const handleSaveCurrentAsProgram = (customName?: string): string | null => {
+    const result = upsertSavedProgramFromSetup(programs, {
+      discipline,
+      config: setupConfig,
+      customName,
+      fallbackName: fallbackProgramName,
+    });
+    if (!result) {
       return null;
     }
-    const now = Date.now();
-    const name = sanitizeTextInput(customName, 80) || defaultProgramName;
-    const created: WorkoutProgram = {
-      id: generateUuid(),
-      name,
+    onSavePrograms(result.nextPrograms, result.savedProgram.id);
+    if (setupConfig.workoutName !== result.savedProgram.name) {
+      onChangeSetupConfig({ ...setupConfig, workoutName: result.savedProgram.name });
+    }
+    return result.savedProgram.name;
+  };
+
+  const handleDirectSaveClick = () => {
+    const result = upsertSavedProgramFromSetup(programs, {
       discipline,
-      rounds: setupConfig.rounds,
-      workSeconds: setupConfig.workSeconds,
-      restSeconds: setupConfig.restSeconds,
-      prepSeconds: setupConfig.prepSeconds,
-      warningSeconds: setupConfig.warningSeconds,
-      repeatCount: setupConfig.repeatCount,
-      createdAt: now,
-      updatedAt: now,
-    };
-    onSavePrograms([created, ...programs]);
-    return name;
+      config: setupConfig,
+      fallbackName: fallbackProgramName,
+    });
+    if (quickSaveTimerRef.current !== null) {
+      window.clearTimeout(quickSaveTimerRef.current);
+    }
+    if (!result) {
+      setQuickSaveFeedback({
+        type: 'error',
+        text: 'Limite massimo raggiunto (200 programmi).',
+      });
+    } else {
+      onSavePrograms(result.nextPrograms, result.savedProgram.id);
+      if (setupConfig.workoutName !== result.savedProgram.name) {
+        onChangeSetupConfig({ ...setupConfig, workoutName: result.savedProgram.name });
+      }
+      setQuickSaveFeedback({
+        type: 'ok',
+        text:
+          result.action === 'updated'
+            ? `Aggiornato "${result.savedProgram.name}"`
+            : `Salvato "${result.savedProgram.name}" nella Home`,
+      });
+    }
+    quickSaveTimerRef.current = window.setTimeout(() => {
+      quickSaveTimerRef.current = null;
+      setQuickSaveFeedback(null);
+    }, 2400);
   };
 
   const handleLoadProgramIntoSetup = (prog: WorkoutProgram) => {
@@ -251,6 +298,20 @@ export function SetupScreen({
         <section className="flex min-h-0 flex-1 flex-col" aria-label="Settaggi Timer">
           <div className="dojo-scroll min-h-0 flex-1 overflow-y-auto pt-1 pb-2 pl-[max(1.25rem,env(safe-area-inset-left,0px))] pr-[max(1.25rem,env(safe-area-inset-right,0px))] sm:px-6">
             <div className="mx-auto flex min-h-full w-full max-w-xl flex-col justify-evenly divide-y divide-white/12 [@media(orientation:landscape)_and_(max-height:520px)]:grid [@media(orientation:landscape)_and_(max-height:520px)]:min-h-0 [@media(orientation:landscape)_and_(max-height:520px)]:max-w-4xl [@media(orientation:landscape)_and_(max-height:520px)]:grid-cols-2 [@media(orientation:landscape)_and_(max-height:520px)]:gap-x-6 [@media(orientation:landscape)_and_(max-height:520px)]:divide-y-0">
+              {/* Row 0: Nome Workout + Selettore a slide (Judo: Uchikomi / Randori / Nagekomi) */}
+              <div className="py-2 sm:py-2.5 [@media(orientation:landscape)_and_(max-height:520px)]:col-span-2 [@media(orientation:landscape)_and_(max-height:520px)]:border-b [@media(orientation:landscape)_and_(max-height:520px)]:border-white/12 [@media(orientation:landscape)_and_(max-height:520px)]:py-2">
+                <WorkoutNameSelector
+                  discipline={discipline}
+                  value={activeWorkoutNameInput}
+                  placeholder={fallbackProgramName}
+                  accentHex={theme.hex}
+                  accentRgb={theme.rgb}
+                  onChange={(workoutName) =>
+                    onChangeSetupConfig({ ...setupConfig, workoutName })
+                  }
+                />
+              </div>
+
               {/* Row 1: Durata del Round */}
               <div className="flex items-center justify-between gap-4 py-1.5 sm:py-2.5 [@media(orientation:landscape)_and_(max-height:520px)]:border-b [@media(orientation:landscape)_and_(max-height:520px)]:border-white/12 [@media(orientation:landscape)_and_(max-height:520px)]:py-2">
               <ScrubbableValueControl
@@ -400,11 +461,16 @@ export function SetupScreen({
               <ScrubbableValueControl
                 value={setupConfig.prepSeconds}
                 displayValue={formatMMSS(setupConfig.prepSeconds)}
-                label="Tempo di preparazione"
+                label={
+                  setupConfig.prepSeconds === 0
+                    ? 'Tempo di preparazione (OFF)'
+                    : 'Tempo di preparazione'
+                }
                 min={PROGRAM_LIMITS.prepSeconds.min}
                 max={PROGRAM_LIMITS.prepSeconds.max}
                 step={5}
                 pxPerStep={14}
+                textColor={setupConfig.prepSeconds === 0 ? '#94A3B8' : '#FFFFFF'}
                 accentHex={theme.hex}
                 accentRgb={theme.rgb}
                 isHotspotValue={(v) => v > 0 && v % 15 === 0}
@@ -546,19 +612,62 @@ export function SetupScreen({
           </div>
           </div>
 
-          {/* Bottom Full-Width Pill Start Button (pinned cleanly in all orientations) */}
+          {/* Bottom Action Bar: Direct SALVA + Full-Pill INIZIA */}
           <div className="shrink-0 border-t border-white/10 bg-black/95 pt-2 pb-[calc(env(safe-area-inset-bottom,0px)+0.75rem)] pl-[max(1.25rem,env(safe-area-inset-left,0px))] pr-[max(1.25rem,env(safe-area-inset-right,0px))] sm:px-6 [@media(orientation:landscape)_and_(max-height:520px)]:pt-1.5 [@media(orientation:landscape)_and_(max-height:520px)]:pb-[calc(env(safe-area-inset-bottom,0px)+0.5rem)]">
-            <button
-              type="button"
-              onClick={handleStartConfiguredTimer}
-              className="mx-auto flex min-h-[58px] w-full max-w-xl items-center justify-center rounded-full border-2 bg-black text-lg font-extrabold tracking-[0.18em] text-white uppercase transition-all hover:bg-white/5 active:scale-[0.98] sm:min-h-[64px] [@media(orientation:landscape)_and_(max-height:520px)]:min-h-[46px] [@media(orientation:landscape)_and_(max-height:520px)]:max-w-4xl [@media(orientation:landscape)_and_(max-height:520px)]:text-base cursor-pointer"
-              style={{
-                borderColor: theme.hex,
-                boxShadow: `0 0 22px rgba(${theme.rgb}, 0.25)`,
-              }}
-            >
-              INIZIA
-            </button>
+            {quickSaveFeedback && (
+              <div
+                role="status"
+                aria-live="polite"
+                className={`mx-auto mb-2 max-w-xl truncate rounded-xl border px-3 py-1.5 text-center text-xs font-bold [@media(orientation:landscape)_and_(max-height:520px)]:max-w-4xl ${
+                  quickSaveFeedback.type === 'ok'
+                    ? 'border-emerald-400/45 bg-emerald-500/15 text-emerald-200'
+                    : 'border-red-400/50 bg-red-500/15 text-red-200'
+                }`}
+              >
+                {quickSaveFeedback.text}
+              </div>
+            )}
+
+            <div className="mx-auto flex w-full max-w-xl items-center gap-2.5 sm:gap-3 [@media(orientation:landscape)_and_(max-height:520px)]:max-w-4xl">
+              <button
+                type="button"
+                onClick={handleDirectSaveClick}
+                aria-label={`Salva workout ${effectiveProgramName}`}
+                title="Salva workout nei programmi"
+                className={`flex min-h-[58px] shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full border-2 px-5 text-xs font-extrabold tracking-[0.14em] uppercase transition-all active:scale-[0.98] sm:min-h-[64px] sm:px-6 sm:text-sm [@media(orientation:landscape)_and_(max-height:520px)]:min-h-[46px] [@media(orientation:landscape)_and_(max-height:520px)]:px-4 cursor-pointer ${
+                  quickSaveFeedback?.type === 'ok'
+                    ? 'border-emerald-400/75 bg-emerald-500/15 text-emerald-200'
+                    : 'border-white/25 bg-neutral-950 text-white hover:border-white/55 hover:bg-neutral-900'
+                }`}
+              >
+                {quickSaveFeedback?.type === 'ok' ? (
+                  <>
+                    <Check className="h-4 w-4 shrink-0 text-emerald-300" />
+                    <span>SALVATO</span>
+                  </>
+                ) : (
+                  <>
+                    <BookmarkPlus
+                      className="h-4 w-4 shrink-0"
+                      style={{ color: theme.hex }}
+                    />
+                    <span>SALVA</span>
+                  </>
+                )}
+              </button>
+
+              <button
+                type="button"
+                onClick={handleStartConfiguredTimer}
+                className="flex min-h-[58px] flex-1 items-center justify-center rounded-full border-2 bg-black text-lg font-extrabold tracking-[0.18em] text-white uppercase transition-all hover:bg-white/5 active:scale-[0.98] sm:min-h-[64px] [@media(orientation:landscape)_and_(max-height:520px)]:min-h-[46px] [@media(orientation:landscape)_and_(max-height:520px)]:text-base cursor-pointer"
+                style={{
+                  borderColor: theme.hex,
+                  boxShadow: `0 0 22px rgba(${theme.rgb}, 0.25)`,
+                }}
+              >
+                INIZIA
+              </button>
+            </div>
           </div>
         </section>
       ) : (
@@ -591,7 +700,7 @@ export function SetupScreen({
         theme={theme}
         eventHapticsEnabled={eventHapticsEnabled}
         vuMeterMode={vuMeterMode}
-        defaultProgramName={defaultProgramName}
+        defaultProgramName={effectiveProgramName}
         judoCount={judoCount}
         bjjCount={bjjCount}
         onClose={() => setIsMenuOpen(false)}

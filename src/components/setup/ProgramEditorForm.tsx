@@ -5,6 +5,7 @@ import type { DisciplineMode, WorkoutProgram } from '../../types/timer';
 import { calculateTotalDurationSeconds, formatMMSS } from '../../utils/formatTime';
 import type { VisualThemeTokens } from '../../utils/themePalette';
 import { EditorStepper } from './SetupValueControls';
+import { WorkoutNameSelector } from './WorkoutNameSelector';
 
 export interface ProgramDraft {
   id: string | null;
@@ -48,7 +49,7 @@ export function createEmptyDraft(discipline: DisciplineMode): ProgramDraft {
     workSeconds: 0,
     restMinutes: 1,
     restSeconds: 0,
-    prepSeconds: 10,
+    prepSeconds: 0,
     warningSeconds: 30,
     repeatCount: 1,
   };
@@ -188,19 +189,30 @@ export function ProgramEditorForm({
         </div>
       </div>
 
-      <label className="flex flex-col gap-1.5">
-        <span className="text-xs font-bold tracking-wider text-slate-400 uppercase">
-          Nome Programma
-        </span>
-        <input
-          type="text"
+      <div className="flex flex-col gap-2">
+        <label className="flex flex-col gap-1.5">
+          <span className="text-xs font-bold tracking-wider text-slate-400 uppercase">
+            Nome Programma
+          </span>
+          <input
+            type="text"
+            value={draft.name}
+            maxLength={80}
+            onChange={(e) => onChangeDraft((prev) => ({ ...prev, name: e.target.value }))}
+            placeholder="Es. Uchikomi, Randori, Nagekomi..."
+            className="min-h-[48px] rounded-xl border border-white/25 bg-neutral-900 px-3.5 text-base font-bold text-white outline-none focus:border-yellow-400"
+          />
+        </label>
+        <WorkoutNameSelector
+          discipline={draft.discipline}
           value={draft.name}
-          maxLength={80}
-          onChange={(e) => onChangeDraft((prev) => ({ ...prev, name: e.target.value }))}
-          placeholder="Es. Randori Gara 5x4m"
-          className="min-h-[48px] rounded-xl border border-white/25 bg-neutral-900 px-3.5 text-base font-bold text-white outline-none focus:border-yellow-400"
+          placeholder=""
+          accentHex={draft.discipline === 'JUDO' ? '#FFD600' : '#FF9100'}
+          accentRgb={draft.discipline === 'JUDO' ? '255, 214, 0' : '255, 145, 0'}
+          onChange={(name) => onChangeDraft((prev) => ({ ...prev, name }))}
+          slideOnly
         />
-      </label>
+      </div>
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <EditorStepper
@@ -314,7 +326,8 @@ export function ProgramEditorForm({
             {draftRepeatCount === 0 ? 'Durata per Ciclo (∞)' : 'Durata Totale Calcolata'}
           </span>
           <span className="text-xs text-slate-400">
-            {draft.prepSeconds}s prep + {draft.rounds}×{formatMMSS(draftTotalWorkSeconds)}
+            {draft.prepSeconds > 0 ? `${draft.prepSeconds}s prep + ` : ''}
+            {draft.rounds}×{formatMMSS(draftTotalWorkSeconds)}
             {draft.rounds > 1 || draftRepeatCount !== 1
               ? ` + rec ${formatMMSS(draftTotalRestSeconds)}`
               : ''}

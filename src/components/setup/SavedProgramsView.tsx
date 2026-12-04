@@ -499,7 +499,10 @@ export function SavedProgramsView({
                               </strong>
                             </span>
                             <span>
-                              Prep <strong>{prog.prepSeconds}s</strong>
+                              Prep{' '}
+                              <strong>
+                                {prog.prepSeconds === 0 ? 'OFF' : `${prog.prepSeconds}s`}
+                              </strong>
                             </span>
                             <span>
                               Preavv{' '}

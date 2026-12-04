@@ -20,4 +20,16 @@ describe('resolveTimerPhaseBannerLabel timer phase banner', () => {
     expect(resolveTimerPhaseBannerLabel('FINISHED', 'JUDO')).toBe('SOREMADE');
     expect(resolveTimerPhaseBannerLabel('FINISHED', 'BJJ')).toBe('FINE SESSIONE');
   });
+
+  it('displays Judo slide terms and custom workout names during WORK while normalizing defaults', () => {
+    expect(resolveTimerPhaseBannerLabel('WORK', 'JUDO', 'Uchikomi')).toBe('UCHIKOMI');
+    expect(resolveTimerPhaseBannerLabel('WORK', 'JUDO', 'Nagekomi')).toBe('NAGEKOMI');
+    expect(resolveTimerPhaseBannerLabel('WORK', 'JUDO', 'Randori')).toBe('RANDORI');
+    expect(resolveTimerPhaseBannerLabel('WORK', 'JUDO', 'Ne-Waza Sprint')).toBe('NE-WAZA SPRINT');
+    expect(resolveTimerPhaseBannerLabel('WORK', 'JUDO', 'Randori Judo')).toBe('RANDORI');
+    expect(resolveTimerPhaseBannerLabel('WORK', 'BJJ', 'Sparring BJJ')).toBe('SPARRING');
+    expect(resolveTimerPhaseBannerLabel('WORK', 'JUDO', 'Incontro Rapido 3 MIN')).toBe('RANDORI');
+    // REST always stays RECUPERO regardless of workout name
+    expect(resolveTimerPhaseBannerLabel('REST', 'JUDO', 'Uchikomi')).toBe('RECUPERO');
+  });
 });

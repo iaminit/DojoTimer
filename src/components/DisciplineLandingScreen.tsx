@@ -1,25 +1,264 @@
 import { useEffect, useRef, useState } from 'react';
-import { ChevronRight, Pencil, Play, Power } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Pencil, Play, Power } from 'lucide-react';
 import { DISCIPLINES } from '../config/disciplines';
 import { INFINITE_REPEAT_COUNT, normalizeRepeatCount } from '../engine/timerMachine';
+import { triggerButtonFeedback } from '../services/haptics';
 import type { DisciplineMode, WorkoutProgram } from '../types/timer';
 import { calculateTotalDurationSeconds, formatMMSS } from '../utils/formatTime';
+import { classifyTouchGesture } from '../utils/wheelMath';
+import { resolveHomeSliderIndex, stepSliderIndex } from '../utils/workoutPresets';
 
 interface DisciplineLandingScreenProps {
-  judoProgram: WorkoutProgram;
-  bjjProgram: WorkoutProgram;
+  judoPrograms: WorkoutProgram[];
+  bjjPrograms: WorkoutProgram[];
+  activeJudoProgramId?: string | null;
+  activeBjjProgramId?: string | null;
   onSelectDiscipline: (mode: DisciplineMode) => void;
+  onSelectLandingProgram?: (program: WorkoutProgram) => void;
   onStartProgram: (program: WorkoutProgram) => void;
   onEditProgram: (program: WorkoutProgram) => void;
   onExitApp?: () => boolean;
 }
 
 const ORDERED_DISCIPLINES: readonly DisciplineMode[] = ['JUDO', 'BJJ'];
+const SWIPE_COMMIT_PX = 40;
+const MAX_VISUAL_DOTS = 7;
+
+interface DisciplineProgramPanelProps {
+  discipline: DisciplineMode;
+  programs: WorkoutProgram[];
+  activeProgramId?: string | null;
+  accentHex: string;
+  onSelectProgram?: (program: WorkoutProgram) => void;
+  onStartProgram: (program: WorkoutProgram) => void;
+  onEditProgram: (program: WorkoutProgram) => void;
+}
+
+function DisciplineProgramPanel({
+  discipline,
+  programs,
+  activeProgramId,
+  accentHex,
+  onSelectProgram,
+  onStartProgram,
+  onEditProgram,
+}: DisciplineProgramPanelProps) {
+  const [slideIndex, setSlideIndex] = useState<number>(() =>
+    resolveHomeSliderIndex(programs, activeProgramId),
+  );
+  const [dragOffsetPx, setDragOffsetPx] = useState(0);
+
+  const pointerIdRef = useRef<number | null>(null);
+  const startXRef = useRef(0);
+  const startYRef = useRef(0);
+  const isSwipingRef = useRef(false);
+
+  const programIdsKey = programs.map((p) => p.id).join('|');
+  useEffect(() => {
+    setSlideIndex(resolveHomeSliderIndex(programs, activeProgramId));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeProgramId, programIdsKey]);
+
+  const safeIndex =
+    programs.length > 0 ? Math.min(programs.length - 1, Math.max(0, slideIndex)) : 0;
+  const currentProgram = programs[safeIndex];
+  const hasMultiple = programs.length > 1;
+
+  if (!currentProgram) {
+    return null;
+  }
+
+  const repeatCount = normalizeRepeatCount(currentProgram.repeatCount);
+  const totalDurationSec = calculateTotalDurationSeconds(currentProgram);
+
+  const goToIndex = (nextIndex: number) => {
+    if (programs.length <= 1) return;
+    const clamped = ((nextIndex % programs.length) + programs.length) % programs.length;
+    setSlideIndex(clamped);
+    const chosen = programs[clamped];
+    if (chosen) {
+      triggerButtonFeedback('soft');
+      onSelectProgram?.(chosen);
+    }
+  };
+
+  const handleStep = (delta: -1 | 1) => {
+    goToIndex(stepSliderIndex(safeIndex, delta, programs.length));
+  };
+
+  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!hasMultiple || e.button !== 0) return;
+    pointerIdRef.current = e.pointerId;
+    startXRef.current = e.clientX;
+    startYRef.current = e.clientY;
+    isSwipingRef.current = false;
+  };
+
+  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!hasMultiple || pointerIdRef.current !== e.pointerId) return;
+    const dx = e.clientX - startXRef.current;
+    const dy = e.clientY - startYRef.current;
+    if (!isSwipingRef.current) {
+      const axis = classifyTouchGesture(dx, dy, 8);
+      if (axis === 'pending') return;
+      if (axis === 'vertical') {
+        pointerIdRef.current = null;
+        setDragOffsetPx(0);
+        return;
+      }
+      isSwipingRef.current = true;
+      try {
+        e.currentTarget.setPointerCapture(e.pointerId);
+      } catch {
+        // Ignore if pointer capture is unavailable
+      }
+    }
+    setDragOffsetPx(Math.max(-44, Math.min(44, dx * 0.45)));
+  };
+
+  const handlePointerFinish = (e: React.PointerEvent<HTMLDivElement>, cancelled: boolean) => {
+    if (pointerIdRef.current !== e.pointerId) return;
+    const wasSwiping = isSwipingRef.current;
+    const dx = e.clientX - startXRef.current;
+    pointerIdRef.current = null;
+    isSwipingRef.current = false;
+    setDragOffsetPx(0);
+
+    if (!cancelled && wasSwiping && Math.abs(dx) >= SWIPE_COMMIT_PX) {
+      handleStep(dx < 0 ? 1 : -1);
+    }
+  };
+
+  return (
+    <div className="flex flex-col gap-2.5 border-t border-white/12 pt-3">
+      {/* Compact Slider Controls (shown only when > 1 program saved for this discipline) */}
+      {hasMultiple && (
+        <div
+          className="flex items-center justify-between gap-2"
+          aria-label={`Slider programmi ${discipline}`}
+        >
+          <button
+            type="button"
+            onClick={() => handleStep(-1)}
+            aria-label={`Programma ${discipline} precedente`}
+            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-white/15 bg-black/80 text-slate-300 transition-colors hover:border-white/45 hover:text-white active:scale-90 cursor-pointer"
+          >
+            <ChevronLeft className="h-4 w-4" />
+          </button>
+
+          <div className="flex min-w-0 flex-1 items-center justify-center gap-1.5">
+            {programs.length <= MAX_VISUAL_DOTS ? (
+              programs.map((prog, idx) => {
+                const active = idx === safeIndex;
+                return (
+                  <button
+                    key={prog.id}
+                    type="button"
+                    onClick={() => goToIndex(idx)}
+                    aria-label={`Seleziona programma ${prog.name}`}
+                    aria-current={active ? 'true' : undefined}
+                    className={`h-2 rounded-full transition-all duration-200 cursor-pointer ${
+                      active ? 'w-5' : 'w-2 bg-white/25 hover:bg-white/45'
+                    }`}
+                    style={active ? { backgroundColor: accentHex } : undefined}
+                  />
+                );
+              })
+            ) : (
+              <span
+                className="tabular-digits rounded-full border border-white/15 bg-black/80 px-2.5 py-0.5 text-[11px] font-extrabold tracking-wider"
+                style={{ color: accentHex }}
+              >
+                {safeIndex + 1} / {programs.length}
+              </span>
+            )}
+          </div>
+
+          <button
+            type="button"
+            onClick={() => handleStep(1)}
+            aria-label={`Programma ${discipline} successivo`}
+            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-white/15 bg-black/80 text-slate-300 transition-colors hover:border-white/45 hover:text-white active:scale-90 cursor-pointer"
+          >
+            <ChevronRight className="h-4 w-4" />
+          </button>
+        </div>
+      )}
+
+      {/* Swipeable Program Summary */}
+      <div
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={(e) => handlePointerFinish(e, false)}
+        onPointerCancel={(e) => handlePointerFinish(e, true)}
+        className={`flex flex-col gap-1.5 ${
+          hasMultiple ? 'touch-pan-y select-none cursor-grab active:cursor-grabbing' : ''
+        }`}
+        style={{
+          transform: dragOffsetPx !== 0 ? `translateX(${dragOffsetPx}px)` : undefined,
+          transition: dragOffsetPx === 0 ? 'transform 180ms ease-out' : undefined,
+        }}
+      >
+        <div className="flex items-baseline justify-between gap-2">
+          <span className="truncate text-sm font-extrabold tracking-wide text-white sm:text-base">
+            {currentProgram.name}
+          </span>
+          <span
+            className="tabular-digits shrink-0 text-xs font-extrabold tracking-wider sm:text-sm"
+            style={{ color: accentHex }}
+          >
+            {repeatCount === INFINITE_REPEAT_COUNT
+              ? `∞ • ${formatMMSS(totalDurationSec)}`
+              : formatMMSS(totalDurationSec)}
+          </span>
+        </div>
+
+        <p className="tabular-digits truncate text-xs font-semibold text-slate-300">
+          {currentProgram.rounds} Round • {formatMMSS(currentProgram.workSeconds)} • Rec{' '}
+          {formatMMSS(currentProgram.restSeconds)}
+          {currentProgram.prepSeconds > 0 ? ` • Prep ${currentProgram.prepSeconds}s` : ''}
+          {repeatCount === INFINITE_REPEAT_COUNT
+            ? ' • ∞'
+            : repeatCount > 1
+              ? ` • ${repeatCount}×`
+              : ''}
+        </p>
+      </div>
+
+      {/* Action Row: Wide AVVIA + Compact Icon-Only Edit Pencil */}
+      <div className="flex items-center gap-2.5 [@media(orientation:landscape)_and_(max-height:520px)]:gap-2">
+        <button
+          type="button"
+          onClick={() => onStartProgram(currentProgram)}
+          aria-label={`Avvia ${currentProgram.name}`}
+          className="flex min-h-[46px] flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-4 text-xs font-extrabold tracking-[0.12em] text-black uppercase transition-transform active:scale-95 [@media(orientation:landscape)_and_(max-height:520px)]:min-h-[42px] cursor-pointer"
+          style={{ backgroundColor: accentHex }}
+        >
+          <Play className="h-4 w-4 shrink-0 fill-current" />
+          <span>AVVIA</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => onEditProgram(currentProgram)}
+          aria-label={`Modifica ${currentProgram.name}`}
+          title={`Modifica ${currentProgram.name}`}
+          className="flex h-[46px] w-[46px] shrink-0 items-center justify-center rounded-xl border border-white/25 bg-black text-slate-200 transition-colors hover:border-white/55 hover:text-white active:scale-95 [@media(orientation:landscape)_and_(max-height:520px)]:h-[42px] [@media(orientation:landscape)_and_(max-height:520px)]:w-[42px] cursor-pointer"
+        >
+          <Pencil className="h-4 w-4 shrink-0" />
+        </button>
+      </div>
+    </div>
+  );
+}
 
 export function DisciplineLandingScreen({
-  judoProgram,
-  bjjProgram,
+  judoPrograms,
+  bjjPrograms,
+  activeJudoProgramId,
+  activeBjjProgramId,
   onSelectDiscipline,
+  onSelectLandingProgram,
   onStartProgram,
   onEditProgram,
   onExitApp,
@@ -57,9 +296,13 @@ export function DisciplineLandingScreen({
     }
   };
 
-  const programByDiscipline: Record<DisciplineMode, WorkoutProgram> = {
-    JUDO: judoProgram,
-    BJJ: bjjProgram,
+  const programsByDiscipline: Record<DisciplineMode, WorkoutProgram[]> = {
+    JUDO: judoPrograms,
+    BJJ: bjjPrograms,
+  };
+  const activeIdByDiscipline: Record<DisciplineMode, string | null | undefined> = {
+    JUDO: activeJudoProgramId,
+    BJJ: activeBjjProgramId,
   };
 
   return (
@@ -80,7 +323,7 @@ export function DisciplineLandingScreen({
         </h1>
       </header>
 
-      {/* Center Discipline Cards with Logo -> Settings & Base Program -> Avvia / Modifica */}
+      {/* Center Discipline Cards with Logo -> Settings & Program Slider -> Avvia / Edit Pencil */}
       <div className="dojo-scroll relative z-10 flex min-h-0 flex-1 flex-col overflow-y-auto py-1">
         <section
           className="my-auto mx-auto grid w-full max-w-4xl grid-cols-1 gap-4 landscape:grid-cols-2 sm:grid-cols-2 sm:gap-6 [@media(orientation:landscape)_and_(max-height:520px)]:gap-3"
@@ -88,8 +331,6 @@ export function DisciplineLandingScreen({
         >
           {ORDERED_DISCIPLINES.map((key) => {
             const item = DISCIPLINES[key];
-            const baseProgram = programByDiscipline[key];
-            const totalDurationSec = calculateTotalDurationSeconds(baseProgram);
             const isJudo = key === 'JUDO';
             const accentHex = isJudo ? '#FFD600' : '#FF9100';
             const accentRgb = isJudo ? '255, 214, 0' : '255, 145, 0';
@@ -151,56 +392,16 @@ export function DisciplineLandingScreen({
                   </div>
                 </button>
 
-                {/* Embedded Base Program Panel -> Quick AVVIA or MODIFICA */}
-                <div className="flex flex-col gap-2.5 border-t border-white/12 pt-3">
-                  <div className="flex items-baseline justify-between gap-2">
-                    <span className="truncate text-sm font-extrabold tracking-wide text-white sm:text-base">
-                      {baseProgram.name}
-                    </span>
-                    <span
-                      className="tabular-digits shrink-0 text-xs font-extrabold tracking-wider sm:text-sm"
-                      style={{ color: accentHex }}
-                    >
-                      {normalizeRepeatCount(baseProgram.repeatCount) === INFINITE_REPEAT_COUNT
-                        ? `∞ • ${formatMMSS(totalDurationSec)}`
-                        : formatMMSS(totalDurationSec)}
-                    </span>
-                  </div>
-
-                  <p className="tabular-digits truncate text-xs font-semibold text-slate-300">
-                    {baseProgram.rounds} Round • {formatMMSS(baseProgram.workSeconds)} • Rec{' '}
-                    {formatMMSS(baseProgram.restSeconds)}
-                    {baseProgram.prepSeconds > 0 ? ` • Prep ${baseProgram.prepSeconds}s` : ''}
-                    {normalizeRepeatCount(baseProgram.repeatCount) === INFINITE_REPEAT_COUNT
-                      ? ' • ∞'
-                      : normalizeRepeatCount(baseProgram.repeatCount) > 1
-                        ? ` • ${normalizeRepeatCount(baseProgram.repeatCount)}×`
-                        : ''}
-                  </p>
-
-                  <div className="grid grid-cols-2 gap-2.5 [@media(orientation:landscape)_and_(max-height:520px)]:gap-2">
-                    <button
-                      type="button"
-                      onClick={() => onStartProgram(baseProgram)}
-                      aria-label={`Avvia ${baseProgram.name}`}
-                      className="flex min-h-[46px] items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-3 text-xs font-extrabold tracking-[0.12em] text-black uppercase transition-transform active:scale-95 [@media(orientation:landscape)_and_(max-height:520px)]:min-h-[42px] cursor-pointer"
-                      style={{ backgroundColor: accentHex }}
-                    >
-                      <Play className="h-4 w-4 shrink-0 fill-current" />
-                      <span>AVVIA</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => onEditProgram(baseProgram)}
-                      aria-label={`Modifica ${baseProgram.name}`}
-                      className="flex min-h-[46px] items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-white/25 bg-black px-3 text-xs font-extrabold tracking-[0.12em] text-white uppercase transition-colors hover:border-white/55 active:scale-95 [@media(orientation:landscape)_and_(max-height:520px)]:min-h-[42px] cursor-pointer"
-                    >
-                      <Pencil className="h-3.5 w-3.5 shrink-0" />
-                      <span>MODIFICA</span>
-                    </button>
-                  </div>
-                </div>
+                {/* Embedded Program Slider -> Quick AVVIA or Edit Pencil */}
+                <DisciplineProgramPanel
+                  discipline={key}
+                  programs={programsByDiscipline[key]}
+                  activeProgramId={activeIdByDiscipline[key]}
+                  accentHex={accentHex}
+                  onSelectProgram={onSelectLandingProgram}
+                  onStartProgram={onStartProgram}
+                  onEditProgram={onEditProgram}
+                />
               </article>
             );
           })}

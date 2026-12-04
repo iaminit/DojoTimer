@@ -98,15 +98,17 @@ describe('formatTime & Total Duration Calculation', () => {
     expect(randoriJudo.discipline).toBe('JUDO');
     expect(randoriJudo.rounds).toBe(6);
     expect(randoriJudo.workSeconds).toBe(180);
-    expect(calculateTotalDurationSeconds(randoriJudo)).toBe(1390);
-    expect(formatMMSS(1390)).toBe('23:10');
+    expect(randoriJudo.prepSeconds).toBe(0);
+    expect(calculateTotalDurationSeconds(randoriJudo)).toBe(1380);
+    expect(formatMMSS(1380)).toBe('23:00');
 
     const bjjSparring = defaults.find((p) => p.name === 'Sparring BJJ')!;
     expect(bjjSparring.discipline).toBe('BJJ');
     expect(bjjSparring.rounds).toBe(6);
     expect(bjjSparring.workSeconds).toBe(240);
-    expect(calculateTotalDurationSeconds(bjjSparring)).toBe(1750);
-    expect(formatMMSS(1750)).toBe('29:10');
+    expect(bjjSparring.prepSeconds).toBe(0);
+    expect(calculateTotalDurationSeconds(bjjSparring)).toBe(1740);
+    expect(formatMMSS(1740)).toBe('29:00');
   });
 
   it('formats remaining milliseconds to MM:SS using ceil semantics without 00:00 lag', () => {
@@ -252,28 +254,32 @@ describe('storage & JSON Import/Export', () => {
 
     const firstLoad = loadPrograms();
     expect(firstLoad[0].warningSeconds).toBe(30);
+    expect(firstLoad[0].prepSeconds).toBe(0);
 
-    // User subsequently customizes warningSeconds back to 10 or 0 -> preserved after migration flag
-    savePrograms([{ ...firstLoad[0], warningSeconds: 10 }]);
+    // User subsequently customizes warningSeconds/prepSeconds back to 10 -> preserved after migration flag
+    savePrograms([{ ...firstLoad[0], warningSeconds: 10, prepSeconds: 10 }]);
     const secondLoad = loadPrograms();
     expect(secondLoad[0].warningSeconds).toBe(10);
+    expect(secondLoad[0].prepSeconds).toBe(10);
   });
 
-  it('defaults QuickSetupConfig warningSeconds to 30 and persists per-discipline updates', () => {
+  it('defaults QuickSetupConfig warningSeconds to 30 and prepSeconds to 0 and persists per-discipline updates', () => {
     const judoDefaults = loadSetupConfig('JUDO');
     expect(judoDefaults.warningSeconds).toBe(30);
-    expect(judoDefaults.prepSeconds).toBe(10);
+    expect(judoDefaults.prepSeconds).toBe(0);
     expect(judoDefaults.workSeconds).toBe(180);
     expect(judoDefaults.rounds).toBe(6);
 
     const bjjDefaults = loadSetupConfig('BJJ');
     expect(bjjDefaults.warningSeconds).toBe(30);
+    expect(bjjDefaults.prepSeconds).toBe(0);
     expect(bjjDefaults.workSeconds).toBe(240);
     expect(bjjDefaults.rounds).toBe(6);
 
-    saveSetupConfig('JUDO', { ...judoDefaults, warningSeconds: 45, rounds: 8 });
+    saveSetupConfig('JUDO', { ...judoDefaults, warningSeconds: 45, rounds: 8, prepSeconds: 10 });
     expect(loadSetupConfig('JUDO').warningSeconds).toBe(45);
     expect(loadSetupConfig('JUDO').rounds).toBe(8);
+    expect(loadSetupConfig('JUDO').prepSeconds).toBe(10);
     expect(loadSetupConfig('BJJ').warningSeconds).toBe(30);
   });
 
@@ -363,7 +369,7 @@ describe('timerMachine FSM & overshoot compensation', () => {
     expect(quick.rounds).toBe(1);
     expect(quick.workSeconds).toBe(180);
     expect(quick.restSeconds).toBe(0);
-    expect(quick.prepSeconds).toBe(10);
+    expect(quick.prepSeconds).toBe(0);
     expect(quick.warningSeconds).toBe(30);
   });
 
@@ -696,6 +702,7 @@ describe('bugfixes verification (2026-11-18 report)', () => {
       prepSeconds: 180,
       warningSeconds: 45,
       repeatCount: 1,
+      workoutName: 'Endurance 90m',
     });
 
     saveSetupConfig('BJJ', { ...synced, workSeconds: 5 });
@@ -750,7 +757,7 @@ describe('bugfixes verification (2026-11-18 report)', () => {
     expect(quickInherited.warningSeconds).toBe(20);
 
     const quickDefault = createQuickPresetProgram(2, 'JUDO');
-    expect(quickDefault.prepSeconds).toBe(10);
+    expect(quickDefault.prepSeconds).toBe(0);
     expect(quickDefault.warningSeconds).toBe(30);
   });
 
