@@ -37,6 +37,8 @@ interface DojoNativeInterface {
     currentVersion: string,
   ) => void;
   openOfficialApkDownload?: (url: string) => void;
+  setAutoHighBrightness?: (enabled: boolean) => void;
+  setVolumeKeyTogglePause?: (enabled: boolean) => void;
   exitApp?: () => void;
 }
 
@@ -434,6 +436,38 @@ export function openNativeApkDownload(url: string): boolean {
   }
   try {
     bridge.openOfficialApkDownload(url);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Abilita/disabilita la luminosità schermo alta automatica durante il timer attivo su Android.
+ */
+export function setNativeAutoHighBrightness(enabled: boolean): boolean {
+  const bridge = getDojoWindow()?.DojoNative;
+  if (!bridge || typeof bridge.setAutoHighBrightness !== 'function') {
+    return false;
+  }
+  try {
+    bridge.setAutoHighBrightness(Boolean(enabled));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Abilita/disabilita l'uso dei tasti Volume fisici come Pausa/Riprendi durante il timer attivo su Android.
+ */
+export function setNativeVolumeKeyTogglePause(enabled: boolean): boolean {
+  const bridge = getDojoWindow()?.DojoNative;
+  if (!bridge || typeof bridge.setVolumeKeyTogglePause !== 'function') {
+    return false;
+  }
+  try {
+    bridge.setVolumeKeyTogglePause(Boolean(enabled));
     return true;
   } catch {
     return false;

@@ -24,6 +24,8 @@ import { localMusicPlayer } from './services/musicPlayer';
 import {
   exitNativeApp,
   registerNativeTogglePauseHandler,
+  setNativeAutoHighBrightness,
+  setNativeVolumeKeyTogglePause,
   setNativeVuMeterMode,
   syncNativeTimerState,
   useAndroidPipMode,
@@ -41,12 +43,14 @@ import {
   loadActiveProgramId,
   loadActiveProgramIdForDiscipline,
   loadAudioModeForDiscipline,
+  loadAutoHighBrightness,
   loadDisplaySettingsForDiscipline,
   loadEventHapticsEnabled,
   loadLogoVariant,
   loadPrograms,
   loadSetupConfig,
   loadVoiceProfile,
+  loadVolumeKeyTogglePause,
   loadVuMeterMode,
   programToSetupConfig,
   resolveEffectiveAudioMode,
@@ -54,12 +58,14 @@ import {
   saveActiveProgramId,
   saveActiveProgramIdForDiscipline,
   saveAudioModeForDiscipline,
+  saveAutoHighBrightness,
   saveDisplaySettingsForDiscipline,
   saveEventHapticsEnabled,
   saveLogoVariant,
   savePrograms,
   saveSetupConfig,
   saveVoiceProfile,
+  saveVolumeKeyTogglePause,
   saveVuMeterMode,
 } from './services/storage';
 import type {
@@ -127,6 +133,13 @@ export function App() {
   const [eventHapticsEnabled, setEventHapticsEnabled] = useState<boolean>(() =>
     loadEventHapticsEnabled(),
   );
+  const [autoHighBrightnessEnabled, setAutoHighBrightnessEnabled] = useState<boolean>(() =>
+    loadAutoHighBrightness(),
+  );
+  const [volumeKeyTogglePauseEnabled, setVolumeKeyTogglePauseEnabled] = useState<boolean>(() =>
+    loadVolumeKeyTogglePause(),
+  );
+  const [isAudioMuted, setIsAudioMuted] = useState<boolean>(() => soundEngine.isMuted());
   const [vuMeterMode, setVuMeterMode] = useState<VuMeterMode>(() => loadVuMeterMode());
   const [logoVariant, setLogoVariant] = useState<LogoVariant>(() => loadLogoVariant());
   const [isColorSettingsOpen, setIsColorSettingsOpen] = useState(false);
@@ -357,6 +370,14 @@ export function App() {
   useEffect(() => {
     setNativeVuMeterMode(vuMeterMode);
   }, [vuMeterMode]);
+
+  useEffect(() => {
+    setNativeAutoHighBrightness(autoHighBrightnessEnabled);
+  }, [autoHighBrightnessEnabled]);
+
+  useEffect(() => {
+    setNativeVolumeKeyTogglePause(volumeKeyTogglePauseEnabled);
+  }, [volumeKeyTogglePauseEnabled]);
 
   useEffect(() => {
     const unsubImpact = soundEngine.subscribeSoundImpact((event) => {
@@ -615,6 +636,37 @@ export function App() {
     [selectedDiscipline],
   );
 
+  const handleCycleTimerLayout = useCallback(() => {
+    const order: readonly TimerLayoutMode[] = ['CLASSIC', 'PRO', 'LOGO'];
+    setDisplaySettings((prev) => {
+      const idx = order.indexOf(prev.timerLayout);
+      const nextLayout = order[(idx + 1) % order.length];
+      const next = { ...prev, timerLayout: nextLayout };
+      saveDisplaySettingsForDiscipline(selectedDiscipline, next);
+      return next;
+    });
+  }, [selectedDiscipline]);
+
+  const handleToggleAudioMute = useCallback(() => {
+    setIsAudioMuted((prev) => {
+      const next = !prev;
+      soundEngine.setMuted(next);
+      return next;
+    });
+  }, []);
+
+  const handleChangeAutoHighBrightnessEnabled = useCallback((enabled: boolean) => {
+    setAutoHighBrightnessEnabled(enabled);
+    saveAutoHighBrightness(enabled);
+    setNativeAutoHighBrightness(enabled);
+  }, []);
+
+  const handleChangeVolumeKeyTogglePauseEnabled = useCallback((enabled: boolean) => {
+    setVolumeKeyTogglePauseEnabled(enabled);
+    saveVolumeKeyTogglePause(enabled);
+    setNativeVolumeKeyTogglePause(enabled);
+  }, []);
+
   const handleChangeEventHapticsEnabled = useCallback((enabled: boolean) => {
     setEventHapticsEnabled(enabled);
     saveEventHapticsEnabled(enabled);
@@ -807,6 +859,9 @@ export function App() {
         onScrubRestProgress={scrubRestProgress}
         onEndRestScrub={endRestScrub}
         isPipMode={isPipMode}
+        isAudioMuted={isAudioMuted}
+        onToggleAudioMute={handleToggleAudioMute}
+        onCycleTimerLayout={handleCycleTimerLayout}
         onConfirmExit={handleStopTimer}
         onExitApp={handleExitApp}
       />
@@ -829,6 +884,10 @@ export function App() {
         onChangeLogoVariant={handleChangeLogoVariant}
         eventHapticsEnabled={eventHapticsEnabled}
         onChangeEventHapticsEnabled={handleChangeEventHapticsEnabled}
+        autoHighBrightnessEnabled={autoHighBrightnessEnabled}
+        onChangeAutoHighBrightnessEnabled={handleChangeAutoHighBrightnessEnabled}
+        volumeKeyTogglePauseEnabled={volumeKeyTogglePauseEnabled}
+        onChangeVolumeKeyTogglePauseEnabled={handleChangeVolumeKeyTogglePauseEnabled}
         vuMeterMode={vuMeterMode}
         onChangeVuMeterMode={handleChangeVuMeterMode}
         programs={programs}

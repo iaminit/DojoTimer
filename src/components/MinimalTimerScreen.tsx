@@ -1,8 +1,12 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { PointerEvent as ReactPointerEvent } from 'react';
 import {
+  ArrowLeftRight,
+  ArrowUpDown,
   CheckCircle2,
   ChevronLeft,
+  Layers,
+  Lock,
   Pause,
   Play,
   Power,
@@ -12,6 +16,8 @@ import {
   SkipBack,
   SkipForward,
   SlidersHorizontal,
+  Unlock,
+  Volume2,
   VolumeX,
   X,
 } from 'lucide-react';
@@ -28,6 +34,7 @@ import { useDialogFocusTrap } from '../hooks/useDialogFocusTrap';
 import { useNativeBackHandler } from '../hooks/useNativeBackHandler';
 import type { FillProgressSubscriber } from '../hooks/useTimerEngine';
 import {
+  triggerButtonFeedback,
   triggerRestScrubEngage,
   triggerRestScrubRelease,
   triggerRestScrubStep,
@@ -41,7 +48,7 @@ import type {
   TimerLayoutMode,
   VuMeterMode,
 } from '../types/timer';
-import { formatDurationHuman, getClockDisplay } from '../utils/formatTime';
+import { formatDurationHuman, formatMMSS, getClockDisplay } from '../utils/formatTime';
 import { resolveLogoTimerPalette } from '../utils/logoVariants';
 import { resolveProTimerPalette } from '../utils/proTimerTheme';
 import {
@@ -96,11 +103,23 @@ interface MinimalTimerScreenProps {
   onScrubRestProgress?: (progress: number) => void;
   onEndRestScrub?: () => void;
   isPipMode?: boolean;
+  isAudioMuted?: boolean;
+  onToggleAudioMute?: () => void;
+  onCycleTimerLayout?: () => void;
   onConfirmExit: () => void;
   onExitApp?: () => boolean;
 }
 
 const REST_SCRUB_DEADZONE_PX = 4;
+const DOUBLE_TAP_MAX_DELAY_MS = 320;
+const DOUBLE_TAP_MAX_DRIFT_PX = 44;
+const UNLOCK_HOLD_DURATION_MS = 1000;
+
+const LAYOUT_SHORT_LABELS: Record<TimerLayoutMode, string> = {
+  CLASSIC: 'M1 • Classico',
+  PRO: 'M2 • Pro',
+  LOGO: 'M3 • Logo SVG',
+};
 
 interface RestScrubGesture {
   pointerId: number;
@@ -111,6 +130,7 @@ interface RestScrubGesture {
   phaseDurationMs: number;
   isLandscape: boolean;
   engaged: boolean;
+  initialDisplaySec: number;
   lastEmittedSec: number;
 }
 
@@ -137,6 +157,9 @@ export function MinimalTimerScreen({
   onScrubRestProgress,
   onEndRestScrub,
   isPipMode = false,
+  isAudioMuted = false,
+  onToggleAudioMute,
+  onCycleTimerLayout,
   onConfirmExit,
   onExitApp,
 }: MinimalTimerScreenProps) {
@@ -188,6 +211,18 @@ export function MinimalTimerScreen({
   const [isRoundMenuOpen, setIsRoundMenuOpen] = useState(false);
   const [isMediaMuted, setIsMediaMuted] = useState(false);
   const [muteWarningDismissed, setMuteWarningDismissed] = useState(false);
+  const [isScreenLocked, setIsScreenLocked] = useState(false);
+  const [isUnlockHolding, setIsUnlockHolding] = useState(false);
+  const [lockFeedbackPulse, setLockFeedbackPulse] = useState(false);
+  const [showRestScrubHint, setShowRestScrubHint] = useState(false);
+  const [restScrubOverlay, setRestScrubOverlay] = useState<{
+    deltaSec: number;
+    remainingSec: number;
+  } | null>(null);
+  const unlockHoldTimerRef = useRef<number | null>(null);
+  const lockPulseTimerRef = useRef<number | null>(null);
+  const lastStageTapRef = useRef<{ timeMs: number; x: number; y: number } | null>(null);
+  const stageTapStartRef = useRef<{ pointerId: number; x: number; y: number } | null>(null);
   const wasRunningBeforeExitRef = useRef(false);
   const wasRunningBeforeRoundMenuRef = useRef(false);
   const exitDialogRef = useRef<HTMLDivElement | null>(null);
@@ -212,6 +247,7 @@ export function MinimalTimerScreen({
   themeRgbRef.current = theme.rgb;
   const isRestScrubActive =
     !isPipMode &&
+    !isScreenLocked &&
     state.phase === 'REST' &&
     state.phaseDurationMs > 0 &&
     !isExitModalOpen &&
@@ -222,8 +258,70 @@ export function MinimalTimerScreen({
       if (browserCloseHintTimerRef.current !== null) {
         window.clearTimeout(browserCloseHintTimerRef.current);
       }
+      if (unlockHoldTimerRef.current !== null) {
+        window.clearTimeout(unlockHoldTimerRef.current);
+      }
+      if (lockPulseTimerRef.current !== null) {
+        window.clearTimeout(lockPulseTimerRef.current);
+      }
     };
   }, []);
+
+  useEffect(() => {
+    if (isFinished && isScreenLocked) {
+      setIsScreenLocked(false);
+      setIsUnlockHolding(false);
+    }
+  }, [isFinished, isScreenLocked]);
+
+  useEffect(() => {
+    if (
+      state.phase !== 'REST' ||
+      state.isPaused ||
+      isScreenLocked ||
+      isPipMode ||
+      state.phaseDurationMs <= 0
+    ) {
+      setShowRestScrubHint(false);
+      return;
+    }
+    setShowRestScrubHint(true);
+    const id = window.setTimeout(() => {
+      setShowRestScrubHint(false);
+    }, 3000);
+    return () => window.clearTimeout(id);
+  }, [isPipMode, isScreenLocked, state.currentRound, state.isPaused, state.phase, state.phaseDurationMs]);
+
+  const pulseLockedBanner = useCallback(() => {
+    setLockFeedbackPulse(true);
+    if (lockPulseTimerRef.current !== null) {
+      window.clearTimeout(lockPulseTimerRef.current);
+    }
+    lockPulseTimerRef.current = window.setTimeout(() => {
+      lockPulseTimerRef.current = null;
+      setLockFeedbackPulse(false);
+    }, 700);
+  }, []);
+
+  const cancelUnlockHold = useCallback(() => {
+    if (unlockHoldTimerRef.current !== null) {
+      window.clearTimeout(unlockHoldTimerRef.current);
+      unlockHoldTimerRef.current = null;
+    }
+    setIsUnlockHolding(false);
+  }, []);
+
+  const startUnlockHold = useCallback(() => {
+    if (!isScreenLocked) return;
+    cancelUnlockHold();
+    setIsUnlockHolding(true);
+    unlockHoldTimerRef.current = window.setTimeout(() => {
+      unlockHoldTimerRef.current = null;
+      setIsUnlockHolding(false);
+      setIsScreenLocked(false);
+      triggerButtonFeedback('firm');
+    }, UNLOCK_HOLD_DURATION_MS);
+  }, [cancelUnlockHold, isScreenLocked]);
 
   const handleOpenExitModal = useCallback(() => {
     const wasRunning = !state.isPaused && state.phase !== 'IDLE' && state.phase !== 'FINISHED';
@@ -356,6 +454,10 @@ export function MinimalTimerScreen({
   useNativeBackHandler(
     true,
     () => {
+      if (isScreenLocked) {
+        pulseLockedBanner();
+        return true;
+      }
       if (isRoundMenuOpen) {
         handleCancelRoundMenu();
       } else if (isExitModalOpen) {
@@ -495,6 +597,7 @@ export function MinimalTimerScreen({
     }
     const wasEngaged = gesture.engaged;
     restScrubRef.current = null;
+    setRestScrubOverlay(null);
     if (wasEngaged) {
       triggerRestScrubRelease();
       onEndRestScrubRef.current?.();
@@ -505,6 +608,7 @@ export function MinimalTimerScreen({
     if (!isRestScrubActive && restScrubRef.current) {
       const wasEngaged = restScrubRef.current.engaged;
       restScrubRef.current = null;
+      setRestScrubOverlay(null);
       if (wasEngaged) {
         onEndRestScrubRef.current?.();
       }
@@ -534,6 +638,8 @@ export function MinimalTimerScreen({
           return;
         }
         gesture.engaged = true;
+        stageTapStartRef.current = null;
+        setShowRestScrubHint(false);
         onBeginRestScrubRef.current?.();
         triggerRestScrubEngage();
       }
@@ -563,6 +669,10 @@ export function MinimalTimerScreen({
 
       if (nextDisplaySec !== gesture.lastEmittedSec) {
         gesture.lastEmittedSec = nextDisplaySec;
+        setRestScrubOverlay({
+          deltaSec: nextDisplaySec - gesture.initialDisplaySec,
+          remainingSec: nextDisplaySec,
+        });
         const isBoundary =
           nextRemainingMs <= minRemainingMs || nextRemainingMs >= durationMs;
         triggerRestScrubStep(nextDisplaySec, isBoundary);
@@ -595,13 +705,7 @@ export function MinimalTimerScreen({
 
   const handleMainPointerDown = useCallback(
     (e: ReactPointerEvent<HTMLElement>) => {
-      if (!isRestScrubActive || !onScrubRestProgressRef.current) {
-        return;
-      }
       if (e.pointerType === 'mouse' && e.button !== 0) {
-        return;
-      }
-      if (restScrubRef.current && restScrubRef.current.pointerId !== e.pointerId) {
         return;
       }
       const target = e.target as HTMLElement | null;
@@ -610,6 +714,26 @@ export function MinimalTimerScreen({
           'button, [role="button"], [role="dialog"], a[href], header, footer',
         )
       ) {
+        return;
+      }
+
+      if (isScreenLocked) {
+        pulseLockedBanner();
+        return;
+      }
+
+      if (!isPipMode && !isFinished && !isExitModalOpen && !isRoundMenuOpen) {
+        stageTapStartRef.current = {
+          pointerId: e.pointerId,
+          x: e.clientX,
+          y: e.clientY,
+        };
+      }
+
+      if (!isRestScrubActive || !onScrubRestProgressRef.current) {
+        return;
+      }
+      if (restScrubRef.current && restScrubRef.current.pointerId !== e.pointerId) {
         return;
       }
 
@@ -626,6 +750,9 @@ export function MinimalTimerScreen({
       const trackSpan = Math.max(120, isLandscape ? rect.width : rect.height);
       const startProgress = latestFillRef.current;
       const initialRemainingMs = Math.round((1 - startProgress) * state.phaseDurationMs);
+      const initialDisplaySec = Math.ceil(
+        Math.max(REST_SCRUB_MIN_REMAINING_MS, initialRemainingMs) / 1000,
+      );
 
       restScrubRef.current = {
         pointerId: e.pointerId,
@@ -636,10 +763,54 @@ export function MinimalTimerScreen({
         phaseDurationMs: state.phaseDurationMs,
         isLandscape,
         engaged: false,
-        lastEmittedSec: Math.ceil(Math.max(REST_SCRUB_MIN_REMAINING_MS, initialRemainingMs) / 1000),
+        initialDisplaySec,
+        lastEmittedSec: initialDisplaySec,
       };
     },
-    [isProLayout, isRestScrubActive, state.phaseDurationMs],
+    [
+      isExitModalOpen,
+      isFinished,
+      isPipMode,
+      isProLayout,
+      isRestScrubActive,
+      isRoundMenuOpen,
+      isScreenLocked,
+      pulseLockedBanner,
+      state.phaseDurationMs,
+    ],
+  );
+
+  const handleMainPointerUp = useCallback(
+    (e: ReactPointerEvent<HTMLElement>) => {
+      const start = stageTapStartRef.current;
+      if (!start || start.pointerId !== e.pointerId) {
+        return;
+      }
+      stageTapStartRef.current = null;
+      if (isScreenLocked || isFinished || isPipMode || isExitModalOpen || isRoundMenuOpen) {
+        return;
+      }
+      const drift = Math.hypot(e.clientX - start.x, e.clientY - start.y);
+      if (drift > 16) {
+        lastStageTapRef.current = null;
+        return;
+      }
+      const now = Date.now();
+      const prev = lastStageTapRef.current;
+      if (
+        prev &&
+        now - prev.timeMs <= DOUBLE_TAP_MAX_DELAY_MS &&
+        Math.hypot(e.clientX - prev.x, e.clientY - prev.y) <= DOUBLE_TAP_MAX_DRIFT_PX
+      ) {
+        lastStageTapRef.current = null;
+        soundEngine.unlock();
+        triggerButtonFeedback('firm');
+        onTogglePause();
+      } else {
+        lastStageTapRef.current = { timeMs: now, x: e.clientX, y: e.clientY };
+      }
+    },
+    [isExitModalOpen, isFinished, isPipMode, isRoundMenuOpen, isScreenLocked, onTogglePause],
   );
 
   useEffect(() => {
@@ -743,6 +914,10 @@ export function MinimalTimerScreen({
     <main
       ref={mainRef}
       onPointerDown={handleMainPointerDown}
+      onPointerUp={handleMainPointerUp}
+      onPointerCancel={() => {
+        stageTapStartRef.current = null;
+      }}
       style={isRestScrubActive ? { touchAction: 'none' } : undefined}
       className={
         isProLayout
@@ -863,17 +1038,41 @@ export function MinimalTimerScreen({
       {isProLayout ? (
         <header className="relative z-30 flex w-full shrink-0 flex-col pt-[max(0.375rem,calc(env(safe-area-inset-top,0px)+0.25rem))] pl-[max(14px,env(safe-area-inset-left,0px))] pr-[max(14px,env(safe-area-inset-right,0px))] sm:pt-[max(0.625rem,calc(env(safe-area-inset-top,0px)+0.375rem))] sm:pl-[max(20px,env(safe-area-inset-left,0px))] sm:pr-[max(20px,env(safe-area-inset-right,0px))] landscape:pt-[max(0.375rem,calc(env(safe-area-inset-top,0px)+0.25rem))]">
           <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-1.5 sm:gap-2">
-            <div className="justify-self-start">
+            <div className="flex items-center gap-1.5 justify-self-start">
               <button
                 ref={backBtnRef}
                 type="button"
+                disabled={isScreenLocked}
                 onClick={handleOpenExitModal}
                 aria-label="Torna alle impostazioni"
                 title="Torna alle impostazioni (Esc)"
-                className="flex h-10 w-10 items-center justify-center rounded-full border border-white/20 bg-[rgba(5,5,5,0.72)] text-white transition-colors hover:border-white/50 hover:bg-neutral-900 active:scale-95 sm:h-[44px] sm:w-[44px] landscape:h-10 landscape:w-10 [@media(orientation:landscape)_and_(max-height:520px)]:h-9 [@media(orientation:landscape)_and_(max-height:520px)]:w-9 cursor-pointer"
+                className="flex h-10 w-10 items-center justify-center rounded-full border border-white/20 bg-[rgba(5,5,5,0.72)] text-white transition-colors hover:border-white/50 hover:bg-neutral-900 active:scale-95 disabled:pointer-events-none disabled:opacity-30 sm:h-[44px] sm:w-[44px] landscape:h-10 landscape:w-10 [@media(orientation:landscape)_and_(max-height:520px)]:h-9 [@media(orientation:landscape)_and_(max-height:520px)]:w-9 cursor-pointer"
               >
                 <ChevronLeft className="h-5 w-5" />
               </button>
+              {!isFinished && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (isScreenLocked) {
+                      pulseLockedBanner();
+                    } else {
+                      triggerButtonFeedback('firm');
+                      setIsScreenLocked(true);
+                    }
+                  }}
+                  aria-pressed={isScreenLocked}
+                  aria-label={isScreenLocked ? 'Schermo bloccato' : 'Blocca schermo tatami'}
+                  title={isScreenLocked ? 'Tieni premuto in basso per sbloccare' : 'Blocco Tatami anti-tocco'}
+                  className={`flex h-10 w-10 items-center justify-center rounded-full border transition-all active:scale-95 sm:h-[44px] sm:w-[44px] landscape:h-10 landscape:w-10 [@media(orientation:landscape)_and_(max-height:520px)]:h-9 [@media(orientation:landscape)_and_(max-height:520px)]:w-9 cursor-pointer ${
+                    isScreenLocked
+                      ? 'border-amber-400/75 bg-amber-500/20 text-amber-300'
+                      : 'border-white/20 bg-[rgba(5,5,5,0.72)] text-slate-300 hover:border-white/50 hover:text-white'
+                  }`}
+                >
+                  {isScreenLocked ? <Lock className="h-4 w-4" /> : <Unlock className="h-4 w-4" />}
+                </button>
+              )}
             </div>
 
             <div className="justify-self-center">
@@ -973,17 +1172,41 @@ export function MinimalTimerScreen({
         </header>
       ) : (
         <header className="relative z-30 grid w-full max-w-4xl landscape:max-w-none shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-2">
-          <div className="justify-self-start">
+          <div className="flex items-center gap-1.5 justify-self-start">
             <button
               ref={backBtnRef}
               type="button"
+              disabled={isScreenLocked}
               onClick={handleOpenExitModal}
               aria-label="Torna alle impostazioni"
               title="Torna alle impostazioni (Esc)"
-              className="flex h-10 w-10 items-center justify-center rounded-full border border-white/25 bg-black/90 text-white shadow-lg transition-all hover:border-white/50 hover:bg-neutral-900 active:scale-95 sm:h-11 sm:w-11 [@media(orientation:landscape)_and_(max-height:520px)]:h-9 [@media(orientation:landscape)_and_(max-height:520px)]:w-9 cursor-pointer"
+              className="flex h-10 w-10 items-center justify-center rounded-full border border-white/25 bg-black/90 text-white shadow-lg transition-all hover:border-white/50 hover:bg-neutral-900 active:scale-95 disabled:pointer-events-none disabled:opacity-30 sm:h-11 sm:w-11 [@media(orientation:landscape)_and_(max-height:520px)]:h-9 [@media(orientation:landscape)_and_(max-height:520px)]:w-9 cursor-pointer"
             >
               <ChevronLeft className="h-5 w-5" />
             </button>
+            {!isFinished && (
+              <button
+                type="button"
+                onClick={() => {
+                  if (isScreenLocked) {
+                    pulseLockedBanner();
+                  } else {
+                    triggerButtonFeedback('firm');
+                    setIsScreenLocked(true);
+                  }
+                }}
+                aria-pressed={isScreenLocked}
+                aria-label={isScreenLocked ? 'Schermo bloccato' : 'Blocca schermo tatami'}
+                title={isScreenLocked ? 'Tieni premuto in basso per sbloccare' : 'Blocco Tatami anti-tocco'}
+                className={`flex h-10 w-10 items-center justify-center rounded-full border shadow-lg transition-all active:scale-95 sm:h-11 sm:w-11 [@media(orientation:landscape)_and_(max-height:520px)]:h-9 [@media(orientation:landscape)_and_(max-height:520px)]:w-9 cursor-pointer ${
+                  isScreenLocked
+                    ? 'border-amber-400/75 bg-amber-500/20 text-amber-300'
+                    : 'border-white/25 bg-black/90 text-slate-300 hover:border-white/50 hover:text-white'
+                }`}
+              >
+                {isScreenLocked ? <Lock className="h-4 w-4" /> : <Unlock className="h-4 w-4" />}
+              </button>
+            )}
           </div>
 
           <div className="flex items-center justify-center gap-2 justify-self-center sm:gap-3">
@@ -1044,24 +1267,39 @@ export function MinimalTimerScreen({
         </header>
       )}
 
-      {/* 2b. Subtle Zero-Volume Android Warning Pill */}
-      {isMediaMuted && !muteWarningDismissed && !isFinished && (
-        <div
-          role="status"
-          aria-live="polite"
-          className="relative z-30 mt-2 inline-flex max-w-[92vw] items-center gap-2 rounded-full border border-amber-400/55 bg-black/88 px-3.5 py-1.5 text-[11px] font-extrabold tracking-[0.06em] text-amber-300 shadow-lg uppercase sm:text-xs"
+      {/* 2b. Subtle Zero-Volume Android Warning OR In-Session Audio Muted Pill */}
+      {isAudioMuted && !isFinished ? (
+        <button
+          type="button"
+          disabled={isScreenLocked}
+          onClick={() => onToggleAudioMute?.()}
+          aria-label="Audio disattivato — tocca per riattivare"
+          className="relative z-30 mt-2 inline-flex max-w-[92vw] items-center gap-2 rounded-full border border-red-400/55 bg-black/88 px-3.5 py-1.5 text-[11px] font-extrabold tracking-[0.08em] text-red-300 shadow-lg uppercase transition-colors hover:border-red-300 disabled:pointer-events-none disabled:opacity-50 sm:text-xs cursor-pointer"
         >
-          <VolumeX className="h-3.5 w-3.5 shrink-0 text-amber-400" />
-          <span className="truncate">Volume media a 0 — alza per sentire il gong</span>
-          <button
-            type="button"
-            onClick={() => setMuteWarningDismissed(true)}
-            aria-label="Chiudi avviso volume"
-            className="ml-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-amber-200/80 hover:bg-white/10 hover:text-white cursor-pointer"
+          <VolumeX className="h-3.5 w-3.5 shrink-0 text-red-400" />
+          <span className="truncate">AUDIO MUTO • TOCCA PER RIATTIVARE</span>
+        </button>
+      ) : (
+        isMediaMuted &&
+        !muteWarningDismissed &&
+        !isFinished && (
+          <div
+            role="status"
+            aria-live="polite"
+            className="relative z-30 mt-2 inline-flex max-w-[92vw] items-center gap-2 rounded-full border border-amber-400/55 bg-black/88 px-3.5 py-1.5 text-[11px] font-extrabold tracking-[0.06em] text-amber-300 shadow-lg uppercase sm:text-xs"
           >
-            <X className="h-3.5 w-3.5" />
-          </button>
-        </div>
+            <VolumeX className="h-3.5 w-3.5 shrink-0 text-amber-400" />
+            <span className="truncate">Volume media a 0 — alza per sentire il gong</span>
+            <button
+              type="button"
+              onClick={() => setMuteWarningDismissed(true)}
+              aria-label="Chiudi avviso volume"
+              className="ml-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-amber-200/80 hover:bg-white/10 hover:text-white cursor-pointer"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        )
       )}
 
       {/* 3. Modalità 1 (Classic) vs Modalità 2 (Scoreboard Pro) vs Modalità 3 (Logo SVG) */}
@@ -1093,6 +1331,38 @@ export function MinimalTimerScreen({
         )}
       </div>
 
+      {/* 3b. REST Scrub Hint & Live Scrub Delta Feedback Badge */}
+      {restScrubOverlay !== null ? (
+        <div
+          role="status"
+          aria-live="polite"
+          className="pointer-events-none fixed bottom-[calc(104px+env(safe-area-inset-bottom,0px))] left-1/2 z-30 -translate-x-1/2 whitespace-nowrap rounded-full border-2 border-cyan-400/75 bg-black/92 px-4 py-1.5 text-xs font-extrabold tracking-[0.1em] text-white uppercase shadow-[0_0_24px_rgba(0,229,255,0.35)] landscape:bottom-[calc(78px+env(safe-area-inset-bottom,0px))]"
+        >
+          <span className="tabular-digits text-cyan-300">
+            {restScrubOverlay.deltaSec > 0
+              ? `+${restScrubOverlay.deltaSec}s`
+              : `${restScrubOverlay.deltaSec}s`}
+          </span>
+          <span className="mx-2 text-white/35">•</span>
+          <span className="tabular-digits">{formatMMSS(restScrubOverlay.remainingSec)}</span>
+        </div>
+      ) : (
+        showRestScrubHint &&
+        state.phase === 'REST' &&
+        !state.isPaused &&
+        !isScreenLocked && (
+          <div
+            role="status"
+            aria-live="polite"
+            className="pointer-events-none fixed bottom-[calc(104px+env(safe-area-inset-bottom,0px))] left-1/2 z-30 inline-flex -translate-x-1/2 items-center gap-1.5 whitespace-nowrap rounded-full border border-cyan-400/45 bg-black/82 px-3.5 py-1.5 text-[11px] font-bold tracking-[0.06em] text-cyan-200 shadow-lg backdrop-blur-[2px] landscape:bottom-[calc(76px+env(safe-area-inset-bottom,0px))]"
+          >
+            <ArrowUpDown className="h-3.5 w-3.5 shrink-0 text-cyan-300 landscape:hidden" />
+            <ArrowLeftRight className="hidden h-3.5 w-3.5 shrink-0 text-cyan-300 landscape:block" />
+            <span>Scorri per regolare il recupero</span>
+          </div>
+        )
+      )}
+
       {/* 4. Pause 50% Dimming Veil (preserves active phase color underneath) */}
       {state.isPaused && (
         <div
@@ -1101,9 +1371,9 @@ export function MinimalTimerScreen({
         />
       )}
 
-      {/* 5. Prominent Central Play Button while Paused */}
-      {state.isPaused && !isExitModalOpen && !isRoundMenuOpen && (
-        <div className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center">
+      {/* 5. Prominent Central Play Button + Quick Style / Mute Tools while Paused */}
+      {state.isPaused && !isScreenLocked && !isExitModalOpen && !isRoundMenuOpen && (
+        <div className="pointer-events-none absolute inset-0 z-30 flex flex-col items-center justify-center gap-4">
           <button
             type="button"
             onClick={onTogglePause}
@@ -1112,6 +1382,47 @@ export function MinimalTimerScreen({
           >
             <Play className="h-14 w-14 translate-x-1 stroke-[2.2] text-white sm:h-18 sm:w-18 [@media(orientation:landscape)_and_(max-height:520px)]:h-12 [@media(orientation:landscape)_and_(max-height:520px)]:w-12" />
           </button>
+
+          {(onCycleTimerLayout || onToggleAudioMute) && (
+            <div className="pointer-events-auto flex flex-wrap items-center justify-center gap-2 px-4">
+              {onCycleTimerLayout && (
+                <button
+                  type="button"
+                  onClick={onCycleTimerLayout}
+                  aria-label={`Cambia stile timer (attuale ${LAYOUT_SHORT_LABELS[timerLayout]})`}
+                  className="inline-flex min-h-[44px] items-center gap-2 whitespace-nowrap rounded-full border border-white/30 bg-black/82 px-4 text-xs font-extrabold tracking-[0.08em] text-white uppercase shadow-xl backdrop-blur-xs transition-colors hover:border-white/60 active:scale-95 cursor-pointer"
+                >
+                  <Layers className="h-4 w-4 shrink-0" style={{ color: activeAccentHex }} />
+                  <span>{LAYOUT_SHORT_LABELS[timerLayout]}</span>
+                </button>
+              )}
+              {onToggleAudioMute && (
+                <button
+                  type="button"
+                  onClick={onToggleAudioMute}
+                  aria-pressed={isAudioMuted}
+                  aria-label={isAudioMuted ? 'Riattiva audio timer' : 'Silenzia audio timer'}
+                  className={`inline-flex min-h-[44px] items-center gap-2 whitespace-nowrap rounded-full border px-4 text-xs font-extrabold tracking-[0.08em] uppercase shadow-xl backdrop-blur-xs transition-colors active:scale-95 cursor-pointer ${
+                    isAudioMuted
+                      ? 'border-red-400/70 bg-red-950/85 text-red-200'
+                      : 'border-white/30 bg-black/82 text-white hover:border-white/60'
+                  }`}
+                >
+                  {isAudioMuted ? (
+                    <>
+                      <VolumeX className="h-4 w-4 shrink-0 text-red-400" />
+                      <span>MUTO</span>
+                    </>
+                  ) : (
+                    <>
+                      <Volume2 className="h-4 w-4 shrink-0" style={{ color: activeAccentHex }} />
+                      <span>AUDIO ON</span>
+                    </>
+                  )}
+                </button>
+              )}
+            </div>
+          )}
         </div>
       )}
 
@@ -1235,10 +1546,11 @@ export function MinimalTimerScreen({
           <button
             ref={restartBtnRef}
             type="button"
+            disabled={isScreenLocked}
             onClick={handleOpenRoundMenu}
             aria-label="Controlli round e riavvio"
             title="Riavvia round, salta o riavvia sessione"
-            className="flex h-[56px] w-[56px] shrink-0 items-center justify-center rounded-full border-0 text-white shadow-[0_6px_18px_rgba(0,0,0,0.25)] transition-all hover:brightness-125 active:scale-95 sm:h-[66px] sm:w-[66px] landscape:h-[48px] landscape:w-[48px] [@media(orientation:landscape)_and_(max-height:520px)]:h-[44px] [@media(orientation:landscape)_and_(max-height:520px)]:w-[44px] cursor-pointer"
+            className="flex h-[56px] w-[56px] shrink-0 items-center justify-center rounded-full border-0 text-white shadow-[0_6px_18px_rgba(0,0,0,0.25)] transition-all hover:brightness-125 active:scale-95 disabled:pointer-events-none disabled:opacity-25 sm:h-[66px] sm:w-[66px] landscape:h-[48px] landscape:w-[48px] [@media(orientation:landscape)_and_(max-height:520px)]:h-[44px] [@media(orientation:landscape)_and_(max-height:520px)]:w-[44px] cursor-pointer"
             style={{ backgroundColor: proPalette.footerControlBg }}
           >
             <RefreshCw className="h-[26px] w-[26px] sm:h-[30px] sm:w-[30px] landscape:h-6 landscape:w-6" />
@@ -1261,6 +1573,7 @@ export function MinimalTimerScreen({
 
           <button
             type="button"
+            disabled={isScreenLocked}
             onClick={() => (isFinished ? onRestartSession(true) : onTogglePause())}
             aria-label={
               isFinished
@@ -1276,7 +1589,7 @@ export function MinimalTimerScreen({
                   ? 'Riprendi (Spazio)'
                   : 'Pausa (Spazio)'
             }
-            className="flex h-[56px] w-[56px] shrink-0 items-center justify-center rounded-full border-0 text-white shadow-[0_6px_18px_rgba(0,0,0,0.25)] transition-all hover:brightness-125 active:scale-95 sm:h-[66px] sm:w-[66px] landscape:h-[48px] landscape:w-[48px] [@media(orientation:landscape)_and_(max-height:520px)]:h-[44px] [@media(orientation:landscape)_and_(max-height:520px)]:w-[44px] cursor-pointer"
+            className="flex h-[56px] w-[56px] shrink-0 items-center justify-center rounded-full border-0 text-white shadow-[0_6px_18px_rgba(0,0,0,0.25)] transition-all hover:brightness-125 active:scale-95 disabled:pointer-events-none disabled:opacity-25 sm:h-[66px] sm:w-[66px] landscape:h-[48px] landscape:w-[48px] [@media(orientation:landscape)_and_(max-height:520px)]:h-[44px] [@media(orientation:landscape)_and_(max-height:520px)]:w-[44px] cursor-pointer"
             style={{ backgroundColor: proPalette.footerControlBg }}
           >
             {!state.isPaused && !isFinished ? (
@@ -1291,10 +1604,11 @@ export function MinimalTimerScreen({
           <button
             ref={restartBtnRef}
             type="button"
+            disabled={isScreenLocked}
             onClick={handleOpenRoundMenu}
             aria-label="Controlli round e riavvio"
             title="Riavvia round, salta o riavvia sessione"
-            className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full border border-white/20 bg-neutral-900/90 text-white shadow-xl transition-all hover:border-white/50 hover:bg-neutral-800 active:scale-95 sm:h-20 sm:w-20 [@media(orientation:landscape)_and_(max-height:520px)]:h-14 [@media(orientation:landscape)_and_(max-height:520px)]:w-14 cursor-pointer"
+            className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full border border-white/20 bg-neutral-900/90 text-white shadow-xl transition-all hover:border-white/50 hover:bg-neutral-800 active:scale-95 disabled:pointer-events-none disabled:opacity-25 sm:h-20 sm:w-20 [@media(orientation:landscape)_and_(max-height:520px)]:h-14 [@media(orientation:landscape)_and_(max-height:520px)]:w-14 cursor-pointer"
           >
             <RefreshCw className="h-7 w-7 sm:h-8 sm:w-8 [@media(orientation:landscape)_and_(max-height:520px)]:h-6 [@media(orientation:landscape)_and_(max-height:520px)]:w-6" />
           </button>
@@ -1309,6 +1623,7 @@ export function MinimalTimerScreen({
 
           <button
             type="button"
+            disabled={isScreenLocked}
             onClick={() => (isFinished ? onRestartSession(true) : onTogglePause())}
             aria-label={
               isFinished
@@ -1324,13 +1639,56 @@ export function MinimalTimerScreen({
                   ? 'Riprendi (Spazio)'
                   : 'Pausa (Spazio)'
             }
-            className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full border border-white/20 bg-neutral-900/90 text-white shadow-xl transition-all hover:border-white/50 hover:bg-neutral-800 active:scale-95 sm:h-20 sm:w-20 [@media(orientation:landscape)_and_(max-height:520px)]:h-14 [@media(orientation:landscape)_and_(max-height:520px)]:w-14 cursor-pointer"
+            className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full border border-white/20 bg-neutral-900/90 text-white shadow-xl transition-all hover:border-white/50 hover:bg-neutral-800 active:scale-95 disabled:pointer-events-none disabled:opacity-25 sm:h-20 sm:w-20 [@media(orientation:landscape)_and_(max-height:520px)]:h-14 [@media(orientation:landscape)_and_(max-height:520px)]:w-14 cursor-pointer"
           >
             {!state.isPaused && !isFinished ? (
               <Pause className="h-7 w-7 sm:h-8 sm:w-8 [@media(orientation:landscape)_and_(max-height:520px)]:h-6 [@media(orientation:landscape)_and_(max-height:520px)]:w-6" />
             ) : (
               <Play className="h-7 w-7 translate-x-0.5 sm:h-8 sm:w-8 [@media(orientation:landscape)_and_(max-height:520px)]:h-6 [@media(orientation:landscape)_and_(max-height:520px)]:w-6" />
             )}
+          </button>
+        </div>
+      )}
+
+      {/* 6b. Tatami Lock Hold-to-Unlock Floating Pill (1s hold) */}
+      {isScreenLocked && !isFinished && (
+        <div className="fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom,0px)+1.25rem)] z-40 flex justify-center px-4">
+          <button
+            type="button"
+            data-custom-haptic="true"
+            onPointerDown={(e) => {
+              if (e.pointerType === 'mouse' && e.button !== 0) return;
+              startUnlockHold();
+            }}
+            onPointerUp={cancelUnlockHold}
+            onPointerCancel={cancelUnlockHold}
+            onPointerLeave={cancelUnlockHold}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                setIsScreenLocked(false);
+                triggerButtonFeedback('firm');
+              }
+            }}
+            aria-label="Schermo bloccato. Tieni premuto 1 secondo per sbloccare"
+            className={`relative flex min-h-[52px] items-center gap-2.5 overflow-hidden rounded-full border-2 bg-black/92 px-5 text-xs font-extrabold tracking-[0.1em] text-amber-200 uppercase shadow-[0_8px_32px_rgba(0,0,0,0.9)] select-none transition-transform cursor-pointer ${
+              lockFeedbackPulse ? 'scale-105 border-amber-300' : 'border-amber-400/70'
+            }`}
+          >
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-y-0 left-0 bg-amber-400/35"
+              style={{
+                width: isUnlockHolding ? '100%' : '0%',
+                transition: isUnlockHolding
+                  ? `width ${UNLOCK_HOLD_DURATION_MS}ms linear`
+                  : 'width 140ms ease-out',
+              }}
+            />
+            <Lock className="relative z-10 h-4 w-4 shrink-0 text-amber-400" />
+            <span className="relative z-10 whitespace-nowrap">
+              {isUnlockHolding ? 'SBLOCCO...' : 'BLOCCATO • TIENI PREMUTO 1s'}
+            </span>
           </button>
         </div>
       )}
@@ -1400,6 +1758,45 @@ export function MinimalTimerScreen({
                 <RefreshCw className="h-4 w-4 shrink-0" />
                 <span>RIAVVIA INTERA SESSIONE</span>
               </button>
+
+              {(onCycleTimerLayout || onToggleAudioMute) && (
+                <div className="grid grid-cols-2 gap-2.5">
+                  {onCycleTimerLayout && (
+                    <button
+                      type="button"
+                      onClick={onCycleTimerLayout}
+                      className="flex min-h-[46px] items-center justify-center gap-1.5 rounded-full border border-white/20 bg-neutral-900 px-3 text-[11px] font-extrabold tracking-[0.08em] text-white uppercase transition-colors hover:border-white/45 active:scale-[0.98] cursor-pointer"
+                    >
+                      <Layers className="h-3.5 w-3.5 shrink-0" style={{ color: activeAccentHex }} />
+                      <span className="truncate">{LAYOUT_SHORT_LABELS[timerLayout]}</span>
+                    </button>
+                  )}
+                  {onToggleAudioMute && (
+                    <button
+                      type="button"
+                      onClick={onToggleAudioMute}
+                      aria-pressed={isAudioMuted}
+                      className={`flex min-h-[46px] items-center justify-center gap-1.5 rounded-full border px-3 text-[11px] font-extrabold tracking-[0.08em] uppercase transition-colors active:scale-[0.98] cursor-pointer ${
+                        isAudioMuted
+                          ? 'border-red-400/60 bg-red-500/15 text-red-200'
+                          : 'border-white/20 bg-neutral-900 text-white hover:border-white/45'
+                      }`}
+                    >
+                      {isAudioMuted ? (
+                        <>
+                          <VolumeX className="h-3.5 w-3.5 shrink-0 text-red-400" />
+                          <span>MUTO</span>
+                        </>
+                      ) : (
+                        <>
+                          <Volume2 className="h-3.5 w-3.5 shrink-0" style={{ color: activeAccentHex }} />
+                          <span>AUDIO ON</span>
+                        </>
+                      )}
+                    </button>
+                  )}
+                </div>
+              )}
 
               <button
                 type="button"

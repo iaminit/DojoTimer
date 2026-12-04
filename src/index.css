@@ -21,6 +21,11 @@
     touch-action: pan-x pan-y;
   }
 
+  button,
+  [role="button"] {
+    touch-action: manipulation;
+  }
+
   :focus-visible {
     outline: 2px solid rgba(255, 255, 255, 0.85);
     outline-offset: 2px;

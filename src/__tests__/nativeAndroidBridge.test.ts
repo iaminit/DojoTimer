@@ -10,6 +10,8 @@ import {
   requestNativeAudioDucking,
   requestNativePlaybackCapture,
   resetNativeTimerSyncCache,
+  setNativeAutoHighBrightness,
+  setNativeVolumeKeyTogglePause,
   setNativeVuMeterMode,
   stopNativePlaybackCapture,
   subscribeAndroidPipMode,
@@ -23,6 +25,8 @@ describe('nativeAndroid PiP, tray notification, audio ducking & volume bridge', 
   let volumeMock: ReturnType<typeof vi.fn>;
   let openApkMock: ReturnType<typeof vi.fn>;
   let exitAppMock: ReturnType<typeof vi.fn>;
+  let setBrightnessMock: ReturnType<typeof vi.fn>;
+  let setVolumePauseMock: ReturnType<typeof vi.fn>;
   let setVuModeMock: ReturnType<typeof vi.fn>;
   let reqCaptureMock: ReturnType<typeof vi.fn>;
   let stopCaptureMock: ReturnType<typeof vi.fn>;
@@ -37,6 +41,8 @@ describe('nativeAndroid PiP, tray notification, audio ducking & volume bridge', 
     volumeMock = vi.fn(() => 65);
     openApkMock = vi.fn();
     exitAppMock = vi.fn();
+    setBrightnessMock = vi.fn();
+    setVolumePauseMock = vi.fn();
     setVuModeMock = vi.fn();
     reqCaptureMock = vi.fn();
     stopCaptureMock = vi.fn();
@@ -49,6 +55,8 @@ describe('nativeAndroid PiP, tray notification, audio ducking & volume bridge', 
         requestAudioDucking: duckMock,
         getMediaVolumePercent: volumeMock,
         openOfficialApkDownload: openApkMock,
+        setAutoHighBrightness: setBrightnessMock,
+        setVolumeKeyTogglePause: setVolumePauseMock,
         exitApp: exitAppMock,
         setVuMeterMode: setVuModeMock,
         requestPlaybackCapture: reqCaptureMock,
@@ -195,6 +203,11 @@ describe('nativeAndroid PiP, tray notification, audio ducking & volume bridge', 
 
     expect(stopNativePlaybackCapture()).toBe(true);
     expect(stopCaptureMock).toHaveBeenCalledTimes(1);
+
+    expect(setNativeAutoHighBrightness(true)).toBe(true);
+    expect(setBrightnessMock).toHaveBeenLastCalledWith(true);
+    expect(setNativeVolumeKeyTogglePause(true)).toBe(true);
+    expect(setVolumePauseMock).toHaveBeenLastCalledWith(true);
 
     expect(exitNativeApp()).toBe(true);
     expect(exitAppMock).toHaveBeenCalledTimes(1);

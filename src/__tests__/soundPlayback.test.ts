@@ -375,4 +375,27 @@ describe('sound playback and cancellation', () => {
     unsubImpact();
     unsubCancel();
   });
+
+  it('silences gong, bells, and voice playback cleanly when muted and resumes when unmuted', async () => {
+    engine.unlock();
+    await settle();
+    context.sources.length = 0;
+
+    expect(engine.isMuted()).toBe(false);
+    engine.setMuted(true);
+    expect(engine.isMuted()).toBe(true);
+
+    engine.setMode('VOICE_GONG');
+    engine.playHajime();
+    engine.playWarningBell();
+    engine.playMate();
+    engine.playPrepCountdownSecond(3);
+    expect(context.sources).toHaveLength(0);
+
+    engine.setMuted(false);
+    expect(engine.isMuted()).toBe(false);
+    engine.setMode('GONG_ONLY');
+    engine.playWarningBell();
+    expect(context.sources).toHaveLength(1);
+  });
 });

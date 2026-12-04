@@ -4,10 +4,12 @@ import {
   Check,
   Copy,
   Download,
+  MoreHorizontal,
   Pencil,
   Play,
   Plus,
   RotateCcw,
+  SlidersHorizontal,
   Trash2,
   Upload,
   X,
@@ -71,6 +73,7 @@ export function SavedProgramsView({
   );
   const [renamingId, setRenamingId] = useState<string | null>(null);
   const [renameValue, setRenameValue] = useState('');
+  const [expandedActionsId, setExpandedActionsId] = useState<string | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState<{
     type: 'ok' | 'error';
@@ -104,6 +107,10 @@ export function SavedProgramsView({
       }
       if (renamingId !== null) {
         setRenamingId(null);
+        return true;
+      }
+      if (expandedActionsId !== null) {
+        setExpandedActionsId(null);
         return true;
       }
       onClearInitialEditingProgram?.();
@@ -338,6 +345,7 @@ export function SavedProgramsView({
                   setSelectedTab(tabKey);
                   setEditingDraft(null);
                   setRenamingId(null);
+                  setExpandedActionsId(null);
                   setConfirmDeleteId(null);
                 }}
                 className={`flex min-h-[48px] items-center justify-center gap-2 whitespace-nowrap rounded-xl border-2 px-3 text-xs font-extrabold tracking-[0.1em] uppercase transition-all cursor-pointer sm:text-sm ${
@@ -452,6 +460,7 @@ export function SavedProgramsView({
                       <div className="flex flex-1 items-center gap-2">
                         <input
                           type="text"
+                          enterKeyHint="done"
                           value={renameValue}
                           maxLength={80}
                           autoFocus
@@ -460,7 +469,7 @@ export function SavedProgramsView({
                             if (e.key === 'Enter') handleCommitRename(prog);
                             if (e.key === 'Escape') setRenamingId(null);
                           }}
-                          className="min-h-[44px] flex-1 rounded-lg border border-yellow-400 bg-neutral-900 px-3 text-sm font-bold text-white outline-none"
+                          className="min-h-[44px] flex-1 rounded-lg border border-yellow-400 bg-neutral-900 px-3 text-base font-bold text-white outline-none"
                         />
                         <button
                           type="button"
@@ -542,12 +551,12 @@ export function SavedProgramsView({
                   </div>
 
                   {!isRenaming && (
-                    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-2.5">
-                      <div className="flex items-center gap-1.5">
+                    <div className="flex flex-col gap-2 border-t border-white/10 pt-2.5">
+                      <div className="flex items-center justify-between gap-2">
                         <button
                           type="button"
                           onClick={() => onStartProgram(prog)}
-                          className="flex min-h-[44px] items-center gap-1.5 whitespace-nowrap rounded-xl px-4 text-xs font-extrabold tracking-wider text-black uppercase transition-transform active:scale-95 cursor-pointer"
+                          className="flex min-h-[44px] flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-4 text-xs font-extrabold tracking-wider text-black uppercase transition-transform active:scale-95 cursor-pointer"
                           style={{ backgroundColor: theme.hex }}
                         >
                           <Play className="h-4 w-4 shrink-0 fill-current" />
@@ -556,65 +565,88 @@ export function SavedProgramsView({
 
                         <button
                           type="button"
-                          onClick={() => onLoadProgram(prog)}
-                          className="flex min-h-[44px] items-center whitespace-nowrap rounded-xl border border-white/20 bg-black px-3 text-xs font-bold tracking-wider text-white uppercase hover:border-white/45 cursor-pointer"
-                          title="Carica i parametri nei settaggi principali"
+                          onClick={() => {
+                            setExpandedActionsId(null);
+                            setEditingDraft(programToDraft(prog));
+                          }}
+                          className="flex min-h-[44px] items-center gap-1.5 whitespace-nowrap rounded-xl border border-white/20 bg-black px-3.5 text-xs font-bold tracking-wider text-white uppercase hover:border-white/45 active:scale-95 cursor-pointer"
+                          title="Modifica nome e parametri"
                         >
-                          Carica
+                          <Pencil className="h-3.5 w-3.5 shrink-0" />
+                          <span>Modifica</span>
                         </button>
-                      </div>
 
-                      <div className="flex items-center gap-1">
                         <button
                           type="button"
                           onClick={() => {
-                            setRenamingId(prog.id);
-                            setRenameValue(prog.name);
+                            setConfirmDeleteId(null);
+                            setExpandedActionsId((prev) => (prev === prog.id ? null : prog.id));
                           }}
-                          className="flex h-10 w-10 items-center justify-center rounded-lg border border-white/15 bg-black text-slate-200 hover:border-white/40 cursor-pointer"
-                          aria-label={`Rinomina ${prog.name}`}
-                          title="Rinomina rapida"
+                          aria-expanded={expandedActionsId === prog.id}
+                          aria-label={`Altre azioni per ${prog.name}`}
+                          title="Altre azioni"
+                          className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border transition-colors active:scale-95 cursor-pointer ${
+                            expandedActionsId === prog.id
+                              ? 'border-white/55 bg-white/10 text-white'
+                              : 'border-white/20 bg-black text-slate-300 hover:border-white/45 hover:text-white'
+                          }`}
                         >
-                          <Pencil className="h-4 w-4" />
+                          <MoreHorizontal className="h-5 w-5" />
                         </button>
-                        <button
-                          type="button"
-                          onClick={() => setEditingDraft(programToDraft(prog))}
-                          className="flex h-10 items-center whitespace-nowrap rounded-lg border border-white/15 bg-black px-2.5 text-xs font-semibold text-slate-200 hover:border-white/40 cursor-pointer"
-                          title="Modifica parametri"
-                        >
-                          Modifica
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleDuplicate(prog)}
-                          className="flex h-10 w-10 items-center justify-center rounded-lg border border-white/15 bg-black text-slate-200 hover:border-white/40 cursor-pointer"
-                          aria-label={`Duplica ${prog.name}`}
-                          title="Duplica programma"
-                        >
-                          <Copy className="h-4 w-4" />
-                        </button>
-
-                        {confirmDeleteId === prog.id ? (
-                          <button
-                            type="button"
-                            onClick={() => handleDelete(prog.id)}
-                            className="flex h-10 items-center whitespace-nowrap rounded-lg bg-red-600 px-2.5 text-xs font-bold text-white cursor-pointer"
-                          >
-                            Conferma
-                          </button>
-                        ) : (
-                          <button
-                            type="button"
-                            onClick={() => setConfirmDeleteId(prog.id)}
-                            className="flex h-10 w-10 items-center justify-center rounded-lg border border-red-500/30 bg-red-500/10 text-red-300 hover:bg-red-500/25 cursor-pointer"
-                            aria-label={`Elimina ${prog.name}`}
-                            title="Elimina programma"
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </button>
-                        )}
                       </div>
+
+                      {expandedActionsId === prog.id && (
+                        <div className="grid grid-cols-3 gap-1.5 rounded-xl border border-white/10 bg-black/80 p-1.5">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setExpandedActionsId(null);
+                              onLoadProgram(prog);
+                            }}
+                            className="flex min-h-[42px] items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-white/15 bg-neutral-950 px-2 text-[11px] font-bold tracking-wider text-white uppercase hover:border-white/40 cursor-pointer"
+                            title="Carica i parametri nei settaggi principali"
+                          >
+                            <SlidersHorizontal className="h-3.5 w-3.5 shrink-0" />
+                            <span>Carica</span>
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setExpandedActionsId(null);
+                              handleDuplicate(prog);
+                            }}
+                            className="flex min-h-[42px] items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-white/15 bg-neutral-950 px-2 text-[11px] font-bold tracking-wider text-white uppercase hover:border-white/40 cursor-pointer"
+                            aria-label={`Duplica ${prog.name}`}
+                          >
+                            <Copy className="h-3.5 w-3.5 shrink-0" />
+                            <span>Duplica</span>
+                          </button>
+
+                          {confirmDeleteId === prog.id ? (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setExpandedActionsId(null);
+                                handleDelete(prog.id);
+                              }}
+                              className="flex min-h-[42px] items-center justify-center whitespace-nowrap rounded-lg bg-red-600 px-2 text-[11px] font-extrabold tracking-wider text-white uppercase cursor-pointer"
+                            >
+                              Conferma
+                            </button>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => setConfirmDeleteId(prog.id)}
+                              className="flex min-h-[42px] items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-red-500/35 bg-red-500/12 px-2 text-[11px] font-bold tracking-wider text-red-300 uppercase hover:bg-red-500/25 cursor-pointer"
+                              aria-label={`Elimina ${prog.name}`}
+                            >
+                              <Trash2 className="h-3.5 w-3.5 shrink-0" />
+                              <span>Elimina</span>
+                            </button>
+                          )}
+                        </div>
+                      )}
                     </div>
                   )}
                 </div>

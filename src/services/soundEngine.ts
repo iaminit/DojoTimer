@@ -125,6 +125,7 @@ class SoundEngine {
   private effectBuffers = new Map<string, AudioBuffer>();
   private mode: AudioMode = 'VOICE_GONG';
   private voiceProfile: VoiceProfile = 'KENGURO';
+  private muted = false;
   private speechTimeoutId: number | null = null;
   private previewTimeoutIds: number[] = [];
   private hajimePlaySeq = 0;
@@ -288,6 +289,20 @@ class SoundEngine {
 
   public getMode(): AudioMode {
     return this.mode;
+  }
+
+  public setMuted(muted: boolean): void {
+    this.muted = Boolean(muted);
+    if (this.muted) {
+      this.stopAllVoice();
+    }
+    if (this.ctx && this.masterGain) {
+      this.masterGain.gain.setValueAtTime(this.muted ? 0 : 0.9, this.ctx.currentTime);
+    }
+  }
+
+  public isMuted(): boolean {
+    return this.muted;
   }
 
   public setVoiceProfile(profile: VoiceProfile): void {
@@ -455,7 +470,7 @@ class SoundEngine {
 
 
       this.masterGain = this.ctx.createGain();
-      this.masterGain.gain.setValueAtTime(0.9, this.ctx.currentTime);
+      this.masterGain.gain.setValueAtTime(this.muted ? 0 : 0.9, this.ctx.currentTime);
 
       this.compressor.connect(this.masterGain);
       this.masterGain.connect(this.ctx.destination);
@@ -512,7 +527,7 @@ class SoundEngine {
   }
 
   private speakFallback(text: string, delayMs = 160, onEnd?: () => void): void {
-    if (this.mode !== 'VOICE_GONG') {
+    if (this.muted || this.mode !== 'VOICE_GONG') {
       return;
     }
     if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
@@ -612,7 +627,7 @@ class SoundEngine {
     startTime: number,
     gainBoost = 1,
   ): void {
-    if (!this.compressor || this.mode !== 'VOICE_GONG') {
+    if (!this.compressor || this.muted || this.mode !== 'VOICE_GONG') {
       return;
     }
     this.startVoiceSource(ctx, buffer, startTime, gainBoost);
@@ -624,7 +639,7 @@ class SoundEngine {
     delaySec: number,
     gainBoost = 1,
   ): void {
-    if (this.mode !== 'VOICE_GONG') {
+    if (this.muted || this.mode !== 'VOICE_GONG') {
       return;
     }
 
@@ -765,13 +780,14 @@ class SoundEngine {
    */
   public playPrepCountdownSecond(sec: number): void {
     if (!Number.isInteger(sec) || sec < 1 || sec > 10) return;
-    if (this.mode === 'VOICE_GONG') {
+    if (!this.muted && this.mode === 'VOICE_GONG') {
       triggerMusicDucking(1100);
       this.playVoiceClip(`count-${sec}` as VoiceClipKey, JA_COUNTDOWN_WORDS[sec], 0, 1);
     }
   }
 
   private playEffect(key: string, render: (rate: number) => Float32Array, delaySec = 0, volume = 1): void {
+    if (this.muted) return;
     const ctx = this.ensureContext();
     if (!ctx || !this.compressor) return;
     let buffer = this.effectBuffers.get(key);
@@ -831,15 +847,21 @@ class SoundEngine {
 
   private playStartGong(delaySec = 0): void {
     const delayMs = Math.max(0, Math.round(delaySec * 1000));
-    triggerMusicDucking(delayMs + 2400);
+    if (!this.muted) {
+      triggerMusicDucking(delayMs + 2400);
+    }
     this.emitGongVisualCue(delayMs);
     this.scheduleSoundImpact('START_GONG', delaySec);
+    if (this.muted) return;
     this.playSharedClip('gong', delaySec, 1.45, (rate) => renderGong(rate, 2.2));
   }
 
   private playEndBell(): void {
-    triggerMusicDucking(2000);
+    if (!this.muted) {
+      triggerMusicDucking(2000);
+    }
     this.scheduleSoundImpact('END_BELL', 0);
+    if (this.muted) return;
     this.playSharedClip('campanella-fine', 0, 1, (rate) => renderBoxingBell(rate, 3));
   }
 
@@ -849,7 +871,7 @@ class SoundEngine {
    */
   public playHajime(): void {
     this.stopAllVoice();
-    if (this.mode !== 'VOICE_GONG') {
+    if (this.muted || this.mode !== 'VOICE_GONG') {
       this.playStartGong(0);
       return;
     }
@@ -890,8 +912,11 @@ class SoundEngine {
 
   /** Un rintocco singolo più acuto al preavviso configurato. */
   public playWarningBell(): void {
-    triggerMusicDucking(2300);
+    if (!this.muted) {
+      triggerMusicDucking(2300);
+    }
     this.scheduleSoundImpact('WARNING_BELL', 0);
+    if (this.muted) return;
     this.playSharedClip('campanella-preavviso', 0, 1, (rate) => renderBoxingBell(rate, 1));
   }
 
@@ -904,7 +929,9 @@ class SoundEngine {
   /** Tre rintocchi a fine round, seguiti da Mate in modalità vocale. */
   public playMate(): void {
     this.stopAllVoice();
-    triggerMusicDucking(2600);
+    if (!this.muted) {
+      triggerMusicDucking(2600);
+    }
     this.playEndBell();
     this.playVoiceClip('matte', 'まて', 0.82, 1.35);
   }
@@ -912,7 +939,9 @@ class SoundEngine {
   /** Tre rintocchi a fine sessione, seguiti da Soremade in modalità vocale. */
   public playSoremade(): void {
     this.stopAllVoice();
-    triggerMusicDucking(2600);
+    if (!this.muted) {
+      triggerMusicDucking(2600);
+    }
     this.playEndBell();
     this.playVoiceClip('soremade', 'それまで', 0.82, 1.35);
   }

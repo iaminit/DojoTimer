@@ -26,6 +26,7 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.util.Rational;
+import android.view.KeyEvent;
 import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.PermissionRequest;
@@ -75,6 +76,8 @@ public class MainActivity extends BridgeActivity {
   private long timerRemainingMs = 0L;
   private int timerAccentColor = Color.parseColor("#FFD600");
   private String vuMeterMode = VU_MODE_LOCAL;
+  private boolean autoHighBrightnessEnabled = false;
+  private boolean volumeKeyTogglePauseEnabled = false;
   private boolean activityVisible = false;
   private boolean notificationPermissionRequested = false;
   private boolean sessionPermissionRequested = false;
@@ -102,15 +105,7 @@ public class MainActivity extends BridgeActivity {
           if (intent == null || !ACTION_TOGGLE_PAUSE.equals(intent.getAction())) {
             return;
           }
-          runOnUiThread(
-              () -> {
-                WebView webView = getTrustedWebView();
-                if (webView != null) {
-                  webView.evaluateJavascript(
-                      "(function(){ if (typeof window.__dojoNativeTogglePause === 'function') { window.__dojoNativeTogglePause(); } })()",
-                      null);
-                }
-              });
+          runOnUiThread(MainActivity.this::dispatchNativeTogglePauseToWeb);
         }
       };
 
@@ -282,16 +277,44 @@ public class MainActivity extends BridgeActivity {
       hideSystemBars();
     }
     syncDigitalVisualizerState();
+    applyTimerBrightness();
     notifyWebCaptureState(DojoAudioCaptureService.isCaptureActive());
   }
 
   @Override
   public void onStop() {
     activityVisible = false;
+    restoreSystemBrightness();
     if (digitalSpectrumEngine != null) {
       digitalSpectrumEngine.stop();
     }
     super.onStop();
+  }
+
+  @Override
+  public boolean dispatchKeyEvent(KeyEvent event) {
+    if (event != null
+        && timerActive
+        && activityVisible
+        && (Build.VERSION.SDK_INT < Build.VERSION_CODES.N || !isInPictureInPictureMode())) {
+      int keyCode = event.getKeyCode();
+      boolean isMediaPlayPauseKey =
+          keyCode == KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE
+              || keyCode == KeyEvent.KEYCODE_HEADSETHOOK
+              || keyCode == KeyEvent.KEYCODE_MEDIA_PLAY
+              || keyCode == KeyEvent.KEYCODE_MEDIA_PAUSE;
+      boolean isVolumeRemoteKey =
+          volumeKeyTogglePauseEnabled
+              && (keyCode == KeyEvent.KEYCODE_VOLUME_UP
+                  || keyCode == KeyEvent.KEYCODE_VOLUME_DOWN);
+      if (isMediaPlayPauseKey || isVolumeRemoteKey) {
+        if (event.getAction() == KeyEvent.ACTION_DOWN && event.getRepeatCount() == 0) {
+          dispatchNativeTogglePauseToWeb();
+        }
+        return true;
+      }
+    }
+    return super.dispatchKeyEvent(event);
   }
 
   @Override
@@ -326,6 +349,7 @@ public class MainActivity extends BridgeActivity {
       boolean isInPictureInPictureMode, @NonNull Configuration newConfig) {
     super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig);
     notifyWebPipMode(isInPictureInPictureMode);
+    applyTimerBrightness();
     if (!isInPictureInPictureMode) {
       enforceKeepScreenOn();
       hideSystemBars();
@@ -826,6 +850,30 @@ public class MainActivity extends BridgeActivity {
             }
             updateTrayNotificationAndService();
             syncDigitalVisualizerState();
+            applyTimerBrightness();
+          });
+    }
+
+    @JavascriptInterface
+    public void setAutoHighBrightness(boolean enabled) {
+      runOnUiThread(
+          () -> {
+            if (isFinishing() || isDestroyed() || getTrustedWebView() == null) {
+              return;
+            }
+            autoHighBrightnessEnabled = enabled;
+            applyTimerBrightness();
+          });
+    }
+
+    @JavascriptInterface
+    public void setVolumeKeyTogglePause(boolean enabled) {
+      runOnUiThread(
+          () -> {
+            if (isFinishing() || isDestroyed() || getTrustedWebView() == null) {
+              return;
+            }
+            volumeKeyTogglePauseEnabled = enabled;
           });
     }
 
@@ -1026,6 +1074,7 @@ public class MainActivity extends BridgeActivity {
             }
             stopPlaybackCaptureService();
             stopTrayServiceAndNotification();
+            restoreSystemBrightness();
             finishAndRemoveTask();
           });
     }
@@ -1075,6 +1124,43 @@ public class MainActivity extends BridgeActivity {
       if (conn != null) {
         conn.disconnect();
       }
+    }
+  }
+
+  private void dispatchNativeTogglePauseToWeb() {
+    WebView webView = getTrustedWebView();
+    if (webView != null) {
+      webView.evaluateJavascript(
+          "(function(){ if (typeof window.__dojoNativeTogglePause === 'function') { window.__dojoNativeTogglePause(); } })()",
+          null);
+    }
+  }
+
+  private void applyTimerBrightness() {
+    if (isFinishing() || isDestroyed()) {
+      return;
+    }
+    boolean shouldBoost =
+        timerActive
+            && autoHighBrightnessEnabled
+            && activityVisible
+            && (Build.VERSION.SDK_INT < Build.VERSION_CODES.N || !isInPictureInPictureMode());
+    WindowManager.LayoutParams lp = getWindow().getAttributes();
+    float target = shouldBoost ? 0.95f : WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE;
+    if (Math.abs(lp.screenBrightness - target) > 0.01f) {
+      lp.screenBrightness = target;
+      getWindow().setAttributes(lp);
+    }
+  }
+
+  private void restoreSystemBrightness() {
+    if (isDestroyed()) {
+      return;
+    }
+    WindowManager.LayoutParams lp = getWindow().getAttributes();
+    if (lp.screenBrightness != WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE) {
+      lp.screenBrightness = WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE;
+      getWindow().setAttributes(lp);
     }
   }
 

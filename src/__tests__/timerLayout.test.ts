@@ -7,18 +7,24 @@ import {
 } from '../services/haptics';
 import { soundEngine } from '../services/soundEngine';
 import {
+  DEFAULT_AUTO_HIGH_BRIGHTNESS,
   DEFAULT_DISPLAY_SETTINGS,
   DEFAULT_EVENT_HAPTICS_ENABLED,
+  DEFAULT_VOLUME_KEY_TOGGLE_PAUSE,
   DEFAULT_VU_METER_MODE,
   getDefaultDisplaySettings,
+  loadAutoHighBrightness,
   loadDisplaySettings,
   loadDisplaySettingsForDiscipline,
   loadEventHapticsEnabled,
+  loadVolumeKeyTogglePause,
   loadVuMeterMode,
   resolveDigitScaleFactors,
+  saveAutoHighBrightness,
   saveDisplaySettings,
   saveDisplaySettingsForDiscipline,
   saveEventHapticsEnabled,
+  saveVolumeKeyTogglePause,
   saveVuMeterMode,
   STORAGE_KEYS,
 } from '../services/storage';
@@ -427,6 +433,20 @@ describe('Event haptics preference and synchronized vibration patterns', () => {
     expect(loadVuMeterMode()).toBe('SESSION_VISUALIZER');
     saveVuMeterMode('OFF');
     expect(loadVuMeterMode()).toBe('OFF');
+
+    expect(DEFAULT_AUTO_HIGH_BRIGHTNESS).toBe(false);
+    expect(loadAutoHighBrightness()).toBe(false);
+    saveAutoHighBrightness(true);
+    expect(loadAutoHighBrightness()).toBe(true);
+    saveAutoHighBrightness(false);
+    expect(loadAutoHighBrightness()).toBe(false);
+
+    expect(DEFAULT_VOLUME_KEY_TOGGLE_PAUSE).toBe(false);
+    expect(loadVolumeKeyTogglePause()).toBe(false);
+    saveVolumeKeyTogglePause(true);
+    expect(loadVolumeKeyTogglePause()).toBe(true);
+    saveVolumeKeyTogglePause(false);
+    expect(loadVolumeKeyTogglePause()).toBe(false);
   });
 
   it('triggers synchronized vibration patterns when enabled and stays silent when disabled', () => {

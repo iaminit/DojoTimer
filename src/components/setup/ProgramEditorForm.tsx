@@ -196,9 +196,15 @@ export function ProgramEditorForm({
           </span>
           <input
             type="text"
+            enterKeyHint="done"
             value={draft.name}
             maxLength={80}
             onChange={(e) => onChangeDraft((prev) => ({ ...prev, name: e.target.value }))}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.currentTarget.blur();
+              }
+            }}
             placeholder="Es. Uchikomi, Randori, Nagekomi..."
             className="min-h-[48px] rounded-xl border border-white/25 bg-neutral-900 px-3.5 text-base font-bold text-white outline-none focus:border-yellow-400"
           />

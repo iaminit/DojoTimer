@@ -38,6 +38,23 @@ const TICK_OUTER_MINOR_R = 126;
 const TICK_OUTER_MAJOR_R = 130;
 const HOTSPOT_LABEL_R = 144;
 
+const QUICK_WHEEL_PRESETS: Record<WheelKind, ReadonlyArray<{ label: string; seconds: number }>> = {
+  WORK: [
+    { label: '1m', seconds: 60 },
+    { label: '2m', seconds: 120 },
+    { label: '3m', seconds: 180 },
+    { label: '4m', seconds: 240 },
+    { label: '5m', seconds: 300 },
+  ],
+  REST: [
+    { label: '15s', seconds: 15 },
+    { label: '30s', seconds: 30 },
+    { label: '45s', seconds: 45 },
+    { label: '1m', seconds: 60 },
+    { label: '1:30', seconds: 90 },
+  ],
+};
+
 export function RoundDurationWheelModal({
   isOpen,
   mode = 'WORK',
@@ -171,7 +188,7 @@ export function RoundDurationWheelModal({
       aria-label={`Selettore Circolare ${modalTitle}`}
     >
       <div
-        className="my-auto mx-auto grid w-full max-w-md grid-cols-1 items-center gap-4 rounded-3xl border border-white/20 bg-neutral-950 p-5 text-white shadow-2xl sm:gap-5 sm:p-6 [@media(orientation:landscape)_and_(max-height:520px)]:max-w-2xl [@media(orientation:landscape)_and_(max-height:520px)]:grid-cols-[auto_1fr] [@media(orientation:landscape)_and_(max-height:520px)]:grid-rows-[auto_1fr] [@media(orientation:landscape)_and_(max-height:520px)]:gap-x-6 [@media(orientation:landscape)_and_(max-height:520px)]:gap-y-4 [@media(orientation:landscape)_and_(max-height:520px)]:p-4"
+        className="my-auto mx-auto grid w-full max-w-md grid-cols-1 items-center gap-3.5 rounded-3xl border border-white/20 bg-neutral-950 p-5 text-white shadow-2xl sm:gap-4 sm:p-6 [@media(orientation:landscape)_and_(max-height:520px)]:max-w-2xl [@media(orientation:landscape)_and_(max-height:520px)]:grid-cols-[auto_1fr] [@media(orientation:landscape)_and_(max-height:520px)]:grid-rows-[auto_auto_auto] [@media(orientation:landscape)_and_(max-height:520px)]:gap-x-6 [@media(orientation:landscape)_and_(max-height:520px)]:gap-y-3 [@media(orientation:landscape)_and_(max-height:520px)]:p-4"
         style={
           mode === 'REST'
             ? {
@@ -213,7 +230,7 @@ export function RoundDurationWheelModal({
           onPointerMove={handleDialPointerMove}
           onPointerUp={handleDialPointerEnd}
           onPointerCancel={handleDialPointerEnd}
-          className="relative mx-auto aspect-square w-[min(78vw,48dvh,320px)] touch-none select-none cursor-grab active:cursor-grabbing [@media(orientation:landscape)_and_(max-height:520px)]:col-start-1 [@media(orientation:landscape)_and_(max-height:520px)]:row-span-2 [@media(orientation:landscape)_and_(max-height:520px)]:row-start-1 [@media(orientation:landscape)_and_(max-height:520px)]:w-[min(42vw,68dvh,230px)]"
+          className="relative mx-auto aspect-square w-[min(78vw,46dvh,310px)] touch-none select-none cursor-grab active:cursor-grabbing [@media(orientation:landscape)_and_(max-height:520px)]:col-start-1 [@media(orientation:landscape)_and_(max-height:520px)]:row-span-3 [@media(orientation:landscape)_and_(max-height:520px)]:row-start-1 [@media(orientation:landscape)_and_(max-height:520px)]:w-[min(40vw,68dvh,230px)]"
         >
           <svg viewBox={`0 0 ${SVG_SIZE} ${SVG_SIZE}`} className="h-full w-full overflow-visible">
             {/* Background Track */}
@@ -348,8 +365,38 @@ export function RoundDurationWheelModal({
           </div>
         </div>
 
+        {/* Quick 1-Thumb Preset Chips */}
+        <div
+          className="grid w-full grid-cols-5 gap-1.5 [@media(orientation:landscape)_and_(max-height:520px)]:col-start-2 [@media(orientation:landscape)_and_(max-height:520px)]:row-start-2 [@media(orientation:landscape)_and_(max-height:520px)]:self-center"
+          role="group"
+          aria-label={`Preset rapidi ${modalTitle}`}
+        >
+          {QUICK_WHEEL_PRESETS[mode].map((preset) => {
+            const active = selectedSeconds === preset.seconds;
+            return (
+              <button
+                key={preset.seconds}
+                type="button"
+                onClick={() => {
+                  soundEngine.unlock();
+                  commitSeconds(preset.seconds, true);
+                }}
+                aria-pressed={active}
+                className={`tabular-digits flex min-h-[42px] items-center justify-center rounded-xl border text-xs font-extrabold tracking-wide transition-all active:scale-95 cursor-pointer ${
+                  active
+                    ? 'border-transparent text-black shadow-sm'
+                    : 'border-white/18 bg-black text-slate-200 hover:border-white/45 hover:text-white'
+                }`}
+                style={active ? { backgroundColor: accentHex } : undefined}
+              >
+                {preset.label}
+              </button>
+            );
+          })}
+        </div>
+
         {/* Bottom Actions */}
-        <div className="grid w-full grid-cols-2 gap-3 pt-1 [@media(orientation:landscape)_and_(max-height:520px)]:col-start-2 [@media(orientation:landscape)_and_(max-height:520px)]:row-start-2 [@media(orientation:landscape)_and_(max-height:520px)]:self-end">
+        <div className="grid w-full grid-cols-2 gap-3 pt-1 [@media(orientation:landscape)_and_(max-height:520px)]:col-start-2 [@media(orientation:landscape)_and_(max-height:520px)]:row-start-3 [@media(orientation:landscape)_and_(max-height:520px)]:self-end">
           <button
             type="button"
             onClick={onClose}

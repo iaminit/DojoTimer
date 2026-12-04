@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight, Pencil, Play, Power } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Pencil, Play, Power, SlidersHorizontal } from 'lucide-react';
 import { DISCIPLINES, type DisciplineConfig } from '../config/disciplines';
 import { INFINITE_REPEAT_COUNT, normalizeRepeatCount } from '../engine/timerMachine';
 import { triggerButtonFeedback } from '../services/haptics';
@@ -221,6 +221,10 @@ function DisciplineHomeCard({
           <span className="mt-0.5 line-clamp-2 max-w-full text-[11px] font-semibold leading-tight text-slate-200 sm:mt-1 sm:text-xs [@media(orientation:landscape)_and_(max-height:520px)]:text-[10px]">
             {config.clubSubtitle}
           </span>
+          <span className="mt-1 inline-flex items-center gap-1 rounded-full border border-white/15 bg-white/[0.04] px-2 py-0.5 text-[9px] font-extrabold tracking-[0.12em] text-slate-300 uppercase transition-colors group-hover:border-white/35 group-hover:text-white sm:mt-1.5 sm:px-2.5 sm:text-[10px] [@media(orientation:landscape)_and_(max-height:520px)]:hidden">
+            <SlidersHorizontal className="h-2.5 w-2.5 shrink-0" style={{ color: accentHex }} />
+            <span>Imposta</span>
+          </span>
         </button>
 
         {/* Right: Circular Dual-Arc Timer Ring Launch Button */}
@@ -284,15 +288,17 @@ function DisciplineHomeCard({
           }`}
         aria-label={`Selezione programma ${discipline}`}
       >
-        <div className="flex w-full items-center justify-between gap-2">
+        <div className="flex w-full items-center justify-between gap-1">
           {hasMultiple && (
             <button
               type="button"
               onClick={() => handleStep(-1)}
               aria-label={`Programma ${discipline} precedente`}
-              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-white/30 bg-black/75 text-white transition-colors hover:border-white/60 hover:bg-white/10 active:scale-90 sm:h-10 sm:w-10 [@media(orientation:landscape)_and_(max-height:520px)]:h-8 [@media(orientation:landscape)_and_(max-height:520px)]:w-8 cursor-pointer"
+              className="group -ml-1.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-full active:scale-90 cursor-pointer"
             >
-              <ChevronLeft className="h-4 w-4 sm:h-5 sm:w-5 [@media(orientation:landscape)_and_(max-height:520px)]:h-4 [@media(orientation:landscape)_and_(max-height:520px)]:w-4" />
+              <span className="flex h-8 w-8 items-center justify-center rounded-full border border-white/30 bg-black/75 text-white transition-colors group-hover:border-white/60 group-hover:bg-white/10 sm:h-10 sm:w-10 [@media(orientation:landscape)_and_(max-height:520px)]:h-8 [@media(orientation:landscape)_and_(max-height:520px)]:w-8">
+                <ChevronLeft className="h-4 w-4 sm:h-5 sm:w-5 [@media(orientation:landscape)_and_(max-height:520px)]:h-4 [@media(orientation:landscape)_and_(max-height:520px)]:w-4" />
+              </span>
             </button>
           )}
 
@@ -313,9 +319,11 @@ function DisciplineHomeCard({
               type="button"
               onClick={() => handleStep(1)}
               aria-label={`Programma ${discipline} successivo`}
-              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-white/30 bg-black/75 text-white transition-colors hover:border-white/60 hover:bg-white/10 active:scale-90 sm:h-10 sm:w-10 [@media(orientation:landscape)_and_(max-height:520px)]:h-8 [@media(orientation:landscape)_and_(max-height:520px)]:w-8 cursor-pointer"
+              className="group -mr-1.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-full active:scale-90 cursor-pointer"
             >
-              <ChevronRight className="h-4 w-4 sm:h-5 sm:w-5 [@media(orientation:landscape)_and_(max-height:520px)]:h-4 [@media(orientation:landscape)_and_(max-height:520px)]:w-4" />
+              <span className="flex h-8 w-8 items-center justify-center rounded-full border border-white/30 bg-black/75 text-white transition-colors group-hover:border-white/60 group-hover:bg-white/10 sm:h-10 sm:w-10 [@media(orientation:landscape)_and_(max-height:520px)]:h-8 [@media(orientation:landscape)_and_(max-height:520px)]:w-8">
+                <ChevronRight className="h-4 w-4 sm:h-5 sm:w-5 [@media(orientation:landscape)_and_(max-height:520px)]:h-4 [@media(orientation:landscape)_and_(max-height:520px)]:w-4" />
+              </span>
             </button>
           )}
         </div>

@@ -275,15 +275,15 @@ export function ScrubbableValueControl({
         >
           {displayValue}
         </span>
-        {isScrubbing && (
-          <span
-            className="text-xs font-extrabold tracking-widest"
-            style={{ color: accentHex }}
-            aria-hidden="true"
-          >
-            ◀▶
-          </span>
-        )}
+        <span
+          className={`text-[11px] font-extrabold tracking-widest transition-opacity ${
+            isScrubbing ? 'opacity-100' : 'opacity-30 group-hover:opacity-65'
+          }`}
+          style={{ color: isScrubbing ? accentHex : '#94A3B8' }}
+          aria-hidden="true"
+        >
+          ‹›
+        </span>
       </div>
 
       <span className="mt-1.5 inline-flex items-center gap-2 whitespace-nowrap text-[13px] font-semibold tracking-[0.02em] text-slate-300 group-hover:text-white sm:text-base [@media(orientation:landscape)_and_(max-height:520px)]:mt-1 [@media(orientation:landscape)_and_(max-height:520px)]:text-xs">

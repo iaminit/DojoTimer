@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, BookmarkPlus, Check, Menu } from 'lucide-react';
+import { ArrowLeft, BookmarkPlus, Check, Menu, Minus, Plus } from 'lucide-react';
 import { DISCIPLINES } from '../config/disciplines';
+import { INFINITE_REPEAT_COUNT } from '../engine/timerMachine';
 import { useCurrentClock } from '../hooks/useCurrentClock';
 import { PROGRAM_LIMITS, sanitizeTextInput } from '../services/storage';
 import { RoundDurationWheelModal } from './RoundDurationWheelModal';
@@ -18,7 +19,7 @@ import type {
   VuMeterMode,
   WorkoutProgram,
 } from '../types/timer';
-import { formatMMSS } from '../utils/formatTime';
+import { calculateTotalDurationSeconds, formatMMSS } from '../utils/formatTime';
 import type { VisualThemeTokens } from '../utils/themePalette';
 import { isHotspotDuration, type WheelKind } from '../utils/wheelMath';
 import {
@@ -43,6 +44,10 @@ interface SetupScreenProps {
   onChangeLogoVariant: (variant: LogoVariant) => void;
   eventHapticsEnabled: boolean;
   onChangeEventHapticsEnabled: (enabled: boolean) => void;
+  autoHighBrightnessEnabled: boolean;
+  onChangeAutoHighBrightnessEnabled: (enabled: boolean) => void;
+  volumeKeyTogglePauseEnabled: boolean;
+  onChangeVolumeKeyTogglePauseEnabled: (enabled: boolean) => void;
   vuMeterMode: VuMeterMode;
   onChangeVuMeterMode: (mode: VuMeterMode) => void;
   programs: WorkoutProgram[];
@@ -75,6 +80,10 @@ export function SetupScreen({
   onChangeLogoVariant,
   eventHapticsEnabled,
   onChangeEventHapticsEnabled,
+  autoHighBrightnessEnabled,
+  onChangeAutoHighBrightnessEnabled,
+  volumeKeyTogglePauseEnabled,
+  onChangeVolumeKeyTogglePauseEnabled,
   vuMeterMode,
   onChangeVuMeterMode,
   programs,
@@ -208,13 +217,31 @@ export function SetupScreen({
 
   const warningSubtitle =
     setupConfig.warningSeconds === 0
-      ? 'Preavviso fine (OFF)'
+      ? 'Preavviso (OFF)'
       : setupConfig.warningSeconds >= setupConfig.workSeconds
-        ? 'Preavviso fine (> round)'
-        : 'Preavviso al termine';
+        ? 'Preavviso (> round)'
+        : 'Preavviso';
 
   const repeatSubtitle =
     setupConfig.repeatCount === 0 ? 'Ripetizioni (ciclo infinito)' : 'Ripetizioni programma';
+
+  const isInfiniteRepeat = setupConfig.repeatCount === INFINITE_REPEAT_COUNT;
+  const totalSessionSeconds = calculateTotalDurationSeconds({
+    rounds: setupConfig.rounds,
+    workSeconds: setupConfig.workSeconds,
+    restSeconds: setupConfig.restSeconds,
+    prepSeconds: setupConfig.prepSeconds,
+    repeatCount: setupConfig.repeatCount,
+  });
+  const sessionFormulaText = `${setupConfig.rounds}×${formatMMSS(setupConfig.workSeconds)}${
+    setupConfig.restSeconds > 0 ? ` + ${formatMMSS(setupConfig.restSeconds)}` : ''
+  }${
+    isInfiniteRepeat
+      ? ' • ∞'
+      : setupConfig.repeatCount > 1
+        ? ` × ${setupConfig.repeatCount} serie`
+        : ''
+  }`;
 
   const workStepDown = setupConfig.workSeconds <= 15 ? 5 : 15;
   const workStepUp = setupConfig.workSeconds < 15 ? 5 : 15;
@@ -461,107 +488,108 @@ export function SetupScreen({
               </div>
             </div>
 
-              {/* Row 4: Tempo di preparazione */}
-              <div className="flex items-center justify-between gap-4 py-1.5 sm:py-2.5 [@media(orientation:landscape)_and_(max-height:520px)]:border-b [@media(orientation:landscape)_and_(max-height:520px)]:border-white/12 [@media(orientation:landscape)_and_(max-height:520px)]:py-2">
-              <ScrubbableValueControl
-                value={setupConfig.prepSeconds}
-                displayValue={formatMMSS(setupConfig.prepSeconds)}
-                label={
-                  setupConfig.prepSeconds === 0
-                    ? 'Tempo di preparazione (OFF)'
-                    : 'Tempo di preparazione'
-                }
-                min={PROGRAM_LIMITS.prepSeconds.min}
-                max={PROGRAM_LIMITS.prepSeconds.max}
-                step={5}
-                pxPerStep={14}
-                textColor={setupConfig.prepSeconds === 0 ? '#94A3B8' : '#FFFFFF'}
-                accentHex={theme.hex}
-                accentRgb={theme.rgb}
-                isHotspotValue={(v) => v > 0 && v % 15 === 0}
-                onChange={(prepSeconds) => onChangeSetupConfig({ ...setupConfig, prepSeconds })}
-              />
-              <div className="flex items-center gap-3 sm:gap-4">
-                <RoundStepperButton
-                  kind="minus"
-                  label="Diminuisci Tempo di preparazione"
-                  disabled={setupConfig.prepSeconds <= PROGRAM_LIMITS.prepSeconds.min}
-                  onStep={() =>
-                    onChangeSetupConfig({
-                      ...setupConfig,
-                      prepSeconds: Math.max(
-                        PROGRAM_LIMITS.prepSeconds.min,
-                        setupConfig.prepSeconds - 5,
-                      ),
-                    })
-                  }
-                />
-                <RoundStepperButton
-                  kind="plus"
-                  label="Aumenta Tempo di preparazione"
-                  disabled={setupConfig.prepSeconds >= PROGRAM_LIMITS.prepSeconds.max}
-                  onStep={() =>
-                    onChangeSetupConfig({
-                      ...setupConfig,
-                      prepSeconds: Math.min(
-                        PROGRAM_LIMITS.prepSeconds.max,
-                        setupConfig.prepSeconds + 5,
-                      ),
-                    })
-                  }
-                />
-              </div>
-            </div>
+              {/* Row 4 & 5 Compact 2-Column Row: Preparazione + Preavviso (zero-scroll su mobile) */}
+              <div className="grid grid-cols-2 gap-2.5 py-2 sm:gap-3 sm:py-2.5 [@media(orientation:landscape)_and_(max-height:520px)]:col-span-2 [@media(orientation:landscape)_and_(max-height:520px)]:border-b [@media(orientation:landscape)_and_(max-height:520px)]:border-white/12 [@media(orientation:landscape)_and_(max-height:520px)]:py-2">
+                {/* Preparazione */}
+                <div className="flex flex-col gap-1.5 rounded-2xl border border-white/12 bg-neutral-950/90 px-2.5 py-2 sm:px-3.5 sm:py-2.5">
+                  <span className="truncate text-center text-[10px] font-extrabold tracking-[0.08em] text-slate-400 uppercase sm:text-[11px]">
+                    {setupConfig.prepSeconds === 0 ? 'Preparazione (OFF)' : 'Preparazione'}
+                  </span>
+                  <div className="flex items-center justify-between gap-1">
+                    <button
+                      type="button"
+                      disabled={setupConfig.prepSeconds <= PROGRAM_LIMITS.prepSeconds.min}
+                      onClick={() =>
+                        onChangeSetupConfig({
+                          ...setupConfig,
+                          prepSeconds: Math.max(
+                            PROGRAM_LIMITS.prepSeconds.min,
+                            setupConfig.prepSeconds - 5,
+                          ),
+                        })
+                      }
+                      aria-label="Diminuisci Tempo di preparazione"
+                      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/15 bg-neutral-900 text-white transition-all hover:border-white/35 active:scale-90 disabled:opacity-30 cursor-pointer"
+                    >
+                      <Minus className="h-4 w-4" />
+                    </button>
+                    <span
+                      className="font-timer tabular-digits text-lg font-extrabold tracking-tight sm:text-2xl"
+                      style={{ color: setupConfig.prepSeconds === 0 ? '#64748B' : '#FFFFFF' }}
+                    >
+                      {setupConfig.prepSeconds === 0 ? 'OFF' : formatMMSS(setupConfig.prepSeconds)}
+                    </span>
+                    <button
+                      type="button"
+                      disabled={setupConfig.prepSeconds >= PROGRAM_LIMITS.prepSeconds.max}
+                      onClick={() =>
+                        onChangeSetupConfig({
+                          ...setupConfig,
+                          prepSeconds: Math.min(
+                            PROGRAM_LIMITS.prepSeconds.max,
+                            setupConfig.prepSeconds + 5,
+                          ),
+                        })
+                      }
+                      aria-label="Aumenta Tempo di preparazione"
+                      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/15 bg-neutral-900 text-white transition-all hover:border-white/35 active:scale-90 disabled:opacity-30 cursor-pointer"
+                    >
+                      <Plus className="h-4 w-4" />
+                    </button>
+                  </div>
+                </div>
 
-              {/* Row 5: Preavviso al termine (default 00:30, modificabile) */}
-              <div className="flex items-center justify-between gap-4 py-1.5 sm:py-2.5 [@media(orientation:landscape)_and_(max-height:520px)]:py-2">
-              <ScrubbableValueControl
-                value={setupConfig.warningSeconds}
-                displayValue={formatMMSS(setupConfig.warningSeconds)}
-                label={warningSubtitle}
-                min={PROGRAM_LIMITS.warningSeconds.min}
-                max={PROGRAM_LIMITS.warningSeconds.max}
-                step={5}
-                pxPerStep={14}
-                textColor={setupConfig.warningSeconds === 0 ? '#94A3B8' : '#FFFFFF'}
-                accentHex={theme.hex}
-                accentRgb={theme.rgb}
-                isHotspotValue={(v) => v > 0 && v % 15 === 0}
-                onChange={(warningSeconds) =>
-                  onChangeSetupConfig({ ...setupConfig, warningSeconds })
-                }
-              />
-              <div className="flex items-center gap-3 sm:gap-4">
-                <RoundStepperButton
-                  kind="minus"
-                  label="Diminuisci Preavviso al termine"
-                  disabled={setupConfig.warningSeconds <= PROGRAM_LIMITS.warningSeconds.min}
-                  onStep={() =>
-                    onChangeSetupConfig({
-                      ...setupConfig,
-                      warningSeconds: Math.max(
-                        PROGRAM_LIMITS.warningSeconds.min,
-                        setupConfig.warningSeconds - 5,
-                      ),
-                    })
-                  }
-                />
-                <RoundStepperButton
-                  kind="plus"
-                  label="Aumenta Preavviso al termine"
-                  disabled={setupConfig.warningSeconds >= PROGRAM_LIMITS.warningSeconds.max}
-                  onStep={() =>
-                    onChangeSetupConfig({
-                      ...setupConfig,
-                      warningSeconds: Math.min(
-                        PROGRAM_LIMITS.warningSeconds.max,
-                        setupConfig.warningSeconds + 5,
-                      ),
-                    })
-                  }
-                />
+                {/* Preavviso al termine */}
+                <div className="flex flex-col gap-1.5 rounded-2xl border border-white/12 bg-neutral-950/90 px-2.5 py-2 sm:px-3.5 sm:py-2.5">
+                  <span className="truncate text-center text-[10px] font-extrabold tracking-[0.08em] text-slate-400 uppercase sm:text-[11px]">
+                    {warningSubtitle}
+                  </span>
+                  <div className="flex items-center justify-between gap-1">
+                    <button
+                      type="button"
+                      disabled={setupConfig.warningSeconds <= PROGRAM_LIMITS.warningSeconds.min}
+                      onClick={() =>
+                        onChangeSetupConfig({
+                          ...setupConfig,
+                          warningSeconds: Math.max(
+                            PROGRAM_LIMITS.warningSeconds.min,
+                            setupConfig.warningSeconds - 5,
+                          ),
+                        })
+                      }
+                      aria-label="Diminuisci Preavviso al termine"
+                      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/15 bg-neutral-900 text-white transition-all hover:border-white/35 active:scale-90 disabled:opacity-30 cursor-pointer"
+                    >
+                      <Minus className="h-4 w-4" />
+                    </button>
+                    <span
+                      className="font-timer tabular-digits text-lg font-extrabold tracking-tight sm:text-2xl"
+                      style={{ color: setupConfig.warningSeconds === 0 ? '#64748B' : '#FFFFFF' }}
+                    >
+                      {setupConfig.warningSeconds === 0
+                        ? 'OFF'
+                        : formatMMSS(setupConfig.warningSeconds)}
+                    </span>
+                    <button
+                      type="button"
+                      disabled={setupConfig.warningSeconds >= PROGRAM_LIMITS.warningSeconds.max}
+                      onClick={() =>
+                        onChangeSetupConfig({
+                          ...setupConfig,
+                          warningSeconds: Math.min(
+                            PROGRAM_LIMITS.warningSeconds.max,
+                            setupConfig.warningSeconds + 5,
+                          ),
+                        })
+                      }
+                      aria-label="Aumenta Preavviso al termine"
+                      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/15 bg-neutral-900 text-white transition-all hover:border-white/35 active:scale-90 disabled:opacity-30 cursor-pointer"
+                    >
+                      <Plus className="h-4 w-4" />
+                    </button>
+                  </div>
+                </div>
               </div>
-            </div>
 
               {/* Row 6: Ripetizioni del programma (0 = ∞ ciclo infinito, 1..99 = N volte) */}
               <div className="flex items-center justify-between gap-4 py-1.5 sm:py-2.5 [@media(orientation:landscape)_and_(max-height:520px)]:py-2">
@@ -617,9 +645,9 @@ export function SetupScreen({
           </div>
           </div>
 
-          {/* Bottom Action Bar: Direct SALVA + Full-Pill INIZIA */}
+          {/* Bottom Action Bar: Live Session Total Summary + Direct SALVA + Full-Pill INIZIA */}
           <div className="shrink-0 border-t border-white/10 bg-black/95 pt-2 pb-[calc(env(safe-area-inset-bottom,0px)+0.75rem)] pl-[max(1.25rem,env(safe-area-inset-left,0px))] pr-[max(1.25rem,env(safe-area-inset-right,0px))] sm:px-6 [@media(orientation:landscape)_and_(max-height:520px)]:pt-1.5 [@media(orientation:landscape)_and_(max-height:520px)]:pb-[calc(env(safe-area-inset-bottom,0px)+0.5rem)]">
-            {quickSaveFeedback && (
+            {quickSaveFeedback ? (
               <div
                 role="status"
                 aria-live="polite"
@@ -630,6 +658,23 @@ export function SetupScreen({
                 }`}
               >
                 {quickSaveFeedback.text}
+              </div>
+            ) : (
+              <div
+                className="mx-auto mb-2 flex w-full max-w-xl items-center justify-between gap-2 px-1 text-[11px] font-bold sm:text-xs [@media(orientation:landscape)_and_(max-height:520px)]:mb-1.5 [@media(orientation:landscape)_and_(max-height:520px)]:max-w-4xl"
+                aria-live="polite"
+              >
+                <span className="tabular-digits truncate text-slate-400">
+                  {sessionFormulaText}
+                </span>
+                <span className="tabular-digits shrink-0 whitespace-nowrap tracking-[0.06em] uppercase">
+                  <span className="mr-1.5 text-slate-400">
+                    {isInfiniteRepeat ? 'CICLO' : 'TOTALE'}
+                  </span>
+                  <strong style={{ color: theme.hex }}>
+                    {formatMMSS(totalSessionSeconds)}
+                  </strong>
+                </span>
               </div>
             )}
 
@@ -705,6 +750,8 @@ export function SetupScreen({
         logoVariant={logoVariant}
         theme={theme}
         eventHapticsEnabled={eventHapticsEnabled}
+        autoHighBrightnessEnabled={autoHighBrightnessEnabled}
+        volumeKeyTogglePauseEnabled={volumeKeyTogglePauseEnabled}
         vuMeterMode={vuMeterMode}
         defaultProgramName={effectiveProgramName}
         judoCount={judoCount}
@@ -715,6 +762,8 @@ export function SetupScreen({
         onChangeTimerLayout={onChangeTimerLayout}
         onChangeLogoVariant={onChangeLogoVariant}
         onChangeEventHapticsEnabled={onChangeEventHapticsEnabled}
+        onChangeAutoHighBrightnessEnabled={onChangeAutoHighBrightnessEnabled}
+        onChangeVolumeKeyTogglePauseEnabled={onChangeVolumeKeyTogglePauseEnabled}
         onChangeVuMeterMode={onChangeVuMeterMode}
         onOpenColorSettings={() => {
           setIsMenuOpen(false);

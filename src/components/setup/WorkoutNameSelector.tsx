@@ -135,25 +135,31 @@ export function WorkoutNameSelector({
   return (
     <div className="flex w-full flex-col gap-2">
       {!slideOnly && (
-        <div className="flex items-center gap-2 rounded-2xl border border-white/15 bg-neutral-950/95 px-3.5 py-1.5 transition-colors focus-within:border-white/45">
+        <div className="flex items-center gap-2 rounded-2xl border border-white/15 bg-neutral-950/95 px-3.5 py-1 transition-colors focus-within:border-white/45">
           <Pencil className="h-3.5 w-3.5 shrink-0 opacity-75" style={{ color: accentHex }} />
           <input
             type="text"
+            enterKeyHint="done"
             value={value}
             maxLength={80}
             onChange={(e) => onChange(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.currentTarget.blur();
+              }
+            }}
             placeholder={placeholder}
             aria-label="Nome workout personalizzato"
-            className="min-h-[36px] min-w-0 flex-1 bg-transparent text-sm font-extrabold tracking-wide text-white placeholder:font-semibold placeholder:text-slate-500 outline-none sm:text-base"
+            className="min-h-[40px] min-w-0 flex-1 bg-transparent text-base font-extrabold tracking-wide text-white placeholder:font-semibold placeholder:text-slate-500 outline-none"
           />
           {value.length > 0 && (
             <button
               type="button"
               onClick={() => onChange('')}
               aria-label="Cancella nome workout"
-              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-slate-400 transition-colors hover:bg-white/10 hover:text-white cursor-pointer"
+              className="-mr-1.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-slate-400 transition-colors hover:bg-white/10 hover:text-white active:scale-90 cursor-pointer"
             >
-              <X className="h-3.5 w-3.5" />
+              <X className="h-4 w-4" />
             </button>
           )}
         </div>

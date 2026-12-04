@@ -36,6 +36,8 @@ export const STORAGE_KEYS = {
   EVENT_HAPTICS_ENABLED: 'dojo_timer_event_haptics_v1',
   VU_METER_MODE: 'dojo_timer_vu_meter_mode_v1',
   LOGO_VARIANT: 'dojo_timer_logo_variant_v1',
+  AUTO_HIGH_BRIGHTNESS: 'dojo_timer_auto_high_brightness_v1',
+  VOLUME_KEY_TOGGLE_PAUSE: 'dojo_timer_volume_key_toggle_pause_v1',
 } as const;
 
 const LEGACY_DEFAULT_PROGRAM_IDS = new Set([
@@ -774,6 +776,34 @@ export function loadLogoVariant(): LogoVariant {
 
 export function saveLogoVariant(variant: LogoVariant): void {
   safeSetItem(STORAGE_KEYS.LOGO_VARIANT, variant);
+}
+
+export const DEFAULT_AUTO_HIGH_BRIGHTNESS = false;
+
+export function loadAutoHighBrightness(): boolean {
+  const raw = safeGetItem(STORAGE_KEYS.AUTO_HIGH_BRIGHTNESS);
+  if (raw === '1' || raw === 'true') {
+    return true;
+  }
+  return DEFAULT_AUTO_HIGH_BRIGHTNESS;
+}
+
+export function saveAutoHighBrightness(enabled: boolean): void {
+  safeSetItem(STORAGE_KEYS.AUTO_HIGH_BRIGHTNESS, enabled ? '1' : '0');
+}
+
+export const DEFAULT_VOLUME_KEY_TOGGLE_PAUSE = false;
+
+export function loadVolumeKeyTogglePause(): boolean {
+  const raw = safeGetItem(STORAGE_KEYS.VOLUME_KEY_TOGGLE_PAUSE);
+  if (raw === '1' || raw === 'true') {
+    return true;
+  }
+  return DEFAULT_VOLUME_KEY_TOGGLE_PAUSE;
+}
+
+export function saveVolumeKeyTogglePause(enabled: boolean): void {
+  safeSetItem(STORAGE_KEYS.VOLUME_KEY_TOGGLE_PAUSE, enabled ? '1' : '0');
 }
 
 export interface ExportPayload {
