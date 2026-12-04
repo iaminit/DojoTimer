@@ -9,12 +9,15 @@ export function RoundStepperButton({
   label,
   disabled,
   accentBorderColor,
+  compact = false,
   onStep,
 }: {
   kind: 'minus' | 'plus';
   label: string;
   disabled: boolean;
   accentBorderColor?: string;
+  /** Variante piccola (40px) per le card compatte a due colonne. */
+  compact?: boolean;
   onStep: () => void;
 }) {
   const onStepRef = useRef(onStep);
@@ -85,9 +88,17 @@ export function RoundStepperButton({
       onClick={handleClick}
       aria-label={label}
       style={accentBorderColor ? { borderColor: accentBorderColor } : undefined}
-      className="flex h-[52px] w-[52px] shrink-0 select-none items-center justify-center rounded-full border border-white/15 bg-neutral-900 text-white transition-all hover:border-white/35 hover:bg-neutral-800 active:scale-95 disabled:opacity-30 sm:h-[60px] sm:w-[60px] [@media(orientation:landscape)_and_(max-height:520px)]:h-11 [@media(orientation:landscape)_and_(max-height:520px)]:w-11 cursor-pointer"
+      className={compact
+        ? 'flex h-10 w-10 shrink-0 select-none items-center justify-center rounded-full border border-white/15 bg-neutral-900 text-white transition-all hover:border-white/35 active:scale-90 disabled:opacity-30 cursor-pointer'
+        : "flex h-[52px] w-[52px] shrink-0 select-none items-center justify-center rounded-full border border-white/15 bg-neutral-900 text-white transition-all hover:border-white/35 hover:bg-neutral-800 active:scale-95 disabled:opacity-30 sm:h-[60px] sm:w-[60px] [@media(orientation:landscape)_and_(max-height:520px)]:h-11 [@media(orientation:landscape)_and_(max-height:520px)]:w-11 cursor-pointer"}
     >
-      {kind === 'minus' ? (
+      {compact ? (
+        kind === 'minus' ? (
+          <Minus className="h-4 w-4" />
+        ) : (
+          <Plus className="h-4 w-4" />
+        )
+      ) : kind === 'minus' ? (
         <Minus className="h-6 w-6 [@media(orientation:landscape)_and_(max-height:520px)]:h-5 [@media(orientation:landscape)_and_(max-height:520px)]:w-5" />
       ) : (
         <Plus className="h-6 w-6 [@media(orientation:landscape)_and_(max-height:520px)]:h-5 [@media(orientation:landscape)_and_(max-height:520px)]:w-5" />

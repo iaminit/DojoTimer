@@ -106,6 +106,8 @@ interface MinimalTimerScreenProps {
   isAudioMuted?: boolean;
   onToggleAudioMute?: () => void;
   onCycleTimerLayout?: () => void;
+  onScreenLockChange?: (locked: boolean) => void;
+  volumeKeyTogglePauseEnabled?: boolean;
   onConfirmExit: () => void;
   onExitApp?: () => boolean;
 }
@@ -160,6 +162,8 @@ export function MinimalTimerScreen({
   isAudioMuted = false,
   onToggleAudioMute,
   onCycleTimerLayout,
+  onScreenLockChange,
+  volumeKeyTogglePauseEnabled = false,
   onConfirmExit,
   onExitApp,
 }: MinimalTimerScreenProps) {
@@ -266,6 +270,14 @@ export function MinimalTimerScreen({
       }
     };
   }, []);
+
+  useEffect(() => {
+    onScreenLockChange?.(isScreenLocked);
+  }, [isScreenLocked, onScreenLockChange]);
+
+  useEffect(() => {
+    return () => onScreenLockChange?.(false);
+  }, [onScreenLockChange]);
 
   useEffect(() => {
     if (isFinished && isScreenLocked) {
@@ -821,6 +833,10 @@ export function MinimalTimerScreen({
       if (e.code === 'Escape') {
         if (e.repeat) return;
         e.preventDefault();
+        if (isScreenLocked) {
+          pulseLockedBanner();
+          return;
+        }
         if (isFinished) {
           onConfirmExit();
         } else {
@@ -830,7 +846,15 @@ export function MinimalTimerScreen({
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [handleOpenExitModal, isExitModalOpen, isFinished, isRoundMenuOpen, onConfirmExit]);
+  }, [
+    handleOpenExitModal,
+    isExitModalOpen,
+    isFinished,
+    isRoundMenuOpen,
+    isScreenLocked,
+    onConfirmExit,
+    pulseLockedBanner,
+  ]);
 
   if (isPipMode) {
     const pipAccentHex = activeAccentHex;
@@ -1289,7 +1313,11 @@ export function MinimalTimerScreen({
             className="relative z-30 mt-2 inline-flex max-w-[92vw] items-center gap-2 rounded-full border border-amber-400/55 bg-black/88 px-3.5 py-1.5 text-[11px] font-extrabold tracking-[0.06em] text-amber-300 shadow-lg uppercase sm:text-xs"
           >
             <VolumeX className="h-3.5 w-3.5 shrink-0 text-amber-400" />
-            <span className="truncate">Volume media a 0 — alza per sentire il gong</span>
+            <span className="truncate">
+              {volumeKeyTogglePauseEnabled
+                ? 'Volume media a 0 — alzalo dal menu rapido (tasti volume = pausa)'
+                : 'Volume media a 0 — alza per sentire il gong'}
+            </span>
             <button
               type="button"
               onClick={() => setMuteWarningDismissed(true)}
@@ -1373,18 +1401,18 @@ export function MinimalTimerScreen({
 
       {/* 5. Prominent Central Play Button + Quick Style / Mute Tools while Paused */}
       {state.isPaused && !isScreenLocked && !isExitModalOpen && !isRoundMenuOpen && (
-        <div className="pointer-events-none absolute inset-0 z-30 flex flex-col items-center justify-center gap-4">
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 z-[35] flex flex-col items-center justify-end gap-3 pb-[calc(env(safe-area-inset-bottom,0px)+6.5rem)] sm:pb-[calc(env(safe-area-inset-bottom,0px)+8rem)] landscape:flex-row landscape:gap-3 landscape:pb-[calc(env(safe-area-inset-bottom,0px)+0.75rem)] landscape:left-24 landscape:right-24">
           <button
             type="button"
             onClick={onTogglePause}
             aria-label="Riprendi timer"
-            className="pointer-events-auto flex h-28 w-28 items-center justify-center rounded-full border-2 border-white/85 bg-black/65 text-white shadow-[0_0_44px_rgba(0,0,0,0.9)] backdrop-blur-[2px] transition-transform hover:scale-105 active:scale-95 sm:h-36 sm:w-36 [@media(orientation:landscape)_and_(max-height:520px)]:h-24 [@media(orientation:landscape)_and_(max-height:520px)]:w-24 cursor-pointer"
+            className="pointer-events-auto flex h-20 w-20 shrink-0 items-center justify-center rounded-full border-2 border-white/85 bg-black/80 text-white shadow-[0_0_44px_rgba(0,0,0,0.9)] backdrop-blur-[2px] transition-transform hover:scale-105 active:scale-95 sm:h-24 sm:w-24 landscape:order-2 [@media(orientation:landscape)_and_(max-height:520px)]:h-16 [@media(orientation:landscape)_and_(max-height:520px)]:w-16 cursor-pointer"
           >
-            <Play className="h-14 w-14 translate-x-1 stroke-[2.2] text-white sm:h-18 sm:w-18 [@media(orientation:landscape)_and_(max-height:520px)]:h-12 [@media(orientation:landscape)_and_(max-height:520px)]:w-12" />
+            <Play className="h-10 w-10 translate-x-1 stroke-[2.2] text-white sm:h-12 sm:w-12 [@media(orientation:landscape)_and_(max-height:520px)]:h-8 [@media(orientation:landscape)_and_(max-height:520px)]:w-8" />
           </button>
 
           {(onCycleTimerLayout || onToggleAudioMute) && (
-            <div className="pointer-events-auto flex flex-wrap items-center justify-center gap-2 px-4">
+            <div className="pointer-events-auto flex flex-wrap items-center justify-center gap-2 px-4 landscape:contents">
               {onCycleTimerLayout && (
                 <button
                   type="button"
@@ -1402,7 +1430,7 @@ export function MinimalTimerScreen({
                   onClick={onToggleAudioMute}
                   aria-pressed={isAudioMuted}
                   aria-label={isAudioMuted ? 'Riattiva audio timer' : 'Silenzia audio timer'}
-                  className={`inline-flex min-h-[44px] items-center gap-2 whitespace-nowrap rounded-full border px-4 text-xs font-extrabold tracking-[0.08em] uppercase shadow-xl backdrop-blur-xs transition-colors active:scale-95 cursor-pointer ${
+                  className={`inline-flex min-h-[44px] items-center gap-2 whitespace-nowrap rounded-full border px-4 text-xs landscape:order-3 font-extrabold tracking-[0.08em] uppercase shadow-xl backdrop-blur-xs transition-colors active:scale-95 cursor-pointer ${
                     isAudioMuted
                       ? 'border-red-400/70 bg-red-950/85 text-red-200'
                       : 'border-white/30 bg-black/82 text-white hover:border-white/60'
@@ -1658,8 +1686,16 @@ export function MinimalTimerScreen({
             data-custom-haptic="true"
             onPointerDown={(e) => {
               if (e.pointerType === 'mouse' && e.button !== 0) return;
+              // Cattura il puntatore: un piccolo spostamento del dito non annulla lo sblocco.
+              try {
+                e.currentTarget.setPointerCapture(e.pointerId);
+              } catch {
+                // ignorato: alcuni WebView non supportano la cattura
+              }
               startUnlockHold();
             }}
+            onContextMenu={(e) => e.preventDefault()}
+            style={{ touchAction: 'none', WebkitTouchCallout: 'none' }}
             onPointerUp={cancelUnlockHold}
             onPointerCancel={cancelUnlockHold}
             onPointerLeave={cancelUnlockHold}

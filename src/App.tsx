@@ -140,6 +140,11 @@ export function App() {
     loadVolumeKeyTogglePause(),
   );
   const [isAudioMuted, setIsAudioMuted] = useState<boolean>(() => soundEngine.isMuted());
+  // Blocco tatami attivo nel timer: ignora le scorciatoie da tastiera (Spazio).
+  const isScreenLockedRef = useRef(false);
+  const handleScreenLockChange = useCallback((locked: boolean) => {
+    isScreenLockedRef.current = locked;
+  }, []);
   const [vuMeterMode, setVuMeterMode] = useState<VuMeterMode>(() => loadVuMeterMode());
   const [logoVariant, setLogoVariant] = useState<LogoVariant>(() => loadLogoVariant());
   const [isColorSettingsOpen, setIsColorSettingsOpen] = useState(false);
@@ -242,6 +247,18 @@ export function App() {
   useEffect(() => {
     setTimerSessionActive(screen === 'TIMER');
     return () => setTimerSessionActive(false);
+  }, [screen]);
+
+  // Il muto vale solo per la sessione di allenamento: uscendo dal timer l'audio torna attivo,
+  // così anteprime e suoni in Impostazioni/Home non restano silenziati senza indicatori.
+  useEffect(() => {
+    if (screen !== 'TIMER' && soundEngine.isMuted()) {
+      soundEngine.setMuted(false);
+      setIsAudioMuted(false);
+    }
+    if (screen !== 'TIMER') {
+      isScreenLockedRef.current = false;
+    }
   }, [screen]);
 
   // Allow native Android PiP / Tray Bar notification action to toggle Pause/Resume
@@ -767,6 +784,11 @@ export function App() {
         return;
       }
 
+      if (e.code === 'Space' && isScreenLockedRef.current) {
+        e.preventDefault();
+        return;
+      }
+
       if (e.code === 'Space') {
         const hasOpenDialog = Boolean(document.querySelector('[role="dialog"]'));
         const isInteractiveControl = Boolean(
@@ -862,6 +884,8 @@ export function App() {
         isAudioMuted={isAudioMuted}
         onToggleAudioMute={handleToggleAudioMute}
         onCycleTimerLayout={handleCycleTimerLayout}
+        onScreenLockChange={handleScreenLockChange}
+        volumeKeyTogglePauseEnabled={volumeKeyTogglePauseEnabled}
         onConfirmExit={handleStopTimer}
         onExitApp={handleExitApp}
       />

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, BookmarkPlus, Check, Menu, Minus, Plus } from 'lucide-react';
+import { ArrowLeft, BookmarkPlus, Check, Menu } from 'lucide-react';
 import { DISCIPLINES } from '../config/disciplines';
 import { INFINITE_REPEAT_COUNT } from '../engine/timerMachine';
 import { useCurrentClock } from '../hooks/useCurrentClock';
@@ -216,14 +216,9 @@ export function SetupScreen({
   };
 
   const warningSubtitle =
-    setupConfig.warningSeconds === 0
-      ? 'Preavviso (OFF)'
-      : setupConfig.warningSeconds >= setupConfig.workSeconds
-        ? 'Preavviso (> round)'
-        : 'Preavviso';
-
-  const repeatSubtitle =
-    setupConfig.repeatCount === 0 ? 'Ripetizioni (ciclo infinito)' : 'Ripetizioni programma';
+    setupConfig.warningSeconds > 0 && setupConfig.warningSeconds >= setupConfig.workSeconds
+      ? 'Preavviso (> round)'
+      : 'Preavviso';
 
   const isInfiniteRepeat = setupConfig.repeatCount === INFINITE_REPEAT_COUNT;
   const totalSessionSeconds = calculateTotalDurationSeconds({
@@ -233,15 +228,13 @@ export function SetupScreen({
     prepSeconds: setupConfig.prepSeconds,
     repeatCount: setupConfig.repeatCount,
   });
-  const sessionFormulaText = `${setupConfig.rounds}×${formatMMSS(setupConfig.workSeconds)}${
-    setupConfig.restSeconds > 0 ? ` + ${formatMMSS(setupConfig.restSeconds)}` : ''
-  }${
-    isInfiniteRepeat
-      ? ' • ∞'
-      : setupConfig.repeatCount > 1
-        ? ` × ${setupConfig.repeatCount} serie`
-        : ''
-  }`;
+  const sessionFormulaText = [
+    `${setupConfig.rounds} round × ${formatMMSS(setupConfig.workSeconds)}`,
+    setupConfig.restSeconds > 0 ? `rec. ${formatMMSS(setupConfig.restSeconds)}` : null,
+    isInfiniteRepeat ? '∞' : setupConfig.repeatCount > 1 ? `${setupConfig.repeatCount} serie` : null,
+  ]
+    .filter(Boolean)
+    .join(' · ');
 
   const workStepDown = setupConfig.workSeconds <= 15 ? 5 : 15;
   const workStepUp = setupConfig.workSeconds < 15 ? 5 : 15;
@@ -447,201 +440,100 @@ export function SetupScreen({
               </div>
             </div>
 
-              {/* Row 3: Round */}
-              <div className="flex items-center justify-between gap-4 py-1.5 sm:py-2.5 [@media(orientation:landscape)_and_(max-height:520px)]:border-b [@media(orientation:landscape)_and_(max-height:520px)]:border-white/12 [@media(orientation:landscape)_and_(max-height:520px)]:py-2">
-              <ScrubbableValueControl
-                value={setupConfig.rounds}
-                displayValue={String(setupConfig.rounds)}
-                label="Round"
-                min={1}
-                max={99}
-                step={1}
-                pxPerStep={16}
-                accentHex={theme.hex}
-                accentRgb={theme.rgb}
-                isHotspotValue={(v) => v % 5 === 0}
-                onChange={(rounds) => onChangeSetupConfig({ ...setupConfig, rounds })}
-              />
-              <div className="flex items-center gap-3 sm:gap-4">
-                <RoundStepperButton
-                  kind="minus"
-                  label="Diminuisci Round"
-                  disabled={setupConfig.rounds <= 1}
-                  onStep={() =>
-                    onChangeSetupConfig({
-                      ...setupConfig,
-                      rounds: Math.max(1, setupConfig.rounds - 1),
-                    })
+              {/* Row 3 & 4 Compact 2-Column Row: Round + Ripetizioni (zero-scroll su mobile) */}
+              <div className="grid grid-cols-2 gap-2.5 pt-2 pb-1 short:gap-2 short:pt-1.5 sm:gap-3 sm:pt-2.5 sm:pb-1.5 [@media(orientation:landscape)_and_(max-height:520px)]:py-2">
+                <CompactStepperCard
+                  label="Round"
+                  value={String(setupConfig.rounds)}
+                  decLabel="Diminuisci Round"
+                  incLabel="Aumenta Round"
+                  decDisabled={setupConfig.rounds <= 1}
+                  incDisabled={setupConfig.rounds >= 99}
+                  onDec={() =>
+                    onChangeSetupConfig({ ...setupConfig, rounds: Math.max(1, setupConfig.rounds - 1) })
+                  }
+                  onInc={() =>
+                    onChangeSetupConfig({ ...setupConfig, rounds: Math.min(99, setupConfig.rounds + 1) })
                   }
                 />
-                <RoundStepperButton
-                  kind="plus"
-                  label="Aumenta Round"
-                  disabled={setupConfig.rounds >= 99}
-                  onStep={() =>
-                    onChangeSetupConfig({
-                      ...setupConfig,
-                      rounds: Math.min(99, setupConfig.rounds + 1),
-                    })
-                  }
-                />
-              </div>
-            </div>
-
-              {/* Row 4 & 5 Compact 2-Column Row: Preparazione + Preavviso (zero-scroll su mobile) */}
-              <div className="grid grid-cols-2 gap-2.5 py-2 sm:gap-3 sm:py-2.5 [@media(orientation:landscape)_and_(max-height:520px)]:col-span-2 [@media(orientation:landscape)_and_(max-height:520px)]:border-b [@media(orientation:landscape)_and_(max-height:520px)]:border-white/12 [@media(orientation:landscape)_and_(max-height:520px)]:py-2">
-                {/* Preparazione */}
-                <div className="flex flex-col gap-1.5 rounded-2xl border border-white/12 bg-neutral-950/90 px-2.5 py-2 sm:px-3.5 sm:py-2.5">
-                  <span className="truncate text-center text-[10px] font-extrabold tracking-[0.08em] text-slate-400 uppercase sm:text-[11px]">
-                    {setupConfig.prepSeconds === 0 ? 'Preparazione (OFF)' : 'Preparazione'}
-                  </span>
-                  <div className="flex items-center justify-between gap-1">
-                    <button
-                      type="button"
-                      disabled={setupConfig.prepSeconds <= PROGRAM_LIMITS.prepSeconds.min}
-                      onClick={() =>
-                        onChangeSetupConfig({
-                          ...setupConfig,
-                          prepSeconds: Math.max(
-                            PROGRAM_LIMITS.prepSeconds.min,
-                            setupConfig.prepSeconds - 5,
-                          ),
-                        })
-                      }
-                      aria-label="Diminuisci Tempo di preparazione"
-                      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/15 bg-neutral-900 text-white transition-all hover:border-white/35 active:scale-90 disabled:opacity-30 cursor-pointer"
-                    >
-                      <Minus className="h-4 w-4" />
-                    </button>
-                    <span
-                      className="font-timer tabular-digits text-lg font-extrabold tracking-tight sm:text-2xl"
-                      style={{ color: setupConfig.prepSeconds === 0 ? '#64748B' : '#FFFFFF' }}
-                    >
-                      {setupConfig.prepSeconds === 0 ? 'OFF' : formatMMSS(setupConfig.prepSeconds)}
-                    </span>
-                    <button
-                      type="button"
-                      disabled={setupConfig.prepSeconds >= PROGRAM_LIMITS.prepSeconds.max}
-                      onClick={() =>
-                        onChangeSetupConfig({
-                          ...setupConfig,
-                          prepSeconds: Math.min(
-                            PROGRAM_LIMITS.prepSeconds.max,
-                            setupConfig.prepSeconds + 5,
-                          ),
-                        })
-                      }
-                      aria-label="Aumenta Tempo di preparazione"
-                      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/15 bg-neutral-900 text-white transition-all hover:border-white/35 active:scale-90 disabled:opacity-30 cursor-pointer"
-                    >
-                      <Plus className="h-4 w-4" />
-                    </button>
-                  </div>
-                </div>
-
-                {/* Preavviso al termine */}
-                <div className="flex flex-col gap-1.5 rounded-2xl border border-white/12 bg-neutral-950/90 px-2.5 py-2 sm:px-3.5 sm:py-2.5">
-                  <span className="truncate text-center text-[10px] font-extrabold tracking-[0.08em] text-slate-400 uppercase sm:text-[11px]">
-                    {warningSubtitle}
-                  </span>
-                  <div className="flex items-center justify-between gap-1">
-                    <button
-                      type="button"
-                      disabled={setupConfig.warningSeconds <= PROGRAM_LIMITS.warningSeconds.min}
-                      onClick={() =>
-                        onChangeSetupConfig({
-                          ...setupConfig,
-                          warningSeconds: Math.max(
-                            PROGRAM_LIMITS.warningSeconds.min,
-                            setupConfig.warningSeconds - 5,
-                          ),
-                        })
-                      }
-                      aria-label="Diminuisci Preavviso al termine"
-                      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/15 bg-neutral-900 text-white transition-all hover:border-white/35 active:scale-90 disabled:opacity-30 cursor-pointer"
-                    >
-                      <Minus className="h-4 w-4" />
-                    </button>
-                    <span
-                      className="font-timer tabular-digits text-lg font-extrabold tracking-tight sm:text-2xl"
-                      style={{ color: setupConfig.warningSeconds === 0 ? '#64748B' : '#FFFFFF' }}
-                    >
-                      {setupConfig.warningSeconds === 0
-                        ? 'OFF'
-                        : formatMMSS(setupConfig.warningSeconds)}
-                    </span>
-                    <button
-                      type="button"
-                      disabled={setupConfig.warningSeconds >= PROGRAM_LIMITS.warningSeconds.max}
-                      onClick={() =>
-                        onChangeSetupConfig({
-                          ...setupConfig,
-                          warningSeconds: Math.min(
-                            PROGRAM_LIMITS.warningSeconds.max,
-                            setupConfig.warningSeconds + 5,
-                          ),
-                        })
-                      }
-                      aria-label="Aumenta Preavviso al termine"
-                      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/15 bg-neutral-900 text-white transition-all hover:border-white/35 active:scale-90 disabled:opacity-30 cursor-pointer"
-                    >
-                      <Plus className="h-4 w-4" />
-                    </button>
-                  </div>
-                </div>
-              </div>
-
-              {/* Row 6: Ripetizioni del programma (0 = ∞ ciclo infinito, 1..99 = N volte) */}
-              <div className="flex items-center justify-between gap-4 py-1.5 sm:py-2.5 [@media(orientation:landscape)_and_(max-height:520px)]:py-2">
-              <ScrubbableValueControl
-                value={setupConfig.repeatCount}
-                displayValue={setupConfig.repeatCount === 0 ? '∞' : `${setupConfig.repeatCount}×`}
-                label={repeatSubtitle}
-                min={PROGRAM_LIMITS.repeatCount.min}
-                max={PROGRAM_LIMITS.repeatCount.max}
-                step={1}
-                pxPerStep={18}
-                textColor={setupConfig.repeatCount !== 1 ? theme.hex : '#FFFFFF'}
-                accentHex={theme.hex}
-                accentRgb={theme.rgb}
-                isHotspotValue={(v) => v === 0 || v === 1 || v % 5 === 0}
-                onChange={(repeatCount) => onChangeSetupConfig({ ...setupConfig, repeatCount })}
-              />
-              <div className="flex items-center gap-3 sm:gap-4">
-                <RoundStepperButton
-                  kind="minus"
-                  label={
+                <CompactStepperCard
+                  label={setupConfig.repeatCount === 0 ? 'Ripetizioni (∞)' : 'Ripetizioni'}
+                  value={setupConfig.repeatCount === 0 ? '∞' : `${setupConfig.repeatCount}×`}
+                  valueColor={setupConfig.repeatCount !== 1 ? theme.hex : '#FFFFFF'}
+                  decLabel={
                     setupConfig.repeatCount === 1
                       ? 'Imposta ripetizione infinita'
                       : 'Diminuisci Ripetizioni programma'
                   }
-                  disabled={setupConfig.repeatCount <= PROGRAM_LIMITS.repeatCount.min}
-                  onStep={() =>
+                  incLabel="Aumenta Ripetizioni programma"
+                  decDisabled={setupConfig.repeatCount <= PROGRAM_LIMITS.repeatCount.min}
+                  incDisabled={setupConfig.repeatCount >= PROGRAM_LIMITS.repeatCount.max}
+                  onDec={() =>
                     onChangeSetupConfig({
                       ...setupConfig,
-                      repeatCount: Math.max(
-                        PROGRAM_LIMITS.repeatCount.min,
-                        setupConfig.repeatCount - 1,
-                      ),
+                      repeatCount: Math.max(PROGRAM_LIMITS.repeatCount.min, setupConfig.repeatCount - 1),
+                    })
+                  }
+                  onInc={() =>
+                    onChangeSetupConfig({
+                      ...setupConfig,
+                      repeatCount: Math.min(PROGRAM_LIMITS.repeatCount.max, setupConfig.repeatCount + 1),
                     })
                   }
                 />
-                <RoundStepperButton
-                  kind="plus"
-                  label="Aumenta Ripetizioni programma"
-                  disabled={setupConfig.repeatCount >= PROGRAM_LIMITS.repeatCount.max}
-                  onStep={() =>
+              </div>
+
+              {/* Row 5 Compact 2-Column Row: Preparazione + Preavviso */}
+              <div className="grid grid-cols-2 gap-2.5 pt-1 pb-2 short:gap-2 short:pb-1.5 sm:gap-3 sm:pt-1.5 sm:pb-2.5 [@media(orientation:landscape)_and_(max-height:520px)]:py-2">
+                <CompactStepperCard
+                  label="Preparazione"
+                  value={setupConfig.prepSeconds === 0 ? 'OFF' : formatCompactSeconds(setupConfig.prepSeconds)}
+                  valueColor={setupConfig.prepSeconds === 0 ? '#64748B' : '#FFFFFF'}
+                  decLabel="Diminuisci Tempo di preparazione"
+                  incLabel="Aumenta Tempo di preparazione"
+                  decDisabled={setupConfig.prepSeconds <= PROGRAM_LIMITS.prepSeconds.min}
+                  incDisabled={setupConfig.prepSeconds >= PROGRAM_LIMITS.prepSeconds.max}
+                  onDec={() =>
                     onChangeSetupConfig({
                       ...setupConfig,
-                      repeatCount: Math.min(
-                        PROGRAM_LIMITS.repeatCount.max,
-                        setupConfig.repeatCount + 1,
+                      prepSeconds: Math.max(PROGRAM_LIMITS.prepSeconds.min, setupConfig.prepSeconds - 5),
+                    })
+                  }
+                  onInc={() =>
+                    onChangeSetupConfig({
+                      ...setupConfig,
+                      prepSeconds: Math.min(PROGRAM_LIMITS.prepSeconds.max, setupConfig.prepSeconds + 5),
+                    })
+                  }
+                />
+                <CompactStepperCard
+                  label={warningSubtitle}
+                  value={setupConfig.warningSeconds === 0 ? 'OFF' : formatCompactSeconds(setupConfig.warningSeconds)}
+                  valueColor={setupConfig.warningSeconds === 0 ? '#64748B' : '#FFFFFF'}
+                  decLabel="Diminuisci Preavviso al termine"
+                  incLabel="Aumenta Preavviso al termine"
+                  decDisabled={setupConfig.warningSeconds <= PROGRAM_LIMITS.warningSeconds.min}
+                  incDisabled={setupConfig.warningSeconds >= PROGRAM_LIMITS.warningSeconds.max}
+                  onDec={() =>
+                    onChangeSetupConfig({
+                      ...setupConfig,
+                      warningSeconds: Math.max(
+                        PROGRAM_LIMITS.warningSeconds.min,
+                        setupConfig.warningSeconds - 5,
+                      ),
+                    })
+                  }
+                  onInc={() =>
+                    onChangeSetupConfig({
+                      ...setupConfig,
+                      warningSeconds: Math.min(
+                        PROGRAM_LIMITS.warningSeconds.max,
+                        setupConfig.warningSeconds + 5,
                       ),
                     })
                   }
                 />
               </div>
-            </div>
           </div>
           </div>
 
@@ -801,4 +693,54 @@ export function SetupScreen({
       />
     </main>
   );
+}
+
+/** Card compatta (metà larghezza) con − valore +, pressione prolungata per scorrere veloce. */
+function CompactStepperCard({
+  label,
+  value,
+  valueColor = '#FFFFFF',
+  decLabel,
+  incLabel,
+  decDisabled,
+  incDisabled,
+  onDec,
+  onInc,
+}: {
+  label: string;
+  value: string;
+  valueColor?: string;
+  decLabel: string;
+  incLabel: string;
+  decDisabled: boolean;
+  incDisabled: boolean;
+  onDec: () => void;
+  onInc: () => void;
+}) {
+  return (
+    <div className="flex min-w-0 flex-col gap-1.5 rounded-2xl border border-white/12 bg-neutral-950/90 px-2.5 py-2 short:gap-1 short:py-1.5 sm:px-3.5 sm:py-2.5">
+      <span className="truncate text-center text-[10px] font-extrabold tracking-[0.08em] text-slate-400 uppercase sm:text-[11px]">
+        {label}
+      </span>
+      <div className="flex items-center justify-between gap-1">
+        <RoundStepperButton kind="minus" compact label={decLabel} disabled={decDisabled} onStep={onDec} />
+        <span
+          className="font-timer tabular-digits whitespace-nowrap text-lg font-extrabold tracking-tight sm:text-2xl"
+          style={{ color: valueColor }}
+        >
+          {value}
+        </span>
+        <RoundStepperButton kind="plus" compact label={incLabel} disabled={incDisabled} onStep={onInc} />
+      </div>
+    </div>
+  );
+}
+
+/** Formato corto per le card compatte: "30s" sotto il minuto, altrimenti "1:30". */
+function formatCompactSeconds(totalSeconds: number): string {
+  const safe = Math.max(0, Math.floor(totalSeconds));
+  if (safe < 60) {
+    return `${safe}s`;
+  }
+  return `${Math.floor(safe / 60)}:${String(safe % 60).padStart(2, '0')}`;
 }

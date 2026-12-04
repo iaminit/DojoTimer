@@ -1,5 +1,9 @@
 @import "tailwindcss";
 
+/* Telefoni bassi in verticale (es. 360×640 con barre di sistema): layout compatto zero-scroll */
+@custom-variant short (@media (orientation: portrait) and (max-height: 700px));
+@custom-variant tiny (@media (orientation: portrait) and (max-height: 610px));
+
 @layer base {
   html,
   body,
