@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight, Pencil, Play, Power, SlidersHorizontal } from 'lucide-react';
+import { Check, ChevronDown, ChevronLeft, ChevronRight, Pencil, Play, Power, SlidersHorizontal, X } from 'lucide-react';
 import { DISCIPLINES, type DisciplineConfig } from '../config/disciplines';
 import { INFINITE_REPEAT_COUNT, normalizeRepeatCount } from '../engine/timerMachine';
+import { useNativeBackHandler } from '../hooks/useNativeBackHandler';
 import { triggerButtonFeedback } from '../services/haptics';
 import type { DisciplineMode, LogoVariant, WorkoutProgram } from '../types/timer';
 import { calculateTotalDurationSeconds, formatMMSS } from '../utils/formatTime';
@@ -24,7 +25,6 @@ interface DisciplineLandingScreenProps {
 
 const ORDERED_DISCIPLINES: readonly DisciplineMode[] = ['JUDO', 'BJJ'];
 const SWIPE_COMMIT_PX = 40;
-const MAX_VISUAL_DOTS = 7;
 
 // Geometry for the Home card circular AVVIA ring (3/4 discipline accent + 1/4 red tangent rounded arc)
 const RING_SIZE = 220;
@@ -90,11 +90,21 @@ function DisciplineHomeCard({
     resolveHomeSliderIndex(programs, activeProgramId),
   );
   const [dragOffsetPx, setDragOffsetPx] = useState(0);
+  const [isPickerOpen, setIsPickerOpen] = useState(false);
+  const pickerRef = useRef<HTMLDialogElement>(null);
+  const pickerTriggerRef = useRef<HTMLButtonElement>(null);
+  const pickerId = `home-program-picker-${discipline.toLowerCase()}`;
 
   const pointerIdRef = useRef<number | null>(null);
   const startXRef = useRef(0);
   const startYRef = useRef(0);
   const isSwipingRef = useRef(false);
+  const suppressPickerClickRef = useRef(false);
+
+  useNativeBackHandler(isPickerOpen, () => {
+    pickerRef.current?.close();
+    return true;
+  }, 50);
 
   const programIdsKey = programs.map((p) => p.id).join('|');
   useEffect(() => {
@@ -132,9 +142,19 @@ function DisciplineHomeCard({
     goToIndex(stepSliderIndex(safeIndex, delta, programs.length));
   };
 
+  const openProgramPicker = () => {
+    const picker = pickerRef.current;
+    if (!picker || picker.open) return;
+    picker.showModal();
+    setIsPickerOpen(true);
+    picker.querySelector<HTMLButtonElement>('[aria-pressed="true"]')?.focus();
+  };
+
   const handleSwipePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if (!hasMultiple || e.button !== 0) return;
-    if ((e.target as HTMLElement | null)?.closest('button')) return;
+    const button = (e.target as Element | null)?.closest('button');
+    if (button && !button.hasAttribute('data-program-trigger')) return;
+    suppressPickerClickRef.current = false;
     pointerIdRef.current = e.pointerId;
     startXRef.current = e.clientX;
     startYRef.current = e.clientY;
@@ -154,6 +174,7 @@ function DisciplineHomeCard({
         return;
       }
       isSwipingRef.current = true;
+      suppressPickerClickRef.current = true;
       try {
         e.currentTarget.setPointerCapture(e.pointerId);
       } catch {
@@ -278,86 +299,133 @@ function DisciplineHomeCard({
         </button>
       </div>
 
-      {/* 2. MIDDLE ROW: Swipeable Program Selector (Title + Arrows + Pill Dots) */}
       <div
+        role="group"
+        aria-label={`Selezione programma ${discipline}`}
         onPointerDown={handleSwipePointerDown}
         onPointerMove={handleSwipePointerMove}
         onPointerUp={(e) => handleSwipePointerFinish(e, false)}
         onPointerCancel={(e) => handleSwipePointerFinish(e, true)}
-        className={`flex flex-col items-center border-t border-white/15 pt-2 pb-0.5 short:pt-1.5 short:pb-0 sm:pt-3 sm:pb-1 [@media(orientation:landscape)_and_(max-height:520px)]:pt-2 [@media(orientation:landscape)_and_(max-height:520px)]:pb-0.5 ${hasMultiple ? 'touch-pan-y select-none' : ''
-          }`}
-        aria-label={`Selezione programma ${discipline}`}
+        className="flex items-stretch gap-1.5 touch-pan-y sm:gap-2"
       >
-        <div className="flex w-full items-center justify-between gap-1">
-          {hasMultiple && (
-            <button
-              type="button"
-              onClick={() => handleStep(-1)}
-              aria-label={`Programma ${discipline} precedente`}
-              className="group -ml-1.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-full active:scale-90 cursor-pointer"
-            >
-              <span className="flex h-8 w-8 items-center justify-center rounded-full border border-white/30 bg-black/75 text-white transition-colors group-hover:border-white/60 group-hover:bg-white/10 sm:h-10 sm:w-10 [@media(orientation:landscape)_and_(max-height:520px)]:h-8 [@media(orientation:landscape)_and_(max-height:520px)]:w-8">
-                <ChevronLeft className="h-4 w-4 sm:h-5 sm:w-5 [@media(orientation:landscape)_and_(max-height:520px)]:h-4 [@media(orientation:landscape)_and_(max-height:520px)]:w-4" />
-              </span>
-            </button>
-          )}
-
-          <div
-            className="min-w-0 flex-1 text-center"
-            style={{
-              transform: dragOffsetPx !== 0 ? `translateX(${dragOffsetPx}px)` : undefined,
-              transition: dragOffsetPx === 0 ? 'transform 180ms ease-out' : undefined,
-            }}
-          >
-            <h2 className="truncate text-lg font-extrabold tracking-tight text-white sm:text-2xl [@media(orientation:landscape)_and_(max-height:520px)]:text-base">
-              {currentProgram.name}
-            </h2>
-          </div>
-
-          {hasMultiple && (
-            <button
-              type="button"
-              onClick={() => handleStep(1)}
-              aria-label={`Programma ${discipline} successivo`}
-              className="group -mr-1.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-full active:scale-90 cursor-pointer"
-            >
-              <span className="flex h-8 w-8 items-center justify-center rounded-full border border-white/30 bg-black/75 text-white transition-colors group-hover:border-white/60 group-hover:bg-white/10 sm:h-10 sm:w-10 [@media(orientation:landscape)_and_(max-height:520px)]:h-8 [@media(orientation:landscape)_and_(max-height:520px)]:w-8">
-                <ChevronRight className="h-4 w-4 sm:h-5 sm:w-5 [@media(orientation:landscape)_and_(max-height:520px)]:h-4 [@media(orientation:landscape)_and_(max-height:520px)]:w-4" />
-              </span>
-            </button>
-          )}
-        </div>
-
-        {/* Pill Pagination Dots (only shown when > 1 program saved) */}
         {hasMultiple && (
-          <div className="mt-1.5 flex items-center justify-center gap-2 sm:mt-2.5 [@media(orientation:landscape)_and_(max-height:520px)]:mt-1.5">
-            {programs.length <= MAX_VISUAL_DOTS ? (
-              programs.map((prog, idx) => {
-                const active = idx === safeIndex;
-                return (
-                  <button
-                    key={prog.id}
-                    type="button"
-                    onClick={() => goToIndex(idx)}
-                    aria-label={`Seleziona programma ${prog.name}`}
-                    aria-current={active ? 'true' : undefined}
-                    className={`h-1.5 rounded-full transition-all duration-200 sm:h-2 cursor-pointer ${active ? 'w-6' : 'w-1.5 bg-white/30 hover:bg-white/55 sm:w-2'
-                      }`}
-                    style={active ? { backgroundColor: accentHex } : undefined}
-                  />
-                );
-              })
-            ) : (
-              <span
-                className="tabular-digits rounded-full border border-white/20 bg-black/80 px-2.5 py-0.5 text-[11px] font-extrabold tracking-wider"
-                style={{ color: accentHex }}
-              >
-                {safeIndex + 1} / {programs.length}
+          <button
+            type="button"
+            onClick={() => handleStep(-1)}
+            aria-label={`Programma ${discipline} precedente`}
+            className="flex min-h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-white/20 text-neutral-300 hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white active:bg-white/15"
+          >
+            <ChevronLeft className="h-[18px] w-[18px]" />
+          </button>
+        )}
+
+        {hasMultiple ? (
+          <button
+            type="button"
+            data-program-trigger=""
+            ref={pickerTriggerRef}
+            onClick={(event) => {
+              if (event.detail === 0 || !suppressPickerClickRef.current) openProgramPicker();
+            }}
+            aria-haspopup="dialog"
+            aria-expanded={isPickerOpen}
+            aria-controls={pickerId}
+            className="group flex min-h-12 min-w-0 flex-1 cursor-pointer items-center justify-between gap-2 rounded-xl border bg-[#151515] py-1.5 pl-3 pr-2 text-left hover:bg-[#202020] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:min-h-14 sm:px-3.5"
+            style={{ borderColor: `rgba(${accentRgb}, 0.62)` }}
+          >
+            <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+              <span className="flex items-baseline gap-1.5 text-[11px] leading-none font-bold text-neutral-300">
+                Programma
+                <span className="whitespace-nowrap tabular-nums text-neutral-400">{safeIndex + 1}/{programs.length}</span>
               </span>
-            )}
+              <span
+                className="truncate text-sm leading-tight font-extrabold tracking-tight text-white sm:text-base motion-safe:transition-transform"
+                style={{ transform: dragOffsetPx ? `translateX(${dragOffsetPx / 2}px)` : undefined }}
+              >
+                {currentProgram.name}
+              </span>
+            </span>
+            <span
+              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg"
+              style={{ color: accentHex, backgroundColor: `rgba(${accentRgb}, 0.13)` }}
+            >
+              <ChevronDown className="h-[18px] w-[18px]" />
+            </span>
+          </button>
+        ) : (
+          <div className="flex min-h-12 min-w-0 flex-1 flex-col justify-center gap-0.5 rounded-xl border border-white/15 bg-[#151515] px-3 py-1.5 sm:min-h-14">
+            <span className="text-[11px] leading-none font-bold text-neutral-300">Programma</span>
+            <h2 className="truncate text-sm leading-tight font-extrabold tracking-tight text-white sm:text-base">{currentProgram.name}</h2>
           </div>
         )}
+
+        {hasMultiple && (
+          <button
+            type="button"
+            onClick={() => handleStep(1)}
+            aria-label={`Programma ${discipline} successivo`}
+            className="flex min-h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-white/20 text-neutral-300 hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white active:bg-white/15"
+          >
+            <ChevronRight className="h-[18px] w-[18px]" />
+          </button>
+        )}
       </div>
+
+      {hasMultiple && (
+        <dialog
+          id={pickerId}
+          ref={pickerRef}
+          aria-labelledby={`${pickerId}-title`}
+          onClose={() => {
+            setIsPickerOpen(false);
+            pickerTriggerRef.current?.focus();
+          }}
+          onClick={(event) => {
+            if (event.target === event.currentTarget) event.currentTarget.close();
+          }}
+          className="m-auto max-h-[85dvh] w-[calc(100%-2rem)] max-w-[25rem] overflow-hidden rounded-2xl border border-white/25 bg-[#151515] p-0 text-white shadow-2xl backdrop:bg-black/75"
+        >
+          <div className="flex max-h-[85dvh] flex-col">
+            <div className="flex shrink-0 items-center justify-between gap-3 border-b border-white/15 px-4 py-2">
+              <h2 id={`${pickerId}-title`} className="text-base font-extrabold tracking-tight">Scegli programma {discipline}</h2>
+              <button
+                type="button"
+                onClick={() => pickerRef.current?.close()}
+                aria-label="Chiudi selettore"
+                className="flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-xl text-neutral-300 hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-white"
+              >
+                <X className="size-5" />
+              </button>
+            </div>
+            <div className="dojo-scroll min-h-0 overflow-y-auto overscroll-contain p-2">
+              {programs.map((program, index) => {
+                const selected = index === safeIndex;
+                return (
+                  <button
+                    key={program.id}
+                    type="button"
+                    aria-pressed={selected}
+                    onClick={() => {
+                      if (!selected) goToIndex(index);
+                      pickerRef.current?.close();
+                    }}
+                    className="flex min-h-14 w-full cursor-pointer items-center justify-between gap-3 rounded-xl px-3 py-2 text-left hover:bg-white/10 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-white"
+                    style={selected ? { backgroundColor: `rgba(${accentRgb}, 0.14)` } : undefined}
+                  >
+                    <span className="min-w-0">
+                      <span className="block leading-tight font-bold break-words">{program.name}</span>
+                      <span className="mt-0.5 block text-xs text-neutral-300 tabular-nums">
+                        {program.rounds} round × {formatMMSS(program.workSeconds)}
+                      </span>
+                    </span>
+                    {selected && <Check className="size-5 shrink-0" style={{ color: accentHex }} aria-hidden="true" />}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </dialog>
+      )}
 
       {/* 3. BOTTOM ROW: Recupero | Serie | Totale + Compact Edit Pencil Button */}
       <div className="flex items-center justify-between gap-2 border-t border-white/15 pt-2 short:pt-1.5 sm:gap-2.5 sm:pt-3 [@media(orientation:landscape)_and_(max-height:520px)]:pt-2">
