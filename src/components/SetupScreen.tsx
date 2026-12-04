@@ -11,6 +11,7 @@ import { WorkoutNameSelector } from './setup/WorkoutNameSelector';
 import type {
   AudioMode,
   DisciplineMode,
+  LogoVariant,
   QuickSetupConfig,
   TimerLayoutMode,
   VoiceProfile,
@@ -38,6 +39,8 @@ interface SetupScreenProps {
   onChangeVoiceProfile: (profile: VoiceProfile) => void;
   timerLayout: TimerLayoutMode;
   onChangeTimerLayout: (layout: TimerLayoutMode) => void;
+  logoVariant: LogoVariant;
+  onChangeLogoVariant: (variant: LogoVariant) => void;
   eventHapticsEnabled: boolean;
   onChangeEventHapticsEnabled: (enabled: boolean) => void;
   vuMeterMode: VuMeterMode;
@@ -68,6 +71,8 @@ export function SetupScreen({
   onChangeVoiceProfile,
   timerLayout,
   onChangeTimerLayout,
+  logoVariant,
+  onChangeLogoVariant,
   eventHapticsEnabled,
   onChangeEventHapticsEnabled,
   vuMeterMode,
@@ -697,6 +702,7 @@ export function SetupScreen({
         audioMode={audioMode}
         voiceProfile={voiceProfile}
         timerLayout={timerLayout}
+        logoVariant={logoVariant}
         theme={theme}
         eventHapticsEnabled={eventHapticsEnabled}
         vuMeterMode={vuMeterMode}
@@ -707,6 +713,7 @@ export function SetupScreen({
         onChangeAudioMode={onChangeAudioMode}
         onChangeVoiceProfile={onChangeVoiceProfile}
         onChangeTimerLayout={onChangeTimerLayout}
+        onChangeLogoVariant={onChangeLogoVariant}
         onChangeEventHapticsEnabled={onChangeEventHapticsEnabled}
         onChangeVuMeterMode={onChangeVuMeterMode}
         onOpenColorSettings={() => {

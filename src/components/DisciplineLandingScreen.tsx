@@ -3,16 +3,18 @@ import { ChevronLeft, ChevronRight, Pencil, Play, Power } from 'lucide-react';
 import { DISCIPLINES } from '../config/disciplines';
 import { INFINITE_REPEAT_COUNT, normalizeRepeatCount } from '../engine/timerMachine';
 import { triggerButtonFeedback } from '../services/haptics';
-import type { DisciplineMode, WorkoutProgram } from '../types/timer';
+import type { DisciplineMode, LogoVariant, WorkoutProgram } from '../types/timer';
 import { calculateTotalDurationSeconds, formatMMSS } from '../utils/formatTime';
 import { classifyTouchGesture } from '../utils/wheelMath';
 import { resolveHomeSliderIndex, stepSliderIndex } from '../utils/workoutPresets';
+import { DojoLogoMark } from './DojoLogoMark';
 
 interface DisciplineLandingScreenProps {
   judoPrograms: WorkoutProgram[];
   bjjPrograms: WorkoutProgram[];
   activeJudoProgramId?: string | null;
   activeBjjProgramId?: string | null;
+  logoVariant?: LogoVariant;
   onSelectDiscipline: (mode: DisciplineMode) => void;
   onSelectLandingProgram?: (program: WorkoutProgram) => void;
   onStartProgram: (program: WorkoutProgram) => void;
@@ -257,6 +259,7 @@ export function DisciplineLandingScreen({
   bjjPrograms,
   activeJudoProgramId,
   activeBjjProgramId,
+  logoVariant = 'HINOMARU',
   onSelectDiscipline,
   onSelectLandingProgram,
   onStartProgram,
@@ -318,9 +321,15 @@ export function DisciplineLandingScreen({
         <span className="whitespace-nowrap text-[11px] font-bold tracking-[0.22em] text-yellow-400 uppercase sm:text-xs [@media(orientation:landscape)_and_(max-height:520px)]:text-[10px]">
           TATAMI INTERVAL SYSTEM
         </span>
-        <h1 className="whitespace-nowrap mt-1 text-3xl font-extrabold tracking-[0.12em] text-white uppercase sm:text-5xl [@media(orientation:landscape)_and_(max-height:520px)]:mt-0.5 [@media(orientation:landscape)_and_(max-height:520px)]:text-2xl">
-          DOJO TIMER
-        </h1>
+        <div className="mt-1 flex items-center justify-center gap-2.5 sm:gap-3.5 [@media(orientation:landscape)_and_(max-height:520px)]:mt-0.5 [@media(orientation:landscape)_and_(max-height:520px)]:gap-2">
+          <DojoLogoMark
+            variant={logoVariant}
+            className="h-9 w-9 shrink-0 rounded-xl shadow-lg sm:h-11 sm:w-11 [@media(orientation:landscape)_and_(max-height:520px)]:h-7 [@media(orientation:landscape)_and_(max-height:520px)]:w-7 [@media(orientation:landscape)_and_(max-height:520px)]:rounded-lg"
+          />
+          <h1 className="whitespace-nowrap text-3xl font-extrabold tracking-[0.12em] text-white uppercase sm:text-5xl [@media(orientation:landscape)_and_(max-height:520px)]:text-2xl">
+            DOJO TIMER
+          </h1>
+        </div>
       </header>
 
       {/* Center Discipline Cards with Logo -> Settings & Program Slider -> Avvia / Edit Pencil */}

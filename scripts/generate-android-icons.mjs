@@ -60,56 +60,174 @@ function encodePng(width, height, rgbaBuffer) {
   ]);
 }
 
-function renderDojoLauncherPixels(size, { transparentBg = false, scale = 1.0, roundClip = false } = {}) {
+// Variant B — Hinomaru (Judo Feltre: #FFFFFF bg, #141414 main arc, #E10511 red arc & center dot, #6B7280 18% pie slice)
+const TWO_PI = Math.PI * 2;
+const R = 176;
+const R_WEDGE = 174;
+const STROKE_W = 28;
+const HW = STROKE_W / 2;
+const WEDGE_HW = 13;
+const DOT_R = 46;
+const MAIN_START = -Math.PI / 2;
+const MAIN_SWEEP = (830 / (TWO_PI * R)) * TWO_PI;
+const MAIN_END = MAIN_START + MAIN_SWEEP;
+const DELTA_RAD = 2 * Math.asin(STROKE_W / (2 * R));
+const SHORT_START = MAIN_END + DELTA_RAD;
+const SHORT_END = MAIN_START + TWO_PI - DELTA_RAD;
+const SHORT_SWEEP = SHORT_END - SHORT_START;
+
+const mainX0 = 256 + R * Math.cos(MAIN_START);
+const mainY0 = 256 + R * Math.sin(MAIN_START);
+const mainX1 = 256 + R * Math.cos(MAIN_END);
+const mainY1 = 256 + R * Math.sin(MAIN_END);
+
+const shortX0 = 256 + R * Math.cos(SHORT_START);
+const shortY0 = 256 + R * Math.sin(SHORT_START);
+const shortX1 = 256 + R * Math.cos(SHORT_END);
+const shortY1 = 256 + R * Math.sin(SHORT_END);
+
+const wedgeX0 = 256 + R_WEDGE * Math.cos(SHORT_START);
+const wedgeY0 = 256 + R_WEDGE * Math.sin(SHORT_START);
+const wedgeX1 = 256 + R_WEDGE * Math.cos(SHORT_END);
+const wedgeY1 = 256 + R_WEDGE * Math.sin(SHORT_END);
+
+function normAngle(a) {
+  let r = a % TWO_PI;
+  if (r < 0) r += TWO_PI;
+  return r;
+}
+
+function distToSegment(px, py, ax, ay, bx, by) {
+  const vx = bx - ax;
+  const vy = by - ay;
+  const wx = px - ax;
+  const wy = py - ay;
+  const lenSq = vx * vx + vy * vy;
+  const t = lenSq > 0 ? Math.max(0, Math.min(1, (wx * vx + wy * vy) / lenSq)) : 0;
+  return Math.hypot(px - (ax + t * vx), py - (ay + t * vy));
+}
+
+function distToArc(px, py, radius, startRad, sweep, x0, y0, x1, y1) {
+  const dx = px - 256;
+  const dy = py - 256;
+  const rel = normAngle(Math.atan2(dy, dx) - startRad);
+  if (rel <= sweep) {
+    return Math.abs(Math.hypot(dx, dy) - radius);
+  }
+  return Math.min(Math.hypot(px - x0, py - y0), Math.hypot(px - x1, py - y1));
+}
+
+function insideRoundedWedge(px, py) {
+  const dx = px - 256;
+  const dy = py - 256;
+  const dist = Math.hypot(dx, dy);
+  const rel = normAngle(Math.atan2(dy, dx) - SHORT_START);
+  if (rel <= SHORT_SWEEP && dist <= R_WEDGE) {
+    return true;
+  }
+  const dArc = distToArc(px, py, R_WEDGE, SHORT_START, SHORT_SWEEP, wedgeX0, wedgeY0, wedgeX1, wedgeY1);
+  if (dArc <= WEDGE_HW) return true;
+  if (distToSegment(px, py, 256, 256, wedgeX0, wedgeY0) <= WEDGE_HW) return true;
+  if (distToSegment(px, py, 256, 256, wedgeX1, wedgeY1) <= WEDGE_HW) return true;
+  return false;
+}
+
+function renderDojoLauncherPixels(
+  size,
+  { transparentBg = false, scale = 1.0, roundClip = false } = {},
+) {
   const buf = Buffer.alloc(size * size * 4);
-  const cx = (size - 1) / 2;
-  const cy = (size - 1) / 2;
-  const outerR = size * 0.38 * scale;
-  const innerR = size * 0.285 * scale;
-  const dotR = size * 0.095 * scale;
-  const aa = 1.2;
+  const samples = 4;
+  const invSamples = 1 / (samples * samples);
+  const halfSize = size / 2;
+  const invScale = 512 / (size * scale);
+  const clipR = size * 0.48;
 
   for (let y = 0; y < size; y++) {
     for (let x = 0; x < size; x++) {
-      const dx = x - cx;
-      const dy = y - cy;
-      const dist = Math.hypot(dx, dy);
+      let accR = 0;
+      let accG = 0;
+      let accB = 0;
+      let accA = 0;
 
-      let bgAlpha = transparentBg ? 0 : 1;
-      if (roundClip && !transparentBg) {
-        const clipR = size * 0.48;
-        if (dist > clipR + aa) {
-          bgAlpha = 0;
-        } else if (dist > clipR - aa) {
-          bgAlpha = Math.max(0, Math.min(1, (clipR + aa - dist) / (2 * aa)));
+      for (let sy = 0; sy < samples; sy++) {
+        const fy = y + (sy + 0.5) / samples;
+        const py = 256 + (fy - halfSize) * invScale;
+        for (let sx = 0; sx < samples; sx++) {
+          const fx = x + (sx + 0.5) / samples;
+          const px = 256 + (fx - halfSize) * invScale;
+
+          if (roundClip && !transparentBg && Math.hypot(fx - halfSize, fy - halfSize) > clipR) {
+            continue;
+          }
+
+          let r = transparentBg ? 0 : 255;
+          let g = transparentBg ? 0 : 255;
+          let b = transparentBg ? 0 : 255;
+          let a = transparentBg ? 0 : 1;
+
+          // 1. Rounded semi-transparent pie slice (#6B7280 @ 18% alpha)
+          if (insideRoundedWedge(px, py)) {
+            const wa = 0.18;
+            if (transparentBg) {
+              r = 107;
+              g = 114;
+              b = 128;
+              a = wa;
+            } else {
+              r = r * (1 - wa) + 107 * wa;
+              g = g * (1 - wa) + 114 * wa;
+              b = b * (1 - wa) + 128 * wa;
+              a = 1;
+            }
+          }
+
+          // 2. Short tangent rounded red arc (#E10511)
+          if (
+            distToArc(px, py, R, SHORT_START, SHORT_SWEEP, shortX0, shortY0, shortX1, shortY1) <= HW
+          ) {
+            r = 225;
+            g = 5;
+            b = 17;
+            a = 1;
+          }
+
+          // 3. Main 3/4 rounded sumi-black arc (#141414)
+          if (distToArc(px, py, R, MAIN_START, MAIN_SWEEP, mainX0, mainY0, mainX1, mainY1) <= HW) {
+            r = 20;
+            g = 20;
+            b = 20;
+            a = 1;
+          }
+
+          // 4. Hinomaru red center dot (#E10511)
+          if (Math.hypot(px - 256, py - 256) <= DOT_R) {
+            r = 225;
+            g = 5;
+            b = 17;
+            a = 1;
+          }
+
+          // Premultiplied accumulation for clean alpha anti-aliasing
+          accR += r * a;
+          accG += g * a;
+          accB += b * a;
+          accA += a;
         }
       }
 
-      let alphaRing = 0;
-      if (dist >= innerR - aa && dist <= outerR + aa) {
-        const innerFade = Math.min(1, Math.max(0, (dist - (innerR - aa)) / (2 * aa)));
-        const outerFade = Math.min(1, Math.max(0, (outerR + aa - dist) / (2 * aa)));
-        alphaRing = Math.min(innerFade, outerFade);
-      }
-
-      let alphaDot = 0;
-      if (dist <= dotR + aa) {
-        alphaDot = Math.min(1, Math.max(0, (dotR + aa - dist) / (2 * aa)));
-      }
-
-      const intensity = Math.max(alphaRing, alphaDot * 0.92);
       const idx = (y * size + x) * 4;
-
-      if (transparentBg) {
-        buf[idx] = 255;
-        buf[idx + 1] = 214;
-        buf[idx + 2] = 0;
-        buf[idx + 3] = Math.round(255 * intensity);
+      const outA = accA * invSamples;
+      if (outA > 0.0001) {
+        buf[idx] = Math.min(255, Math.round(accR / accA));
+        buf[idx + 1] = Math.min(255, Math.round(accG / accA));
+        buf[idx + 2] = Math.min(255, Math.round(accB / accA));
+        buf[idx + 3] = Math.min(255, Math.round(outA * 255));
       } else {
-        buf[idx] = Math.round(255 * intensity);
-        buf[idx + 1] = Math.round(214 * intensity);
+        buf[idx] = 0;
+        buf[idx + 1] = 0;
         buf[idx + 2] = 0;
-        buf[idx + 3] = Math.round(255 * bgAlpha);
+        buf[idx + 3] = 0;
       }
     }
   }
@@ -152,10 +270,10 @@ writeFileSync(
   resolve(valuesDir, 'ic_launcher_background.xml'),
   `<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="ic_launcher_background">#000000</color>
+    <color name="ic_launcher_background">#FFFFFF</color>
 </resources>
 `,
   'utf8',
 );
 
-console.log('Generated Android launcher icons in android/app/src/main/res/');
+console.log('Generated Hinomaru (Variant B) Android launcher icons in android/app/src/main/res/');

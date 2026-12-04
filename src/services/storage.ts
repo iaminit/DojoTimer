@@ -2,6 +2,7 @@ import type {
   AudioMode,
   DisciplineMode,
   DisplaySettings,
+  LogoVariant,
   PaletteColorKey,
   QuickSetupConfig,
   SolidColorKey,
@@ -34,6 +35,7 @@ export const STORAGE_KEYS = {
   BASE_PROGRAMS_V2_MIGRATED: 'dojo_timer_base_programs_v2_migrated_v1',
   EVENT_HAPTICS_ENABLED: 'dojo_timer_event_haptics_v1',
   VU_METER_MODE: 'dojo_timer_vu_meter_mode_v1',
+  LOGO_VARIANT: 'dojo_timer_logo_variant_v1',
 } as const;
 
 const LEGACY_DEFAULT_PROGRAM_IDS = new Set([
@@ -752,6 +754,26 @@ export function loadVuMeterMode(): VuMeterMode {
 
 export function saveVuMeterMode(mode: VuMeterMode): void {
   safeSetItem(STORAGE_KEYS.VU_METER_MODE, mode);
+}
+
+export const DEFAULT_LOGO_VARIANT: LogoVariant = 'HINOMARU';
+const VALID_LOGO_VARIANTS: readonly LogoVariant[] = [
+  'HINOMARU',
+  'DOJO_DARK',
+  'ROSSO_DOMINANTE',
+  'GIALLO_ROSSO',
+];
+
+export function loadLogoVariant(): LogoVariant {
+  const raw = safeGetItem(STORAGE_KEYS.LOGO_VARIANT);
+  if (raw && (VALID_LOGO_VARIANTS as readonly string[]).includes(raw)) {
+    return raw as LogoVariant;
+  }
+  return DEFAULT_LOGO_VARIANT;
+}
+
+export function saveLogoVariant(variant: LogoVariant): void {
+  safeSetItem(STORAGE_KEYS.LOGO_VARIANT, variant);
 }
 
 export interface ExportPayload {

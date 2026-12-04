@@ -38,12 +38,15 @@ import { checkForApkUpdate, type ApkUpdateCheckResult } from '../../services/upd
 import type {
   AudioMode,
   DisciplineMode,
+  LogoVariant,
   TimerLayoutMode,
   VoiceProfile,
   VuMeterMode,
 } from '../../types/timer';
 import { APP_BUILD_NUMBER, APP_COMMIT_SHA, APP_VERSION, APP_VERSION_LABEL } from '../../utils/appVersion';
+import { ORDERED_LOGO_VARIANTS } from '../../utils/logoVariants';
 import type { VisualThemeTokens } from '../../utils/themePalette';
+import { DojoLogoMark } from '../DojoLogoMark';
 
 interface SetupOptionsModalProps {
   isOpen: boolean;
@@ -51,6 +54,7 @@ interface SetupOptionsModalProps {
   audioMode: AudioMode;
   voiceProfile: VoiceProfile;
   timerLayout: TimerLayoutMode;
+  logoVariant: LogoVariant;
   eventHapticsEnabled: boolean;
   vuMeterMode: VuMeterMode;
   theme: VisualThemeTokens;
@@ -61,6 +65,7 @@ interface SetupOptionsModalProps {
   onChangeAudioMode: (mode: AudioMode) => void;
   onChangeVoiceProfile: (profile: VoiceProfile) => void;
   onChangeTimerLayout: (layout: TimerLayoutMode) => void;
+  onChangeLogoVariant: (variant: LogoVariant) => void;
   onChangeEventHapticsEnabled: (enabled: boolean) => void;
   onChangeVuMeterMode: (mode: VuMeterMode) => void;
   onOpenColorSettings: () => void;
@@ -126,6 +131,7 @@ export function SetupOptionsModal({
   audioMode,
   voiceProfile,
   timerLayout,
+  logoVariant,
   eventHapticsEnabled,
   vuMeterMode,
   theme,
@@ -136,6 +142,7 @@ export function SetupOptionsModal({
   onChangeAudioMode,
   onChangeVoiceProfile,
   onChangeTimerLayout,
+  onChangeLogoVariant,
   onChangeEventHapticsEnabled,
   onChangeVuMeterMode,
   onOpenColorSettings,
@@ -641,7 +648,59 @@ export function SetupOptionsModal({
             </div>
           </div>
 
-          {/* 1d. Vibration & Haptic Feedback on Timer Sound Events */}
+          {/* 1e. Logo & Live Favicon Variant (Hinomaru B default + Dojo Dark A + Rosso C + Giallo/Rosso D) */}
+          <div className="flex flex-col gap-2 rounded-2xl border border-white/15 bg-black p-3.5">
+            <div className="flex items-center justify-between gap-2">
+              <span className="whitespace-nowrap text-xs font-extrabold tracking-[0.08em] text-slate-300 uppercase">
+                LOGO &amp; FAVICON
+              </span>
+              <span className="text-[10px] font-bold tracking-[0.06em] text-slate-400 uppercase">
+                TIMER LIVE SU TAB
+              </span>
+            </div>
+            <div
+              className="grid grid-cols-2 gap-2 sm:grid-cols-4"
+              role="group"
+              aria-label="Variante Logo e Favicon"
+            >
+              {ORDERED_LOGO_VARIANTS.map((item) => {
+                const active = logoVariant === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => onChangeLogoVariant(item.id)}
+                    aria-pressed={active}
+                    className={`flex flex-col items-center gap-2 rounded-xl border p-2.5 text-center transition-all active:scale-[0.97] cursor-pointer ${
+                      active
+                        ? 'bg-white/10 text-white'
+                        : 'border-white/12 bg-neutral-950 text-slate-300 hover:border-white/35 hover:text-white'
+                    }`}
+                    style={
+                      active
+                        ? {
+                            borderColor: theme.hex,
+                            boxShadow: `0 0 14px rgba(${theme.rgb}, 0.25)`,
+                          }
+                        : undefined
+                    }
+                  >
+                    <DojoLogoMark variant={item.id} className="h-11 w-11 rounded-xl shadow-md" />
+                    <span className="flex flex-col leading-tight">
+                      <span className="whitespace-nowrap text-[11px] font-extrabold tracking-[0.06em] uppercase">
+                        {item.title}
+                      </span>
+                      <span className="mt-0.5 whitespace-nowrap text-[9px] font-bold tracking-[0.08em] text-slate-400 uppercase">
+                        {item.subtitle}
+                      </span>
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* 1f. Vibration & Haptic Feedback on Timer Sound Events */}
           <div className="flex flex-col gap-2">
             <span className="whitespace-nowrap text-xs font-extrabold tracking-[0.08em] text-slate-400 uppercase">
               VIBRAZIONE &amp; FEEDBACK APTICO

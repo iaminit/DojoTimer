@@ -13,6 +13,7 @@ import {
 } from './engine/timerMachine';
 import { useNativeBackHandler } from './hooks/useNativeBackHandler';
 import { useTimerEngine } from './hooks/useTimerEngine';
+import { updateLiveFavicon } from './services/faviconAnimator';
 import {
   cancelSoundEventHaptics,
   setSoundEventHapticsEnabled,
@@ -42,6 +43,7 @@ import {
   loadAudioModeForDiscipline,
   loadDisplaySettingsForDiscipline,
   loadEventHapticsEnabled,
+  loadLogoVariant,
   loadPrograms,
   loadSetupConfig,
   loadVoiceProfile,
@@ -54,6 +56,7 @@ import {
   saveAudioModeForDiscipline,
   saveDisplaySettingsForDiscipline,
   saveEventHapticsEnabled,
+  saveLogoVariant,
   savePrograms,
   saveSetupConfig,
   saveVoiceProfile,
@@ -63,6 +66,7 @@ import type {
   AudioMode,
   DisciplineMode,
   DisplaySettings,
+  LogoVariant,
   QuickSetupConfig,
   TimerLayoutMode,
   VoiceProfile,
@@ -132,6 +136,7 @@ export function App() {
     loadEventHapticsEnabled(),
   );
   const [vuMeterMode, setVuMeterMode] = useState<VuMeterMode>(() => loadVuMeterMode());
+  const [logoVariant, setLogoVariant] = useState<LogoVariant>(() => loadLogoVariant());
   const [isColorSettingsOpen, setIsColorSettingsOpen] = useState(false);
   const [initialEditProgram, setInitialEditProgram] = useState<WorkoutProgram | null>(null);
 
@@ -247,6 +252,31 @@ export function App() {
       }
     });
   }, [screen, start, state.phase, toggleStartPause]);
+
+  // Sync live browser tab favicon (clockwise timer animation + chosen logo variant)
+  useEffect(() => {
+    const isTimerScreen = screen === 'TIMER' && state.phase !== 'IDLE';
+    const clock = getClockDisplay(state.remainingMs);
+    updateLiveFavicon({
+      variant: logoVariant,
+      timerActive: isTimerScreen,
+      fillProgress,
+      timeText: isTimerScreen ? `${clock.minutes}:${clock.seconds}` : undefined,
+      phaseLabel: isTimerScreen
+        ? resolveTimerPhaseBannerLabel(state.phase, state.program.discipline, state.program.name)
+        : undefined,
+      isPaused: state.isPaused,
+    });
+  }, [
+    fillProgress,
+    logoVariant,
+    screen,
+    state.isPaused,
+    state.phase,
+    state.program.discipline,
+    state.program.name,
+    state.remainingMs,
+  ]);
 
   // Sync active timer state to Android Picture-in-Picture & status/tray bar notification
   useEffect(() => {
@@ -600,6 +630,11 @@ export function App() {
     setNativeVuMeterMode(mode);
   }, []);
 
+  const handleChangeLogoVariant = useCallback((variant: LogoVariant) => {
+    setLogoVariant(variant);
+    saveLogoVariant(variant);
+  }, []);
+
   const handleSavePrograms = useCallback(
     (nextPrograms: WorkoutProgram[], selectProgramId?: string) => {
       programsRef.current = nextPrograms;
@@ -734,6 +769,7 @@ export function App() {
         bjjPrograms={landingBjjPrograms}
         activeJudoProgramId={activeJudoProgramId}
         activeBjjProgramId={activeBjjProgramId}
+        logoVariant={logoVariant}
         onSelectDiscipline={handleSelectDiscipline}
         onSelectLandingProgram={handleSelectLandingProgram}
         onStartProgram={handleStartProgram}
@@ -785,6 +821,8 @@ export function App() {
         onChangeVoiceProfile={handleChangeVoiceProfile}
         timerLayout={displaySettings.timerLayout}
         onChangeTimerLayout={handleChangeTimerLayout}
+        logoVariant={logoVariant}
+        onChangeLogoVariant={handleChangeLogoVariant}
         eventHapticsEnabled={eventHapticsEnabled}
         onChangeEventHapticsEnabled={handleChangeEventHapticsEnabled}
         vuMeterMode={vuMeterMode}

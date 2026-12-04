@@ -44,6 +44,8 @@ export type VoiceProfile = 'KENGURO' | 'ARALE';
 
 export type VuMeterMode = 'OFF' | 'LOCAL_PLAYER' | 'SESSION_VISUALIZER' | 'PLAYBACK_CAPTURE';
 
+export type LogoVariant = 'HINOMARU' | 'DOJO_DARK' | 'ROSSO_DOMINANTE' | 'GIALLO_ROSSO';
+
 export type PaletteColorKey = 'YELLOW' | 'GREEN' | 'RED' | 'ORANGE';
 
 export type TimerLayoutMode = 'CLASSIC' | 'PRO';
