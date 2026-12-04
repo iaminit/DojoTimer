@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, Pencil, Play, Power } from 'lucide-react';
-import { DISCIPLINES } from '../config/disciplines';
+import { DISCIPLINES, type DisciplineConfig } from '../config/disciplines';
 import { INFINITE_REPEAT_COUNT, normalizeRepeatCount } from '../engine/timerMachine';
 import { triggerButtonFeedback } from '../services/haptics';
 import type { DisciplineMode, LogoVariant, WorkoutProgram } from '../types/timer';
@@ -26,25 +26,66 @@ const ORDERED_DISCIPLINES: readonly DisciplineMode[] = ['JUDO', 'BJJ'];
 const SWIPE_COMMIT_PX = 40;
 const MAX_VISUAL_DOTS = 7;
 
-interface DisciplineProgramPanelProps {
+// Geometry for the Home card circular AVVIA ring (3/4 discipline accent + 1/4 red tangent rounded arc)
+const RING_SIZE = 220;
+const RING_C = RING_SIZE / 2;
+const RING_R = 98;
+const RING_STROKE = 11;
+const RING_GAP_CHORD = RING_STROKE + 2.6;
+const RING_DELTA_RAD = 2 * Math.asin(RING_GAP_CHORD / (2 * RING_R));
+
+function ringPoint(rad: number): [string, string] {
+  return [
+    (RING_C + RING_R * Math.cos(rad)).toFixed(2),
+    (RING_C + RING_R * Math.sin(rad)).toFixed(2),
+  ];
+}
+
+function buildHomeRingPaths(): { mainArc: string; redArc: string } {
+  // Main arc: clockwise from 12 o'clock (-π/2) to 9 o'clock (π)
+  const mainStart = -Math.PI / 2;
+  const mainEnd = Math.PI;
+  const [mx1, my1] = ringPoint(mainStart);
+  const [mx2, my2] = ringPoint(mainEnd);
+  const mainArc = `M ${mx1} ${my1} A ${RING_R} ${RING_R} 0 1 1 ${mx2} ${my2}`;
+
+  // Short red arc: top-left quadrant (9 o'clock -> 12 o'clock) rounded & tangent to main arc
+  const redStart = mainEnd + RING_DELTA_RAD;
+  const redEnd = (3 * Math.PI) / 2 - RING_DELTA_RAD;
+  const [rx1, ry1] = ringPoint(redStart);
+  const [rx2, ry2] = ringPoint(redEnd);
+  const redArc = `M ${rx1} ${ry1} A ${RING_R} ${RING_R} 0 0 1 ${rx2} ${ry2}`;
+
+  return { mainArc, redArc };
+}
+
+const HOME_RING_PATHS = buildHomeRingPaths();
+
+interface DisciplineHomeCardProps {
   discipline: DisciplineMode;
+  config: DisciplineConfig;
   programs: WorkoutProgram[];
   activeProgramId?: string | null;
   accentHex: string;
+  accentRgb: string;
+  onSelectDiscipline: (mode: DisciplineMode) => void;
   onSelectProgram?: (program: WorkoutProgram) => void;
   onStartProgram: (program: WorkoutProgram) => void;
   onEditProgram: (program: WorkoutProgram) => void;
 }
 
-function DisciplineProgramPanel({
+function DisciplineHomeCard({
   discipline,
+  config,
   programs,
   activeProgramId,
   accentHex,
+  accentRgb,
+  onSelectDiscipline,
   onSelectProgram,
   onStartProgram,
   onEditProgram,
-}: DisciplineProgramPanelProps) {
+}: DisciplineHomeCardProps) {
   const [slideIndex, setSlideIndex] = useState<number>(() =>
     resolveHomeSliderIndex(programs, activeProgramId),
   );
@@ -71,7 +112,10 @@ function DisciplineProgramPanel({
   }
 
   const repeatCount = normalizeRepeatCount(currentProgram.repeatCount);
+  const isInfinite = repeatCount === INFINITE_REPEAT_COUNT;
   const totalDurationSec = calculateTotalDurationSeconds(currentProgram);
+  const workText = formatMMSS(currentProgram.workSeconds);
+  const isLongWorkText = workText.length >= 6;
 
   const goToIndex = (nextIndex: number) => {
     if (programs.length <= 1) return;
@@ -88,15 +132,16 @@ function DisciplineProgramPanel({
     goToIndex(stepSliderIndex(safeIndex, delta, programs.length));
   };
 
-  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+  const handleSwipePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if (!hasMultiple || e.button !== 0) return;
+    if ((e.target as HTMLElement | null)?.closest('button')) return;
     pointerIdRef.current = e.pointerId;
     startXRef.current = e.clientX;
     startYRef.current = e.clientY;
     isSwipingRef.current = false;
   };
 
-  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+  const handleSwipePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
     if (!hasMultiple || pointerIdRef.current !== e.pointerId) return;
     const dx = e.clientX - startXRef.current;
     const dy = e.clientY - startYRef.current;
@@ -118,7 +163,7 @@ function DisciplineProgramPanel({
     setDragOffsetPx(Math.max(-44, Math.min(44, dx * 0.45)));
   };
 
-  const handlePointerFinish = (e: React.PointerEvent<HTMLDivElement>, cancelled: boolean) => {
+  const handleSwipePointerFinish = (e: React.PointerEvent<HTMLDivElement>, cancelled: boolean) => {
     if (pointerIdRef.current !== e.pointerId) return;
     const wasSwiping = isSwipingRef.current;
     const dx = e.clientX - startXRef.current;
@@ -132,23 +177,152 @@ function DisciplineProgramPanel({
   };
 
   return (
-    <div className="flex flex-col gap-2.5 border-t border-white/12 pt-3">
-      {/* Compact Slider Controls (shown only when > 1 program saved for this discipline) */}
-      {hasMultiple && (
-        <div
-          className="flex items-center justify-between gap-2"
-          aria-label={`Slider programmi ${discipline}`}
+    <article
+      className="flex flex-col justify-between gap-3.5 rounded-[28px] border-2 bg-neutral-950/95 p-4 sm:gap-4 sm:p-5 [@media(orientation:landscape)_and_(max-height:520px)]:gap-2 [@media(orientation:landscape)_and_(max-height:520px)]:rounded-2xl [@media(orientation:landscape)_and_(max-height:520px)]:p-3"
+      style={{
+        borderColor: `rgba(${accentRgb}, 0.85)`,
+        boxShadow: `0 0 32px rgba(${accentRgb}, 0.14)`,
+      }}
+    >
+      {/* 1. TOP ROW: Left Discipline Logo -> Settings | Right Circular Timer Ring -> AVVIA */}
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 sm:gap-4 [@media(orientation:landscape)_and_(max-height:520px)]:gap-2.5">
+        {/* Left: Discipline Logo + Name + Club Subtitle -> Opens Settings */}
+        <button
+          type="button"
+          onClick={() => onSelectDiscipline(config.id)}
+          aria-label={`Apri impostazioni ${config.title}`}
+          title={`Tocca per aprire i settaggi ${config.title}`}
+          className="group flex min-w-0 flex-col items-center justify-center rounded-2xl py-1 text-center transition-transform active:scale-[0.97] cursor-pointer"
         >
-          <button
-            type="button"
-            onClick={() => handleStep(-1)}
-            aria-label={`Programma ${discipline} precedente`}
-            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-white/15 bg-black/80 text-slate-300 transition-colors hover:border-white/45 hover:text-white active:scale-90 cursor-pointer"
-          >
-            <ChevronLeft className="h-4 w-4" />
-          </button>
+          {config.logoShape === 'rounded-card' ? (
+            <div className="flex h-[84px] w-[84px] shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-white p-1.5 shadow-xl transition-transform group-hover:scale-105 sm:h-[100px] sm:w-[100px] sm:rounded-[20px] sm:p-2 [@media(orientation:landscape)_and_(max-height:520px)]:h-14 [@media(orientation:landscape)_and_(max-height:520px)]:w-14 [@media(orientation:landscape)_and_(max-height:520px)]:rounded-xl [@media(orientation:landscape)_and_(max-height:520px)]:p-1">
+              <img
+                src={config.logoSrc}
+                alt={`Logo ${config.title} — ${config.clubSubtitle}`}
+                className="h-full w-full object-contain"
+              />
+            </div>
+          ) : (
+            <div className="h-[84px] w-[84px] shrink-0 overflow-hidden rounded-full shadow-xl transition-transform group-hover:scale-105 sm:h-[100px] sm:w-[100px] [@media(orientation:landscape)_and_(max-height:520px)]:h-14 [@media(orientation:landscape)_and_(max-height:520px)]:w-14">
+              <img
+                src={config.logoSrc}
+                alt={`Logo ${config.title} — ${config.clubSubtitle}`}
+                className="h-full w-full object-cover"
+              />
+            </div>
+          )}
 
-          <div className="flex min-w-0 flex-1 items-center justify-center gap-1.5">
+          <span
+            className="mt-2 whitespace-nowrap text-2xl font-extrabold leading-none tracking-[0.08em] uppercase sm:mt-2.5 sm:text-3xl [@media(orientation:landscape)_and_(max-height:520px)]:mt-1.5 [@media(orientation:landscape)_and_(max-height:520px)]:text-xl"
+            style={{ color: accentHex }}
+          >
+            {config.title}
+          </span>
+          <span className="mt-1 line-clamp-2 max-w-full text-[11px] font-semibold leading-tight text-slate-200 sm:text-xs [@media(orientation:landscape)_and_(max-height:520px)]:text-[10px]">
+            {config.clubSubtitle}
+          </span>
+        </button>
+
+        {/* Right: Circular Dual-Arc Timer Ring Launch Button */}
+        <button
+          type="button"
+          onClick={() => onStartProgram(currentProgram)}
+          aria-label={`Avvia ${currentProgram.name} — ${workText}, ${currentProgram.rounds} round`}
+          className="group relative flex h-[146px] w-[146px] shrink-0 items-center justify-center rounded-full bg-black transition-transform hover:scale-[1.03] active:scale-[0.96] sm:h-[168px] sm:w-[168px] [@media(orientation:landscape)_and_(max-height:520px)]:h-[112px] [@media(orientation:landscape)_and_(max-height:520px)]:w-[112px] cursor-pointer"
+        >
+          <svg
+            viewBox={`0 0 ${RING_SIZE} ${RING_SIZE}`}
+            className="pointer-events-none absolute inset-0 h-full w-full"
+            aria-hidden="true"
+          >
+            <path
+              d={HOME_RING_PATHS.redArc}
+              fill="none"
+              stroke="#FF3B30"
+              strokeWidth={RING_STROKE}
+              strokeLinecap="round"
+            />
+            <path
+              d={HOME_RING_PATHS.mainArc}
+              fill="none"
+              stroke={accentHex}
+              strokeWidth={RING_STROKE}
+              strokeLinecap="round"
+            />
+          </svg>
+
+          <span className="relative z-10 flex flex-col items-center justify-center px-3 text-center">
+            <span
+              className={`font-timer tabular-digits font-extrabold leading-none tracking-tight text-white ${isLongWorkText
+                  ? 'text-[22px] sm:text-[26px] [@media(orientation:landscape)_and_(max-height:520px)]:text-[18px]'
+                  : 'text-[29px] sm:text-[35px] [@media(orientation:landscape)_and_(max-height:520px)]:text-[22px]'
+                }`}
+            >
+              {workText}
+            </span>
+            <span className="mt-1 whitespace-nowrap text-[11px] font-extrabold tracking-[0.1em] text-white uppercase sm:text-xs [@media(orientation:landscape)_and_(max-height:520px)]:mt-0.5 [@media(orientation:landscape)_and_(max-height:520px)]:text-[9px]">
+              {currentProgram.rounds} ROUND
+            </span>
+            <span
+              className="mt-1.5 inline-flex items-center gap-1 whitespace-nowrap text-xs font-extrabold tracking-[0.12em] uppercase transition-transform group-hover:scale-105 sm:text-sm [@media(orientation:landscape)_and_(max-height:520px)]:mt-1 [@media(orientation:landscape)_and_(max-height:520px)]:text-[10px]"
+              style={{ color: accentHex }}
+            >
+              <Play className="h-3.5 w-3.5 shrink-0 fill-current [@media(orientation:landscape)_and_(max-height:520px)]:h-3 [@media(orientation:landscape)_and_(max-height:520px)]:w-3" />
+              <span>AVVIA</span>
+            </span>
+          </span>
+        </button>
+      </div>
+
+      {/* 2. MIDDLE ROW: Swipeable Program Selector (Title + Arrows + Pill Dots) */}
+      <div
+        onPointerDown={handleSwipePointerDown}
+        onPointerMove={handleSwipePointerMove}
+        onPointerUp={(e) => handleSwipePointerFinish(e, false)}
+        onPointerCancel={(e) => handleSwipePointerFinish(e, true)}
+        className={`flex flex-col items-center border-t border-white/15 pt-3 pb-1 [@media(orientation:landscape)_and_(max-height:520px)]:pt-2 [@media(orientation:landscape)_and_(max-height:520px)]:pb-0.5 ${hasMultiple ? 'touch-pan-y select-none' : ''
+          }`}
+        aria-label={`Selezione programma ${discipline}`}
+      >
+        <div className="flex w-full items-center justify-between gap-2">
+          {hasMultiple && (
+            <button
+              type="button"
+              onClick={() => handleStep(-1)}
+              aria-label={`Programma ${discipline} precedente`}
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/30 bg-black/75 text-white transition-colors hover:border-white/60 hover:bg-white/10 active:scale-90 sm:h-10 sm:w-10 [@media(orientation:landscape)_and_(max-height:520px)]:h-8 [@media(orientation:landscape)_and_(max-height:520px)]:w-8 cursor-pointer"
+            >
+              <ChevronLeft className="h-5 w-5 [@media(orientation:landscape)_and_(max-height:520px)]:h-4 [@media(orientation:landscape)_and_(max-height:520px)]:w-4" />
+            </button>
+          )}
+
+          <div
+            className="min-w-0 flex-1 text-center"
+            style={{
+              transform: dragOffsetPx !== 0 ? `translateX(${dragOffsetPx}px)` : undefined,
+              transition: dragOffsetPx === 0 ? 'transform 180ms ease-out' : undefined,
+            }}
+          >
+            <h2 className="truncate text-xl font-extrabold tracking-tight text-white sm:text-2xl [@media(orientation:landscape)_and_(max-height:520px)]:text-base">
+              {currentProgram.name}
+            </h2>
+          </div>
+
+          {hasMultiple && (
+            <button
+              type="button"
+              onClick={() => handleStep(1)}
+              aria-label={`Programma ${discipline} successivo`}
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/30 bg-black/75 text-white transition-colors hover:border-white/60 hover:bg-white/10 active:scale-90 sm:h-10 sm:w-10 [@media(orientation:landscape)_and_(max-height:520px)]:h-8 [@media(orientation:landscape)_and_(max-height:520px)]:w-8 cursor-pointer"
+            >
+              <ChevronRight className="h-5 w-5 [@media(orientation:landscape)_and_(max-height:520px)]:h-4 [@media(orientation:landscape)_and_(max-height:520px)]:w-4" />
+            </button>
+          )}
+        </div>
+
+        {/* Pill Pagination Dots (only shown when > 1 program saved) */}
+        {hasMultiple && (
+          <div className="mt-2.5 flex items-center justify-center gap-2 [@media(orientation:landscape)_and_(max-height:520px)]:mt-1.5">
             {programs.length <= MAX_VISUAL_DOTS ? (
               programs.map((prog, idx) => {
                 const active = idx === safeIndex;
@@ -159,98 +333,75 @@ function DisciplineProgramPanel({
                     onClick={() => goToIndex(idx)}
                     aria-label={`Seleziona programma ${prog.name}`}
                     aria-current={active ? 'true' : undefined}
-                    className={`h-2 rounded-full transition-all duration-200 cursor-pointer ${
-                      active ? 'w-5' : 'w-2 bg-white/25 hover:bg-white/45'
-                    }`}
+                    className={`h-2 rounded-full transition-all duration-200 cursor-pointer ${active ? 'w-6' : 'w-2 bg-white/30 hover:bg-white/55'
+                      }`}
                     style={active ? { backgroundColor: accentHex } : undefined}
                   />
                 );
               })
             ) : (
               <span
-                className="tabular-digits rounded-full border border-white/15 bg-black/80 px-2.5 py-0.5 text-[11px] font-extrabold tracking-wider"
+                className="tabular-digits rounded-full border border-white/20 bg-black/80 px-2.5 py-0.5 text-[11px] font-extrabold tracking-wider"
                 style={{ color: accentHex }}
               >
                 {safeIndex + 1} / {programs.length}
               </span>
             )}
           </div>
-
-          <button
-            type="button"
-            onClick={() => handleStep(1)}
-            aria-label={`Programma ${discipline} successivo`}
-            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-white/15 bg-black/80 text-slate-300 transition-colors hover:border-white/45 hover:text-white active:scale-90 cursor-pointer"
-          >
-            <ChevronRight className="h-4 w-4" />
-          </button>
-        </div>
-      )}
-
-      {/* Swipeable Program Summary */}
-      <div
-        onPointerDown={handlePointerDown}
-        onPointerMove={handlePointerMove}
-        onPointerUp={(e) => handlePointerFinish(e, false)}
-        onPointerCancel={(e) => handlePointerFinish(e, true)}
-        className={`flex flex-col gap-1.5 ${
-          hasMultiple ? 'touch-pan-y select-none cursor-grab active:cursor-grabbing' : ''
-        }`}
-        style={{
-          transform: dragOffsetPx !== 0 ? `translateX(${dragOffsetPx}px)` : undefined,
-          transition: dragOffsetPx === 0 ? 'transform 180ms ease-out' : undefined,
-        }}
-      >
-        <div className="flex items-baseline justify-between gap-2">
-          <span className="truncate text-sm font-extrabold tracking-wide text-white sm:text-base">
-            {currentProgram.name}
-          </span>
-          <span
-            className="tabular-digits shrink-0 text-xs font-extrabold tracking-wider sm:text-sm"
-            style={{ color: accentHex }}
-          >
-            {repeatCount === INFINITE_REPEAT_COUNT
-              ? `∞ • ${formatMMSS(totalDurationSec)}`
-              : formatMMSS(totalDurationSec)}
-          </span>
-        </div>
-
-        <p className="tabular-digits truncate text-xs font-semibold text-slate-300">
-          {currentProgram.rounds} Round • {formatMMSS(currentProgram.workSeconds)} • Rec{' '}
-          {formatMMSS(currentProgram.restSeconds)}
-          {currentProgram.prepSeconds > 0 ? ` • Prep ${currentProgram.prepSeconds}s` : ''}
-          {repeatCount === INFINITE_REPEAT_COUNT
-            ? ' • ∞'
-            : repeatCount > 1
-              ? ` • ${repeatCount}×`
-              : ''}
-        </p>
+        )}
       </div>
 
-      {/* Action Row: Wide AVVIA + Compact Icon-Only Edit Pencil */}
-      <div className="flex items-center gap-2.5 [@media(orientation:landscape)_and_(max-height:520px)]:gap-2">
-        <button
-          type="button"
-          onClick={() => onStartProgram(currentProgram)}
-          aria-label={`Avvia ${currentProgram.name}`}
-          className="flex min-h-[46px] flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-4 text-xs font-extrabold tracking-[0.12em] text-black uppercase transition-transform active:scale-95 [@media(orientation:landscape)_and_(max-height:520px)]:min-h-[42px] cursor-pointer"
-          style={{ backgroundColor: accentHex }}
-        >
-          <Play className="h-4 w-4 shrink-0 fill-current" />
-          <span>AVVIA</span>
-        </button>
+      {/* 3. BOTTOM ROW: Recupero | Serie | Totale + Compact Edit Pencil Button */}
+      <div className="flex items-center justify-between gap-2.5 border-t border-white/15 pt-3 [@media(orientation:landscape)_and_(max-height:520px)]:pt-2">
+        <div className="grid min-w-0 flex-1 grid-cols-3 divide-x divide-white/20 text-center">
+          <div className="flex min-w-0 flex-col items-center px-1">
+            <span className="truncate text-[11px] font-bold text-slate-200 sm:text-xs [@media(orientation:landscape)_and_(max-height:520px)]:text-[10px]">
+              Recupero
+            </span>
+            <span
+              className="font-timer tabular-digits mt-0.5 text-lg font-extrabold leading-none sm:text-xl [@media(orientation:landscape)_and_(max-height:520px)]:text-sm"
+              style={{ color: accentHex }}
+            >
+              {formatMMSS(currentProgram.restSeconds)}
+            </span>
+          </div>
+
+          <div className="flex min-w-0 flex-col items-center px-1">
+            <span className="truncate text-[11px] font-bold text-slate-200 sm:text-xs [@media(orientation:landscape)_and_(max-height:520px)]:text-[10px]">
+              Serie
+            </span>
+            <span
+              className="font-timer tabular-digits mt-0.5 text-lg font-extrabold leading-none sm:text-xl [@media(orientation:landscape)_and_(max-height:520px)]:text-sm"
+              style={{ color: accentHex }}
+            >
+              {isInfinite ? '∞' : repeatCount}
+            </span>
+          </div>
+
+          <div className="flex min-w-0 flex-col items-center px-1">
+            <span className="truncate text-[11px] font-bold text-slate-200 sm:text-xs [@media(orientation:landscape)_and_(max-height:520px)]:text-[10px]">
+              Totale
+            </span>
+            <span
+              className="font-timer tabular-digits mt-0.5 text-lg font-extrabold leading-none sm:text-xl [@media(orientation:landscape)_and_(max-height:520px)]:text-sm"
+              style={{ color: accentHex }}
+            >
+              {isInfinite ? '∞' : formatMMSS(totalDurationSec)}
+            </span>
+          </div>
+        </div>
 
         <button
           type="button"
           onClick={() => onEditProgram(currentProgram)}
           aria-label={`Modifica ${currentProgram.name}`}
           title={`Modifica ${currentProgram.name}`}
-          className="flex h-[46px] w-[46px] shrink-0 items-center justify-center rounded-xl border border-white/25 bg-black text-slate-200 transition-colors hover:border-white/55 hover:text-white active:scale-95 [@media(orientation:landscape)_and_(max-height:520px)]:h-[42px] [@media(orientation:landscape)_and_(max-height:520px)]:w-[42px] cursor-pointer"
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-white/35 bg-black/80 text-white transition-colors hover:border-white/65 hover:bg-white/10 active:scale-95 sm:h-12 sm:w-12 [@media(orientation:landscape)_and_(max-height:520px)]:h-9 [@media(orientation:landscape)_and_(max-height:520px)]:w-9 [@media(orientation:landscape)_and_(max-height:520px)]:rounded-xl cursor-pointer"
         >
-          <Pencil className="h-4 w-4 shrink-0" />
+          <Pencil className="h-5 w-5 shrink-0 [@media(orientation:landscape)_and_(max-height:520px)]:h-4 [@media(orientation:landscape)_and_(max-height:520px)]:w-4" />
         </button>
       </div>
-    </div>
+    </article>
   );
 }
 
@@ -332,86 +483,28 @@ export function DisciplineLandingScreen({
         </div>
       </header>
 
-      {/* Center Discipline Cards with Logo -> Settings & Program Slider -> Avvia / Edit Pencil */}
+      {/* Center Discipline Cards with Circular Timer Launch Ring, Program Slider & Metrics Footer */}
       <div className="dojo-scroll relative z-10 flex min-h-0 flex-1 flex-col overflow-y-auto py-1">
         <section
           className="my-auto mx-auto grid w-full max-w-4xl grid-cols-1 gap-4 landscape:grid-cols-2 sm:grid-cols-2 sm:gap-6 [@media(orientation:landscape)_and_(max-height:520px)]:gap-3"
           aria-label="Scelta Disciplina"
         >
           {ORDERED_DISCIPLINES.map((key) => {
-            const item = DISCIPLINES[key];
             const isJudo = key === 'JUDO';
-            const accentHex = isJudo ? '#FFD600' : '#FF9100';
-            const accentRgb = isJudo ? '255, 214, 0' : '255, 145, 0';
-
             return (
-              <article
-                key={item.id}
-                className="flex flex-col justify-between gap-3.5 rounded-3xl border-2 bg-neutral-950/92 p-4 sm:gap-4 sm:p-6 [@media(orientation:landscape)_and_(max-height:520px)]:gap-2.5 [@media(orientation:landscape)_and_(max-height:520px)]:rounded-2xl [@media(orientation:landscape)_and_(max-height:520px)]:p-3"
-                style={{
-                  borderColor: `rgba(${accentRgb}, 0.55)`,
-                  boxShadow: `0 0 36px rgba(${accentRgb}, 0.14)`,
-                }}
-              >
-                {/* Logo + Title Button -> Opens Settings */}
-                <button
-                  type="button"
-                  onClick={() => onSelectDiscipline(item.id)}
-                  aria-label={`Apri impostazioni ${item.title}`}
-                  className="group flex w-full flex-row items-center gap-4 rounded-2xl text-left transition-transform active:scale-[0.985] sm:flex-col sm:justify-center sm:gap-4 sm:text-center [@media(orientation:landscape)_and_(max-height:520px)]:flex-row [@media(orientation:landscape)_and_(max-height:520px)]:justify-start [@media(orientation:landscape)_and_(max-height:520px)]:gap-3 [@media(orientation:landscape)_and_(max-height:520px)]:text-left cursor-pointer"
-                >
-                  {item.logoShape === 'rounded-card' ? (
-                    <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-white p-1.5 shadow-xl transition-transform group-hover:scale-105 sm:h-32 sm:w-32 sm:rounded-3xl sm:p-2.5 [@media(orientation:landscape)_and_(max-height:520px)]:h-14 [@media(orientation:landscape)_and_(max-height:520px)]:w-14 [@media(orientation:landscape)_and_(max-height:520px)]:rounded-xl [@media(orientation:landscape)_and_(max-height:520px)]:p-1">
-                      <img
-                        src={item.logoSrc}
-                        alt={`Logo ${item.title} — ${item.clubSubtitle}`}
-                        className="h-full w-full object-contain"
-                      />
-                    </div>
-                  ) : (
-                    <div className="h-20 w-20 shrink-0 overflow-hidden rounded-full shadow-xl transition-transform group-hover:scale-105 sm:h-32 sm:w-32 [@media(orientation:landscape)_and_(max-height:520px)]:h-14 [@media(orientation:landscape)_and_(max-height:520px)]:w-14">
-                      <img
-                        src={item.logoSrc}
-                        alt={`Logo ${item.title} — ${item.clubSubtitle}`}
-                        className="h-full w-full object-cover"
-                      />
-                    </div>
-                  )}
-
-                  <div className="flex min-w-0 flex-1 flex-col sm:flex-none sm:items-center [@media(orientation:landscape)_and_(max-height:520px)]:flex-1 [@media(orientation:landscape)_and_(max-height:520px)]:items-start">
-                    <div className="flex items-center gap-1.5">
-                      <span
-                        className="whitespace-nowrap text-2xl font-extrabold tracking-[0.14em] uppercase sm:text-3xl"
-                        style={{ color: accentHex }}
-                      >
-                        {item.title}
-                      </span>
-                      <ChevronRight
-                        className="h-4 w-4 shrink-0 opacity-75 transition-transform group-hover:translate-x-0.5 sm:hidden"
-                        style={{ color: accentHex }}
-                      />
-                    </div>
-                    <span className="truncate mt-0.5 max-w-full text-xs font-semibold tracking-wider text-slate-300 sm:text-sm">
-                      {item.clubSubtitle}
-                    </span>
-                    <span className="mt-1 hidden items-center gap-1 text-[11px] font-bold tracking-[0.1em] text-slate-400 uppercase group-hover:text-white sm:inline-flex">
-                      <span>Tocca logo per settaggi</span>
-                      <ChevronRight className="h-3.5 w-3.5" style={{ color: accentHex }} />
-                    </span>
-                  </div>
-                </button>
-
-                {/* Embedded Program Slider -> Quick AVVIA or Edit Pencil */}
-                <DisciplineProgramPanel
-                  discipline={key}
-                  programs={programsByDiscipline[key]}
-                  activeProgramId={activeIdByDiscipline[key]}
-                  accentHex={accentHex}
-                  onSelectProgram={onSelectLandingProgram}
-                  onStartProgram={onStartProgram}
-                  onEditProgram={onEditProgram}
-                />
-              </article>
+              <DisciplineHomeCard
+                key={key}
+                discipline={key}
+                config={DISCIPLINES[key]}
+                programs={programsByDiscipline[key]}
+                activeProgramId={activeIdByDiscipline[key]}
+                accentHex={isJudo ? '#FFD600' : '#FF9100'}
+                accentRgb={isJudo ? '255, 214, 0' : '255, 145, 0'}
+                onSelectDiscipline={onSelectDiscipline}
+                onSelectProgram={onSelectLandingProgram}
+                onStartProgram={onStartProgram}
+                onEditProgram={onEditProgram}
+              />
             );
           })}
         </section>
