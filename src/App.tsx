@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { X } from 'lucide-react';
 import { DisciplineLandingScreen } from './components/DisciplineLandingScreen';
 import { DisplaySettingsModal } from './components/DisplaySettingsModal';
 import { MinimalTimerScreen } from './components/MinimalTimerScreen';
@@ -93,20 +94,52 @@ function resolveDisplaySettingsForSelection(discipline: DisciplineMode): Display
 
 export function App({ restoredSession }: { restoredSession: RestoredTimerSession | null }) {
   const openingTimerRef = useRef(false);
+  const [sessionNotice, setSessionNotice] = useState<string | null>(null);
+  const sessionNoticeTimerRef = useRef<number | null>(null);
+
+  const dismissSessionNotice = useCallback(() => {
+    if (sessionNoticeTimerRef.current !== null) {
+      window.clearTimeout(sessionNoticeTimerRef.current);
+      sessionNoticeTimerRef.current = null;
+    }
+    setSessionNotice(null);
+  }, []);
+
+  const showSessionNotice = useCallback((message: string) => {
+    if (sessionNoticeTimerRef.current !== null) {
+      window.clearTimeout(sessionNoticeTimerRef.current);
+    }
+    setSessionNotice(message);
+    sessionNoticeTimerRef.current = window.setTimeout(() => {
+      sessionNoticeTimerRef.current = null;
+      setSessionNotice(null);
+    }, 5500);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (sessionNoticeTimerRef.current !== null) {
+        window.clearTimeout(sessionNoticeTimerRef.current);
+      }
+    };
+  }, []);
 
   const withOwnedSession = useCallback(async (open: () => void) => {
     if (openingTimerRef.current) return;
     openingTimerRef.current = true;
     try {
       if (await claimTimerSession()) {
+        dismissSessionNotice();
         open();
       } else {
-        window.alert('Il timer è già in uso in un’altra scheda. Torna a quella scheda per controllarlo.');
+        showSessionNotice(
+          'Il timer è già in uso in un’altra scheda. Torna a quella scheda per controllarlo.',
+        );
       }
     } finally {
       openingTimerRef.current = false;
     }
-  }, []);
+  }, [dismissSessionNotice, showSessionNotice]);
 
   const [screen, setScreen] = useState<AppScreen>(() => (restoredSession ? 'TIMER' : 'LANDING'));
   const [selectedDiscipline, setSelectedDiscipline] = useState<DisciplineMode>(() =>
@@ -891,107 +924,124 @@ export function App({ restoredSession }: { restoredSession: RestoredTimerSession
     return closedNatively;
   }, [reset]);
 
-  if (screen === 'LANDING') {
-    return (
-      <DisciplineLandingScreen
-        judoPrograms={landingJudoPrograms}
-        bjjPrograms={landingBjjPrograms}
-        activeJudoProgramId={activeJudoProgramId}
-        activeBjjProgramId={activeBjjProgramId}
-        logoVariant={logoVariant}
-        onSelectDiscipline={handleSelectDiscipline}
-        onSelectLandingProgram={handleSelectLandingProgram}
-        onStartProgram={handleStartProgram}
-        onEditProgram={handleEditLandingProgram}
-        onExitApp={handleExitApp}
-      />
-    );
-  }
-
-  if (screen === 'TIMER') {
-    return (
-      <MinimalTimerScreen
-        state={state}
-        theme={timerTheme}
-        timerLayout={displaySettings.timerLayout}
-        logoVariant={logoVariant}
-        backgroundOpacity={displaySettings.backgroundOpacity}
-        digitScale={displaySettings.digitScale}
-        vuMeterMode={vuMeterMode}
-        colorMode={displaySettings.colorMode}
-        solidColor={displaySettings.solidColor}
-        fillProgress={fillProgress}
-        subscribeFillProgress={subscribeFillProgress}
-        onPause={pause}
-        onResume={resume}
-        onTogglePause={toggleStartPause}
-        onRestartCurrentRound={restartCurrentRound}
-        onSkipForward={skipForward}
-        onSkipBackward={skipBackward}
-        onRestartSession={restartSession}
-        onBeginRestScrub={beginRestScrub}
-        onScrubRestProgress={scrubRestProgress}
-        onEndRestScrub={endRestScrub}
-        isPipMode={isPipMode}
-        isAudioMuted={isAudioMuted}
-        onToggleAudioMute={handleToggleAudioMute}
-        onCycleTimerLayout={handleCycleTimerLayout}
-        onScreenLockChange={handleScreenLockChange}
-        volumeKeyTogglePauseEnabled={volumeKeyTogglePauseEnabled}
-        onConfirmExit={handleStopTimer}
-        onExitApp={handleExitApp}
-      />
-    );
-  }
+  const sessionNoticeBanner = sessionNotice ? (
+    <div
+      role="status"
+      aria-live="polite"
+      className="fixed top-[max(0.75rem,calc(env(safe-area-inset-top,0px)+0.5rem))] left-1/2 z-[70] flex w-[min(calc(100vw-1.5rem),28rem)] -translate-x-1/2 items-center justify-between gap-3 rounded-2xl border border-amber-400/65 bg-neutral-950/95 px-4 py-3 text-xs font-semibold leading-snug text-amber-100 shadow-2xl backdrop-blur-xs"
+    >
+      <span>{sessionNotice}</span>
+      <button
+        type="button"
+        onClick={dismissSessionNotice}
+        aria-label="Chiudi avviso"
+        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-white/15 bg-black text-amber-200 transition-colors hover:border-white/40 hover:text-white active:scale-95 cursor-pointer"
+      >
+        <X className="h-4 w-4" />
+      </button>
+    </div>
+  ) : null;
 
   return (
     <>
-      <SetupScreen
-        discipline={selectedDiscipline}
-        setupConfig={setupConfig}
-        onChangeSetupConfig={handleChangeSetupConfig}
-        audioMode={effectiveAudioMode}
-        onChangeAudioMode={handleChangeAudioMode}
-        voiceProfile={voiceProfile}
-        onChangeVoiceProfile={handleChangeVoiceProfile}
-        timerLayout={displaySettings.timerLayout}
-        onChangeTimerLayout={handleChangeTimerLayout}
-        logoVariant={logoVariant}
-        onChangeLogoVariant={handleChangeLogoVariant}
-        eventHapticsEnabled={eventHapticsEnabled}
-        onChangeEventHapticsEnabled={handleChangeEventHapticsEnabled}
-        autoHighBrightnessEnabled={autoHighBrightnessEnabled}
-        onChangeAutoHighBrightnessEnabled={handleChangeAutoHighBrightnessEnabled}
-        volumeKeyTogglePauseEnabled={volumeKeyTogglePauseEnabled}
-        onChangeVolumeKeyTogglePauseEnabled={handleChangeVolumeKeyTogglePauseEnabled}
-        vuMeterMode={vuMeterMode}
-        onChangeVuMeterMode={handleChangeVuMeterMode}
-        programs={programs}
-        activeProgramId={activeProgramId}
-        initialEditProgram={initialEditProgram}
-        onClearInitialEditProgram={() => setInitialEditProgram(null)}
-        theme={theme}
-        onBackToLanding={() => {
-          setInitialEditProgram(null);
-          setScreen('LANDING');
-        }}
-        onOpenColorSettings={() => setIsColorSettingsOpen(true)}
-        onStartQuickPreset={handleStartQuickPreset}
-        onStartProgram={handleStartProgram}
-        onLoadProgram={handleLoadProgram}
-        onSavePrograms={handleSavePrograms}
-        onImportPrograms={handleImportPrograms}
-        onRestoreDefaults={handleRestoreDefaults}
-      />
-      <DisplaySettingsModal
-        isOpen={isColorSettingsOpen}
-        onClose={() => setIsColorSettingsOpen(false)}
-        discipline={selectedDiscipline}
-        settings={displaySettings}
-        logoVariant={logoVariant}
-        onChangeLogoVariant={handleChangeLogoVariant}
-        onUpdateSettings={handleUpdateDisplaySettings}
-      />
+      {sessionNoticeBanner}
+      <div key={screen} className="animate-screen-enter h-[100dvh] w-screen overflow-hidden">
+        {screen === 'LANDING' ? (
+          <DisciplineLandingScreen
+            judoPrograms={landingJudoPrograms}
+            bjjPrograms={landingBjjPrograms}
+            activeJudoProgramId={activeJudoProgramId}
+            activeBjjProgramId={activeBjjProgramId}
+            logoVariant={logoVariant}
+            onSelectDiscipline={handleSelectDiscipline}
+            onSelectLandingProgram={handleSelectLandingProgram}
+            onStartProgram={handleStartProgram}
+            onEditProgram={handleEditLandingProgram}
+            onExitApp={handleExitApp}
+          />
+        ) : screen === 'TIMER' ? (
+          <MinimalTimerScreen
+            state={state}
+            theme={timerTheme}
+            timerLayout={displaySettings.timerLayout}
+            logoVariant={logoVariant}
+            backgroundOpacity={displaySettings.backgroundOpacity}
+            digitScale={displaySettings.digitScale}
+            vuMeterMode={vuMeterMode}
+            colorMode={displaySettings.colorMode}
+            solidColor={displaySettings.solidColor}
+            fillProgress={fillProgress}
+            subscribeFillProgress={subscribeFillProgress}
+            onPause={pause}
+            onResume={resume}
+            onTogglePause={toggleStartPause}
+            onRestartCurrentRound={restartCurrentRound}
+            onSkipForward={skipForward}
+            onSkipBackward={skipBackward}
+            onRestartSession={restartSession}
+            onBeginRestScrub={beginRestScrub}
+            onScrubRestProgress={scrubRestProgress}
+            onEndRestScrub={endRestScrub}
+            isPipMode={isPipMode}
+            isAudioMuted={isAudioMuted}
+            onToggleAudioMute={handleToggleAudioMute}
+            onCycleTimerLayout={handleCycleTimerLayout}
+            onScreenLockChange={handleScreenLockChange}
+            volumeKeyTogglePauseEnabled={volumeKeyTogglePauseEnabled}
+            onConfirmExit={handleStopTimer}
+            onExitApp={handleExitApp}
+          />
+        ) : (
+          <>
+            <SetupScreen
+              discipline={selectedDiscipline}
+              setupConfig={setupConfig}
+              onChangeSetupConfig={handleChangeSetupConfig}
+              audioMode={effectiveAudioMode}
+              onChangeAudioMode={handleChangeAudioMode}
+              voiceProfile={voiceProfile}
+              onChangeVoiceProfile={handleChangeVoiceProfile}
+              timerLayout={displaySettings.timerLayout}
+              onChangeTimerLayout={handleChangeTimerLayout}
+              logoVariant={logoVariant}
+              onChangeLogoVariant={handleChangeLogoVariant}
+              eventHapticsEnabled={eventHapticsEnabled}
+              onChangeEventHapticsEnabled={handleChangeEventHapticsEnabled}
+              autoHighBrightnessEnabled={autoHighBrightnessEnabled}
+              onChangeAutoHighBrightnessEnabled={handleChangeAutoHighBrightnessEnabled}
+              volumeKeyTogglePauseEnabled={volumeKeyTogglePauseEnabled}
+              onChangeVolumeKeyTogglePauseEnabled={handleChangeVolumeKeyTogglePauseEnabled}
+              vuMeterMode={vuMeterMode}
+              onChangeVuMeterMode={handleChangeVuMeterMode}
+              programs={programs}
+              activeProgramId={activeProgramId}
+              initialEditProgram={initialEditProgram}
+              onClearInitialEditProgram={() => setInitialEditProgram(null)}
+              theme={theme}
+              onBackToLanding={() => {
+                setInitialEditProgram(null);
+                setScreen('LANDING');
+              }}
+              onOpenColorSettings={() => setIsColorSettingsOpen(true)}
+              onStartQuickPreset={handleStartQuickPreset}
+              onStartProgram={handleStartProgram}
+              onLoadProgram={handleLoadProgram}
+              onSavePrograms={handleSavePrograms}
+              onImportPrograms={handleImportPrograms}
+              onRestoreDefaults={handleRestoreDefaults}
+            />
+            <DisplaySettingsModal
+              isOpen={isColorSettingsOpen}
+              onClose={() => setIsColorSettingsOpen(false)}
+              discipline={selectedDiscipline}
+              settings={displaySettings}
+              logoVariant={logoVariant}
+              onChangeLogoVariant={handleChangeLogoVariant}
+              onUpdateSettings={handleUpdateDisplaySettings}
+            />
+          </>
+        )}
+      </div>
     </>
   );
 }

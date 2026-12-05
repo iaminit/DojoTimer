@@ -349,7 +349,7 @@ export function ProgramEditorForm({
             {draftRepeatCount === 0 ? '∞' : formatMMSS(draftTotalSessionSeconds)}
           </span>
           {draftRepeatCount === 0 && (
-            <span className="tabular-digits text-[11px] font-semibold text-slate-400">
+            <span className="tabular-digits text-[11px] font-semibold text-slate-300">
               {formatMMSS(draftTotalSessionSeconds)} / ciclo
             </span>
           )}

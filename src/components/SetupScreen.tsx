@@ -723,7 +723,7 @@ function CompactStepperCard({
 }) {
   return (
     <div className="flex min-w-0 flex-col gap-1.5 rounded-2xl border border-white/12 bg-neutral-950/90 px-2.5 py-2 short:gap-1 short:py-1.5 sm:px-3.5 sm:py-2.5">
-      <span className="truncate text-center text-[10px] font-extrabold tracking-[0.08em] text-slate-400 uppercase sm:text-[11px]">
+      <span className="truncate text-center text-[11px] font-extrabold tracking-[0.06em] text-slate-300 uppercase sm:text-xs">
         {label}
       </span>
       <div className="flex items-center justify-between gap-1">

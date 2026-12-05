@@ -481,7 +481,7 @@ export function SavedProgramsView({
                     </div>
 
                     <div className="flex shrink-0 flex-col items-end">
-                      <span className="text-[10px] font-bold tracking-wider text-slate-400 uppercase">
+                      <span className="text-[11px] font-bold tracking-wider text-slate-300 uppercase">
                         {isInfinite ? 'Ciclo' : 'Totale'}
                       </span>
                       <span
@@ -491,7 +491,7 @@ export function SavedProgramsView({
                         {isInfinite ? '∞' : formatMMSS(totalSec)}
                       </span>
                       {isInfinite && (
-                        <span className="tabular-digits text-[10px] font-semibold text-slate-400">
+                        <span className="tabular-digits text-[11px] font-semibold text-slate-300">
                           {formatMMSS(totalSec)}
                         </span>
                       )}
@@ -550,7 +550,7 @@ export function SavedProgramsView({
                             setExpandedActionsId(null);
                             onLoadProgram(prog);
                           }}
-                          className="flex min-h-[42px] items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-white/15 bg-neutral-950 px-2 text-[11px] font-bold tracking-wider text-white uppercase hover:border-white/40 cursor-pointer"
+                          className="flex min-h-[42px] items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-white/15 bg-neutral-950 px-2 text-xs font-bold tracking-wider text-white uppercase hover:border-white/40 cursor-pointer"
                           title="Carica i parametri nei settaggi principali"
                         >
                           <SlidersHorizontal className="h-3.5 w-3.5 shrink-0" />
@@ -563,7 +563,7 @@ export function SavedProgramsView({
                             setExpandedActionsId(null);
                             handleDuplicate(prog);
                           }}
-                          className="flex min-h-[42px] items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-white/15 bg-neutral-950 px-2 text-[11px] font-bold tracking-wider text-white uppercase hover:border-white/40 cursor-pointer"
+                          className="flex min-h-[42px] items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-white/15 bg-neutral-950 px-2 text-xs font-bold tracking-wider text-white uppercase hover:border-white/40 cursor-pointer"
                           aria-label={`Duplica ${prog.name}`}
                         >
                           <Copy className="h-3.5 w-3.5 shrink-0" />
@@ -577,7 +577,7 @@ export function SavedProgramsView({
                               setExpandedActionsId(null);
                               handleDelete(prog.id);
                             }}
-                            className="flex min-h-[42px] items-center justify-center whitespace-nowrap rounded-lg bg-red-600 px-2 text-[11px] font-extrabold tracking-wider text-white uppercase cursor-pointer"
+                            className="flex min-h-[42px] items-center justify-center whitespace-nowrap rounded-lg bg-red-600 px-2 text-xs font-extrabold tracking-wider text-white uppercase cursor-pointer"
                           >
                             Conferma
                           </button>
@@ -585,7 +585,7 @@ export function SavedProgramsView({
                           <button
                             type="button"
                             onClick={() => setConfirmDeleteId(prog.id)}
-                            className="flex min-h-[42px] items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-red-500/35 bg-red-500/12 px-2 text-[11px] font-bold tracking-wider text-red-300 uppercase hover:bg-red-500/25 cursor-pointer"
+                            className="flex min-h-[42px] items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-red-500/35 bg-red-500/12 px-2 text-xs font-bold tracking-wider text-red-300 uppercase hover:bg-red-500/25 cursor-pointer"
                             aria-label={`Elimina ${prog.name}`}
                           >
                             <Trash2 className="h-3.5 w-3.5 shrink-0" />

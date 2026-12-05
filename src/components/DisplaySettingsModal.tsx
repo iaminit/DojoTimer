@@ -306,7 +306,7 @@ export function DisplaySettingsModal({
       <header className="shrink-0 border-b border-white/12 bg-black pt-[calc(env(safe-area-inset-top,0px)+0.75rem)] pb-3.5 pl-[max(1.25rem,env(safe-area-inset-left,0px))] pr-[max(1.25rem,env(safe-area-inset-right,0px))]">
         <div className="mx-auto flex w-full max-w-3xl items-center justify-between gap-3">
           <div className="flex min-w-0 flex-col">
-            <span className="whitespace-nowrap text-[11px] font-bold tracking-[0.16em] text-slate-400 uppercase">
+            <span className="whitespace-nowrap text-[11px] font-bold tracking-[0.14em] text-slate-300 uppercase">
               PERSONALIZZAZIONE
             </span>
             <h2
@@ -675,7 +675,7 @@ export function DisplaySettingsModal({
                         }
                       >
                         <DojoLogoMark variant={item.id} className="h-7 w-7 shrink-0 rounded-lg" />
-                        <span className="truncate text-[10px] font-extrabold tracking-[0.05em] uppercase">
+                        <span className="truncate text-xs font-extrabold tracking-[0.04em] uppercase">
                           {item.title}
                         </span>
                       </button>
@@ -712,7 +712,7 @@ export function DisplaySettingsModal({
                   AUTOMATICO (PROGRESSIVO FASI)
                 </span>
                 <span
-                  className={`rounded-full px-2 py-0.5 text-[10px] font-extrabold uppercase ${
+                  className={`rounded-full px-2 py-0.5 text-[11px] font-extrabold uppercase ${
                     settings.colorMode === 'AUTO'
                       ? 'text-black'
                       : 'border border-white/20 text-slate-300'
@@ -738,7 +738,7 @@ export function DisplaySettingsModal({
                     }}
                     aria-hidden="true"
                   />
-                  <div className="grid grid-cols-3 text-center text-[10px] font-bold uppercase">
+                  <div className="grid grid-cols-3 text-center text-[11px] font-bold uppercase">
                     <span className="text-dojo-green">Verde</span>
                     <span className="text-dojo-orange">Arancio</span>
                     <span className="text-dojo-red">Rosso</span>
@@ -756,7 +756,7 @@ export function DisplaySettingsModal({
                     }}
                     aria-hidden="true"
                   />
-                  <div className="grid grid-cols-2 text-center text-[10px] font-bold uppercase">
+                  <div className="grid grid-cols-2 text-center text-[11px] font-bold uppercase">
                     <span style={{ color: '#2979FF' }}>Blu</span>
                     <span className="text-dojo-cyan">Azzurro</span>
                   </div>
@@ -982,8 +982,8 @@ export function DisplaySettingsModal({
                           />
                         </div>
 
-                        <div className="relative z-10 flex flex-1 flex-col items-center justify-center gap-1 px-2">
-                          <div className="grid w-full grid-cols-[10px_1fr_10px] items-baseline">
+                        <div className="relative z-10 flex flex-1 flex-col items-center justify-center gap-1 px-1.5">
+                          <div className="grid w-full grid-cols-[12px_1fr_12px] items-baseline">
                             <span aria-hidden="true" />
                             <span
                               className="tabular-digits justify-self-center text-[24px] font-bold leading-[0.8] tracking-[0.02em]"
@@ -997,7 +997,7 @@ export function DisplaySettingsModal({
                               {mm}
                             </span>
                             <span
-                              className="justify-self-end text-[7px] font-bold"
+                              className="justify-self-end text-[11px] font-bold"
                               style={{ color: pro.hex }}
                             >
                               M
@@ -1012,7 +1012,7 @@ export function DisplaySettingsModal({
                               style={{ width: `${secElapsedPct.toFixed(1)}%` }}
                             />
                           </div>
-                          <div className="grid w-full grid-cols-[10px_1fr_10px] items-baseline">
+                          <div className="grid w-full grid-cols-[12px_1fr_12px] items-baseline">
                             <span aria-hidden="true" />
                             <span
                               className="tabular-digits justify-self-center text-[30px] font-bold leading-[0.8] tracking-[0.015em] text-white"
@@ -1025,7 +1025,7 @@ export function DisplaySettingsModal({
                               {ss}
                             </span>
                             <span
-                              className="justify-self-end text-[7px] font-bold"
+                              className="justify-self-end text-[11px] font-bold"
                               style={{ color: pro.hex }}
                             >
                               S
@@ -1087,7 +1087,7 @@ export function DisplaySettingsModal({
                       </div>
                     )}
                     <span
-                      className="text-[10px] font-bold tracking-wider uppercase"
+                      className="text-[11px] font-bold tracking-wider uppercase"
                       style={{
                         color:
                           settings.timerLayout === 'PRO'

@@ -1,7 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
 import { X } from 'lucide-react';
-import { useDialogFocusTrap } from '../hooks/useDialogFocusTrap';
-import { useNativeBackHandler } from '../hooks/useNativeBackHandler';
 import { triggerWheelHaptic } from '../services/haptics';
 import { soundEngine } from '../services/soundEngine';
 import { formatMMSS } from '../utils/formatTime';
@@ -16,6 +14,7 @@ import {
   type WheelKind,
   wheelSecondsToAngleDeg,
 } from '../utils/wheelMath';
+import { Modal } from './ui/Modal';
 
 interface RoundDurationWheelModalProps {
   isOpen: boolean;
@@ -71,7 +70,6 @@ export function RoundDurationWheelModal({
   );
   const [isDragging, setIsDragging] = useState(false);
 
-  const dialogRef = useRef<HTMLDivElement | null>(null);
   const closeBtnRef = useRef<HTMLButtonElement | null>(null);
   const dialRef = useRef<HTMLDivElement | null>(null);
   const activePointerIdRef = useRef<number | null>(null);
@@ -89,22 +87,6 @@ export function RoundDurationWheelModal({
     prevPointerDegRef.current = null;
     setIsDragging(false);
   }, [initialSeconds, isOpen, mode]);
-
-  useNativeBackHandler(
-    isOpen,
-    () => {
-      onClose();
-      return true;
-    },
-    60,
-  );
-
-  useDialogFocusTrap({
-    isOpen,
-    containerRef: dialogRef,
-    initialFocusRef: closeBtnRef,
-    onEscape: onClose,
-  });
 
   if (!isOpen) {
     return null;
@@ -197,15 +179,16 @@ export function RoundDurationWheelModal({
   const stepDeg = 360 / cfg.totalTicks;
 
   return (
-    <div
-      ref={dialogRef}
-      className="dojo-scroll fixed inset-0 z-50 flex overflow-y-auto bg-black/85 p-4 pl-[max(1rem,env(safe-area-inset-left,0px))] pr-[max(1rem,env(safe-area-inset-right,0px))] backdrop-blur-xs"
-      role="dialog"
-      aria-modal="true"
-      aria-label={`Selettore Circolare ${modalTitle}`}
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      ariaLabel={`Selettore Circolare ${modalTitle}`}
+      initialFocusRef={closeBtnRef}
+      backHandlerPriority={60}
+      className="w-[min(calc(100vw-2rem),28rem)] land-short:w-[min(calc(100vw-2rem),42rem)]"
     >
       <div
-        className="my-auto mx-auto grid w-full max-w-md grid-cols-1 items-center gap-3.5 rounded-3xl border border-white/20 bg-neutral-950 p-5 text-white shadow-2xl sm:gap-4 sm:p-6 land-short:max-w-2xl land-short:grid-cols-[auto_1fr] land-short:grid-rows-[auto_auto_auto] land-short:gap-x-6 land-short:gap-y-3 land-short:p-4"
+        className="grid w-full grid-cols-1 items-center gap-3.5 rounded-3xl border border-white/20 bg-neutral-950 p-5 text-white shadow-2xl sm:gap-4 sm:p-6 land-short:grid-cols-[auto_1fr] land-short:grid-rows-[auto_auto_auto] land-short:gap-x-6 land-short:gap-y-3 land-short:p-4"
         style={
           mode === 'REST'
             ? {
@@ -438,6 +421,6 @@ export function RoundDurationWheelModal({
           </button>
         </div>
       </div>
-    </div>
+    </Modal>
   );
 }

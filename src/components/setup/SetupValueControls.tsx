@@ -353,7 +353,7 @@ export function EditorStepper({
 }) {
   return (
     <div className="flex flex-col gap-1.5 rounded-xl border border-white/10 bg-neutral-900/90 p-2.5">
-      <span className="text-[11px] font-bold tracking-wider text-slate-400 uppercase">
+      <span className="text-[11px] font-bold tracking-wider text-slate-300 uppercase">
         {label}
       </span>
       <div className="flex items-center justify-between gap-2">

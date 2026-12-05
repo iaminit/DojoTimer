@@ -562,6 +562,36 @@
   animation: end-bell-triple-shake 960ms linear both;
 }
 
+@keyframes screen-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-screen-enter {
+  animation: screen-enter 180ms ease-out both;
+}
+
+@keyframes modal-enter {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-modal-enter {
+  animation: modal-enter 160ms ease-out both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .gong-ripple-ring {
     animation: none;
@@ -576,6 +606,8 @@
   .animate-dial-halo,
   .animate-dial-pulse,
   .animate-paused-blink,
+  .animate-screen-enter,
+  .animate-modal-enter,
   .water-wave-front-layer,
   .water-wave-bg-single-h,
   .water-wave-bg-single-v {

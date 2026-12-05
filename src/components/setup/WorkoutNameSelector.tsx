@@ -150,7 +150,7 @@ export function WorkoutNameSelector({
             }}
             placeholder={placeholder}
             aria-label="Nome workout personalizzato"
-            className="min-h-[40px] min-w-0 flex-1 bg-transparent text-base font-extrabold tracking-wide text-white placeholder:font-semibold placeholder:text-slate-500 outline-none"
+            className="min-h-[40px] min-w-0 flex-1 bg-transparent text-base font-extrabold tracking-wide text-white placeholder:font-semibold placeholder:text-slate-400 outline-none"
           />
           {value.length > 0 && (
             <button

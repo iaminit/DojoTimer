@@ -1347,7 +1347,7 @@ export function MinimalTimerScreen({
           disabled={isScreenLocked}
           onClick={() => onToggleAudioMute?.()}
           aria-label="Audio disattivato — tocca per riattivare"
-          className="relative z-30 mt-2 inline-flex max-w-[92vw] items-center gap-2 rounded-full border border-red-400/55 bg-black/88 px-3.5 py-1.5 text-[11px] font-extrabold tracking-[0.08em] text-red-300 shadow-lg uppercase transition-colors hover:border-red-300 disabled:pointer-events-none disabled:opacity-50 sm:text-xs cursor-pointer"
+          className="relative z-30 mt-2 inline-flex max-w-[92vw] items-center gap-2 rounded-full border border-red-400/55 bg-black/88 px-3.5 py-1.5 text-xs font-extrabold tracking-[0.06em] text-red-300 shadow-lg uppercase transition-colors hover:border-red-300 disabled:pointer-events-none disabled:opacity-50 cursor-pointer"
         >
           <VolumeX className="h-3.5 w-3.5 shrink-0 text-red-400" />
           <span className="truncate">AUDIO MUTO • TOCCA PER RIATTIVARE</span>
@@ -1359,7 +1359,7 @@ export function MinimalTimerScreen({
           <div
             role="status"
             aria-live="polite"
-            className="relative z-30 mt-2 inline-flex max-w-[92vw] items-center gap-2 rounded-full border border-amber-400/55 bg-black/88 px-3.5 py-1.5 text-[11px] font-extrabold tracking-[0.06em] text-amber-300 shadow-lg uppercase sm:text-xs"
+            className="relative z-30 mt-2 inline-flex max-w-[92vw] items-center gap-2 rounded-full border border-amber-400/55 bg-black/88 px-3.5 py-1.5 text-xs font-semibold text-amber-300 shadow-lg"
           >
             <VolumeX className="h-3.5 w-3.5 shrink-0 text-amber-400" />
             <span className="truncate">
@@ -1543,20 +1543,20 @@ export function MinimalTimerScreen({
 
               <div className="grid w-full grid-cols-2 gap-2.5">
                 <div className="flex flex-col items-center rounded-2xl border border-white/12 bg-black/80 px-3 py-2.5">
-                  <span className="text-[10px] font-bold tracking-[0.12em] text-slate-400 uppercase">
+                  <span className="text-[11px] font-bold tracking-[0.1em] text-slate-300 uppercase">
                     ROUND PROGRAMMATI
                   </span>
                   <span className="tabular-digits mt-0.5 text-lg font-extrabold text-white sm:text-xl">
                     {sessionSummary.rounds}
                     {sessionSummary.cycles > 1 && (
-                      <span className="ml-1 text-xs font-bold text-slate-400">
+                      <span className="ml-1 text-xs font-bold text-slate-300">
                         ({sessionSummary.cycles}×{sessionSummary.roundsPerCycle})
                       </span>
                     )}
                   </span>
                 </div>
                 <div className="flex flex-col items-center rounded-2xl border border-white/12 bg-black/80 px-3 py-2.5">
-                  <span className="text-[10px] font-bold tracking-[0.12em] text-slate-400 uppercase">
+                  <span className="text-[11px] font-bold tracking-[0.1em] text-slate-300 uppercase">
                     DURATA PROGRAMMATA
                   </span>
                   <span className="tabular-digits mt-0.5 text-lg font-extrabold text-white sm:text-xl">
@@ -1686,7 +1686,7 @@ export function MinimalTimerScreen({
         >
           <div className="my-auto mx-auto w-full max-w-sm rounded-3xl border border-white/20 bg-neutral-950 p-6 text-white shadow-2xl sm:p-7 land-short:p-5">
             <div className="flex flex-col items-center gap-1 text-center">
-              <span className="text-[11px] font-bold tracking-[0.14em] text-slate-400 uppercase">
+              <span className="text-[11px] font-bold tracking-[0.14em] text-slate-300 uppercase">
                 ROUND {state.currentRound} / {state.program.rounds}
               </span>
               <h2

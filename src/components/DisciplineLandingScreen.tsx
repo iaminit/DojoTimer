@@ -211,7 +211,7 @@ function DisciplineHomeCard({
           >
             {config.title}
           </span>
-          <span className="mt-0.5 line-clamp-2 max-w-full text-[11px] font-semibold leading-tight text-slate-200 sm:mt-1 sm:text-xs land-short:text-[10px]">
+          <span className="mt-0.5 line-clamp-2 max-w-full text-[11px] font-semibold leading-tight text-slate-200 sm:mt-1 sm:text-xs">
             {config.clubSubtitle}
           </span>
           <span className="mt-1 inline-flex items-center gap-1 rounded-full border border-white/15 bg-white/[0.04] px-2.5 py-0.5 text-[11px] font-extrabold tracking-[0.08em] text-slate-300 uppercase transition-colors group-hover:border-white/35 group-hover:text-white sm:mt-1.5 tiny:hidden land-short:hidden">
@@ -259,11 +259,11 @@ function DisciplineHomeCard({
             >
               {workText}
             </span>
-            <span className="mt-1 whitespace-nowrap text-[10px] font-extrabold tracking-[0.1em] text-white uppercase sm:text-xs land-short:mt-0.5 land-short:text-[9px]">
+            <span className="mt-1 whitespace-nowrap text-[11px] font-extrabold tracking-[0.08em] text-white uppercase sm:text-xs land-short:mt-0.5">
               {currentProgram.rounds} ROUND
             </span>
             <span
-              className="mt-1 inline-flex items-center gap-1 whitespace-nowrap text-xs font-extrabold tracking-[0.12em] uppercase transition-transform group-hover:scale-105 sm:mt-1.5 sm:text-sm land-short:mt-1 land-short:text-[10px]"
+              className="mt-1 inline-flex items-center gap-1 whitespace-nowrap text-xs font-extrabold tracking-[0.12em] uppercase transition-transform group-hover:scale-105 sm:mt-1.5 sm:text-sm land-short:mt-1"
               style={{ color: accentHex }}
             >
               <Play className="h-3 w-3 shrink-0 fill-current sm:h-3.5 sm:w-3.5 land-short:h-3 land-short:w-3" />

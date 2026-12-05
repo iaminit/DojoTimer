@@ -298,10 +298,10 @@ export function LedSpectrumMeter({
           requestNativePlaybackCapture();
         }}
         data-testid="activate-digital-vu-btn"
-        className={`inline-flex items-center justify-center gap-1.5 rounded-full border bg-black/88 font-extrabold tracking-[0.1em] text-white uppercase shadow-lg transition-all hover:bg-neutral-900 active:scale-95 disabled:pointer-events-none disabled:opacity-45 cursor-pointer ${
+        className={`inline-flex items-center justify-center gap-1.5 rounded-full border bg-black/88 font-extrabold tracking-[0.08em] text-white uppercase shadow-lg transition-all hover:bg-neutral-900 active:scale-95 disabled:pointer-events-none disabled:opacity-45 cursor-pointer ${
           compact
-            ? 'h-[24px] px-2.5 text-[9px]'
-            : 'h-[36px] px-3.5 text-[10px] sm:h-[40px] sm:text-[11px]'
+            ? 'h-[28px] px-2.5 text-xs'
+            : 'h-[36px] px-3.5 text-xs sm:h-[40px]'
         } ${className}`}
         style={{ borderColor: `rgba(${accentRgb}, 0.55)` }}
         title="Attiva cattura audio digitale senza microfono"
@@ -336,10 +336,10 @@ export function LedSpectrumMeter({
             triggerButtonFeedback('soft');
             localMusicPlayer.play();
           }}
-          className={`inline-flex items-center justify-center gap-1.5 rounded-full border bg-black/88 font-extrabold tracking-[0.08em] text-white uppercase shadow-lg transition-all hover:bg-neutral-900 active:scale-95 disabled:pointer-events-none disabled:opacity-45 cursor-pointer ${
+          className={`inline-flex items-center justify-center gap-1.5 rounded-full border bg-black/88 font-extrabold tracking-[0.06em] text-white uppercase shadow-lg transition-all hover:bg-neutral-900 active:scale-95 disabled:pointer-events-none disabled:opacity-45 cursor-pointer ${
             compact
-              ? 'h-[24px] max-w-[190px] px-2.5 text-[9px]'
-              : 'h-[36px] max-w-[240px] px-3.5 text-[10px] sm:h-[40px] sm:text-[11px]'
+              ? 'h-[28px] max-w-[190px] px-2.5 text-xs'
+              : 'h-[36px] max-w-[240px] px-3.5 text-xs sm:h-[40px]'
           } ${className}`}
           style={{ borderColor: `rgba(${accentRgb}, 0.45)` }}
           aria-label="Avvia musica locale"

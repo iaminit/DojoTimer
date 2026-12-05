@@ -118,8 +118,8 @@ const VOICE_OPTIONS: Array<{
   name: string;
   subtitle: string;
 }> = [
-  { profile: 'KENGURO', name: 'KANGARŪ', subtitle: 'MASCHILE' },
-  { profile: 'ARALE', name: 'ARALE', subtitle: 'FEMMINILE' },
+  { profile: 'KENGURO', name: 'KANGARŪ', subtitle: 'Maschile' },
+  { profile: 'ARALE', name: 'ARALE', subtitle: 'Femminile' },
 ];
 
 const LAYOUT_OPTIONS: Array<{
@@ -127,9 +127,9 @@ const LAYOUT_OPTIONS: Array<{
   title: string;
   subtitle: string;
 }> = [
-  { mode: 'CLASSIC', title: 'MODALITÀ 1', subtitle: 'CLASSICO' },
-  { mode: 'PRO', title: 'MODALITÀ 2', subtitle: 'SCOREBOARD' },
-  { mode: 'LOGO', title: 'MODALITÀ 3', subtitle: 'LOGO SVG' },
+  { mode: 'CLASSIC', title: 'MODALITÀ 1', subtitle: 'Classico' },
+  { mode: 'PRO', title: 'MODALITÀ 2', subtitle: 'Scoreboard' },
+  { mode: 'LOGO', title: 'MODALITÀ 3', subtitle: 'Logo SVG' },
 ];
 
 const VU_METER_OPTIONS: Array<{
@@ -138,10 +138,10 @@ const VU_METER_OPTIONS: Array<{
   subtitle: string;
   androidOnly?: boolean;
 }> = [
-  { mode: 'OFF', title: 'SPENTO', subtitle: 'NESSUN VU' },
-  { mode: 'LOCAL_PLAYER', title: 'PLAYER MP3', subtitle: 'BRANI LOCALI' },
-  { mode: 'SESSION_VISUALIZER', title: 'SESSIONE', subtitle: 'VISUALIZER', androidOnly: true },
-  { mode: 'PLAYBACK_CAPTURE', title: 'DIGITALE', subtitle: 'AUDIO ANDROID', androidOnly: true },
+  { mode: 'OFF', title: 'SPENTO', subtitle: 'Nessun VU' },
+  { mode: 'LOCAL_PLAYER', title: 'PLAYER MP3', subtitle: 'Brani locali' },
+  { mode: 'SESSION_VISUALIZER', title: 'SESSIONE', subtitle: 'Visualizer', androidOnly: true },
+  { mode: 'PLAYBACK_CAPTURE', title: 'DIGITALE', subtitle: 'Audio Android', androidOnly: true },
 ];
 
 export function SetupOptionsModal({
@@ -271,7 +271,7 @@ export function SetupOptionsModal({
         <div className="mx-auto flex w-full max-w-3xl flex-col gap-3">
           <div className="flex items-center justify-between gap-3">
             <div className="flex min-w-0 flex-col">
-              <span className="whitespace-nowrap text-[11px] font-bold tracking-[0.16em] text-slate-400 uppercase">
+              <span className="whitespace-nowrap text-[11px] font-bold tracking-[0.14em] text-slate-300 uppercase">
                 PARAMETRI &amp; PRESET
               </span>
               <h2
@@ -351,12 +351,12 @@ export function SetupOptionsModal({
                         }`}
                         style={active ? { backgroundColor: theme.hex } : undefined}
                       >
-                        <span className="whitespace-nowrap text-[11px] font-extrabold tracking-[0.05em] uppercase sm:text-sm">
+                        <span className="whitespace-nowrap text-xs font-extrabold tracking-[0.04em] uppercase sm:text-sm">
                           {title}
                         </span>
                         <span
-                          className={`whitespace-nowrap text-[9px] font-bold tracking-[0.1em] uppercase sm:text-[10px] ${
-                            active ? 'text-black/75' : 'text-slate-400'
+                          className={`whitespace-nowrap text-[11px] font-semibold ${
+                            active ? 'text-black/80' : 'text-slate-300'
                           }`}
                         >
                           {subtitle}
@@ -409,10 +409,10 @@ export function SetupOptionsModal({
                       >
                         <DojoLogoMark variant={item.id} className="h-11 w-11 rounded-xl shadow-md" />
                         <span className="flex flex-col leading-tight">
-                          <span className="whitespace-nowrap text-[11px] font-extrabold tracking-[0.06em] uppercase">
+                          <span className="whitespace-nowrap text-xs font-extrabold tracking-[0.04em] uppercase">
                             {item.title}
                           </span>
-                          <span className="mt-0.5 whitespace-nowrap text-[9px] font-bold tracking-[0.08em] text-slate-400 uppercase">
+                          <span className="mt-0.5 whitespace-nowrap text-[11px] font-medium text-slate-300">
                             {item.subtitle}
                           </span>
                         </span>
@@ -592,7 +592,7 @@ export function SetupOptionsModal({
                       </span>
                       <div className="flex items-center gap-2">
                         {mediaVolumePct === 0 && (
-                          <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full border border-amber-400/50 bg-amber-500/10 px-2 py-0.5 text-[10px] font-extrabold text-amber-300 uppercase">
+                          <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full border border-amber-400/50 bg-amber-500/10 px-2 py-0.5 text-[11px] font-extrabold text-amber-300 uppercase">
                             <VolumeX className="h-3 w-3 shrink-0" />
                             VOL 0%
                           </span>
@@ -600,7 +600,7 @@ export function SetupOptionsModal({
                         <button
                           type="button"
                           onClick={handleQuickGongTest}
-                          className="inline-flex min-h-[34px] items-center gap-1.5 whitespace-nowrap rounded-full border border-white/20 bg-neutral-950 px-3 text-[11px] font-extrabold tracking-[0.08em] text-white uppercase transition-colors hover:border-white/50 active:scale-95 cursor-pointer"
+                          className="inline-flex min-h-[36px] items-center gap-1.5 whitespace-nowrap rounded-full border border-white/20 bg-neutral-950 px-3 text-xs font-extrabold tracking-[0.06em] text-white uppercase transition-colors hover:border-white/50 active:scale-95 cursor-pointer"
                         >
                           <Bell className="h-3.5 w-3.5 shrink-0" style={{ color: theme.hex }} />
                           <span>TEST GONG</span>
@@ -640,7 +640,7 @@ export function SetupOptionsModal({
                         VOCE ANNUNCI
                       </span>
                       {audioMode === 'GONG_ONLY' && (
-                        <span className="whitespace-nowrap text-[11px] font-semibold text-slate-500">
+                        <span className="truncate text-[11px] font-semibold text-slate-300">
                           Tocca per attivare Voce + Gong
                         </span>
                       )}
@@ -671,8 +671,8 @@ export function SetupOptionsModal({
                               {name}
                             </span>
                             <span
-                              className={`whitespace-nowrap text-[10px] font-bold tracking-[0.12em] uppercase ${
-                                active ? 'text-black/75' : 'text-slate-400'
+                              className={`whitespace-nowrap text-[11px] font-semibold ${
+                                active ? 'text-black/80' : 'text-slate-300'
                               }`}
                             >
                               {subtitle}
@@ -691,7 +691,7 @@ export function SetupOptionsModal({
                     </span>
                     <div className="flex items-center gap-2">
                       {mediaVolumePct === 0 && (
-                        <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full border border-amber-400/50 bg-amber-500/10 px-2 py-0.5 text-[10px] font-extrabold text-amber-300 uppercase">
+                        <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full border border-amber-400/50 bg-amber-500/10 px-2 py-0.5 text-[11px] font-extrabold text-amber-300 uppercase">
                           <VolumeX className="h-3 w-3 shrink-0" />
                           VOL 0%
                         </span>
@@ -699,7 +699,7 @@ export function SetupOptionsModal({
                       <button
                         type="button"
                         onClick={handleQuickGongTest}
-                        className="inline-flex min-h-[34px] items-center gap-1.5 whitespace-nowrap rounded-full border border-white/20 bg-neutral-950 px-3 text-[11px] font-extrabold tracking-[0.08em] text-white uppercase transition-colors hover:border-white/50 active:scale-95 cursor-pointer"
+                        className="inline-flex min-h-[36px] items-center gap-1.5 whitespace-nowrap rounded-full border border-white/20 bg-neutral-950 px-3 text-xs font-extrabold tracking-[0.06em] text-white uppercase transition-colors hover:border-white/50 active:scale-95 cursor-pointer"
                       >
                         <Bell className="h-3.5 w-3.5 shrink-0" style={{ color: theme.hex }} />
                         <span>TEST GONG</span>
@@ -711,7 +711,7 @@ export function SetupOptionsModal({
                       <Volume2 className="h-4 w-4 shrink-0" style={{ color: theme.hex }} />
                       Solo Campanella &amp; Gong
                     </span>
-                    <span className="whitespace-nowrap text-[11px] font-semibold text-slate-400">
+                    <span className="whitespace-nowrap text-[11px] font-semibold text-slate-300">
                       Solo segnali acustici
                     </span>
                   </div>
@@ -750,13 +750,13 @@ export function SetupOptionsModal({
                       <span className="truncate text-xs font-extrabold tracking-[0.06em] text-white uppercase sm:text-sm">
                         EVENTI SONORI DEL TIMER
                       </span>
-                      <span className="truncate text-[11px] font-bold tracking-[0.08em] text-slate-400 uppercase sm:text-xs">
-                        GONG INIZIO, PREAVVISO 30S E 3 RINTOCCHI FINALI
+                      <span className="truncate text-xs font-medium text-slate-300">
+                        Gong inizio, preavviso e fine round
                       </span>
                     </span>
                   </span>
                   <span
-                    className={`flex h-7 w-[72px] shrink-0 items-center rounded-full border p-1 transition-colors ${
+                    className={`flex h-7 w-[76px] shrink-0 items-center rounded-full border p-1 transition-colors ${
                       eventHapticsEnabled ? 'justify-end' : 'justify-start'
                     }`}
                     style={{
@@ -765,11 +765,11 @@ export function SetupOptionsModal({
                     }}
                   >
                     <span
-                      className={`flex h-5 min-w-[38px] items-center justify-center rounded-full px-1.5 text-[9px] font-extrabold tracking-tight ${
+                      className={`flex h-5 min-w-[44px] items-center justify-center rounded-full px-1.5 text-[11px] font-extrabold tracking-tight ${
                         eventHapticsEnabled ? 'bg-black text-white' : 'bg-neutral-700 text-slate-200'
                       }`}
                     >
-                      {eventHapticsEnabled ? 'ATTIVO' : 'OFF'}
+                      {eventHapticsEnabled ? 'ON' : 'OFF'}
                     </span>
                   </span>
                 </button>
@@ -809,15 +809,15 @@ export function SetupOptionsModal({
                         }`}
                         style={active ? { backgroundColor: theme.hex } : undefined}
                       >
-                        <span className="whitespace-nowrap text-[11px] font-extrabold tracking-[0.05em] uppercase">
+                        <span className="whitespace-nowrap text-xs font-extrabold tracking-[0.04em] uppercase">
                           {title}
                         </span>
                         <span
-                          className={`whitespace-nowrap text-[9px] font-bold tracking-[0.08em] uppercase ${
-                            active ? 'text-black/75' : 'text-slate-400'
+                          className={`whitespace-nowrap text-[11px] font-semibold ${
+                            active ? 'text-black/80' : 'text-slate-300'
                           }`}
                         >
-                          {disabled ? 'SOLO APP ANDROID' : subtitle}
+                          {disabled ? 'Solo Android' : subtitle}
                         </span>
                       </button>
                     );
@@ -825,17 +825,17 @@ export function SetupOptionsModal({
                 </div>
 
                 {!isCapacitorNative && (
-                  <p className="rounded-xl border border-white/10 bg-neutral-950 px-3 py-2 text-[11px] leading-snug font-medium text-slate-400">
-                    Nel browser Web/PWA usa il <strong className="text-slate-200">Player MP3</strong>{' '}
-                    integrato. Le modalità <strong className="text-slate-200">Sessione</strong> e{' '}
-                    <strong className="text-slate-200">Digitale</strong> (YouTube, YouTube Music,
+                  <p className="rounded-xl border border-white/10 bg-neutral-950 px-3 py-2 text-xs leading-snug font-medium text-slate-300">
+                    Nel browser Web/PWA usa il <strong className="text-white">Player MP3</strong>{' '}
+                    integrato. Le modalità <strong className="text-white">Sessione</strong> e{' '}
+                    <strong className="text-white">Digitale</strong> (YouTube, YouTube Music,
                     VLC, ecc.) si attivano automaticamente nell&apos;app Android (DojoTimer.apk).
                   </p>
                 )}
 
                 {vuMeterMode === 'PLAYBACK_CAPTURE' && (
                   <div className="flex flex-col gap-2 rounded-xl border border-white/10 bg-neutral-950 p-3">
-                    <p className="text-[11px] leading-snug font-medium text-slate-400">
+                    <p className="text-xs leading-snug font-medium text-slate-300">
                       Cattura il flusso audio digitale interno (YouTube, YouTube Music, VLC,
                       browser) anche su Bluetooth A2DP senza microfono e senza distorsione. Spotify
                       può bloccare questa API su alcune versioni.
@@ -844,7 +844,7 @@ export function SetupOptionsModal({
                       <div className="flex items-center justify-between gap-2">
                         <span
                           className={`text-[11px] font-extrabold uppercase ${
-                            isCaptureActive ? 'text-emerald-400' : 'text-slate-400'
+                            isCaptureActive ? 'text-emerald-400' : 'text-slate-300'
                           }`}
                         >
                           {isCaptureActive ? '● CATTURA ATTIVA' : '○ NON ANCORA ATTIVATA'}
@@ -856,7 +856,7 @@ export function SetupOptionsModal({
                               ? stopNativePlaybackCapture()
                               : requestNativePlaybackCapture()
                           }
-                          className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full px-3.5 text-[11px] font-extrabold tracking-[0.08em] uppercase active:scale-95 cursor-pointer"
+                          className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full px-3.5 text-xs font-extrabold tracking-[0.06em] uppercase active:scale-95 cursor-pointer"
                           style={
                             isCaptureActive
                               ? {
@@ -875,7 +875,7 @@ export function SetupOptionsModal({
                 )}
 
                 {vuMeterMode === 'SESSION_VISUALIZER' && (
-                  <p className="rounded-xl border border-white/10 bg-neutral-950 p-3 text-[11px] leading-snug font-medium text-slate-400">
+                  <p className="rounded-xl border border-white/10 bg-neutral-950 p-3 text-xs leading-snug font-medium text-slate-300">
                     Aggancia automaticamente la sessione audio digitale del player (senza microfono,
                     zero distorsione). Su casse Bluetooth potrebbe richiedere di disattivare
                     «Offload hardware Bluetooth A2DP» nelle Opzioni Sviluppatore Android.
@@ -910,7 +910,7 @@ export function SetupOptionsModal({
                         <button
                           type="button"
                           onClick={() => fileInputRef.current?.click()}
-                          className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full px-3 text-[10px] font-extrabold tracking-[0.08em] text-black uppercase active:scale-95 cursor-pointer"
+                          className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full px-3 text-xs font-extrabold tracking-[0.06em] text-black uppercase active:scale-95 cursor-pointer"
                           style={{ backgroundColor: theme.hex }}
                         >
                           <FolderOpen className="h-3.5 w-3.5 shrink-0" />
@@ -975,13 +975,13 @@ export function SetupOptionsModal({
                             className="h-2 w-full cursor-pointer"
                             style={{ accentColor: theme.hex }}
                           />
-                          <span className="tabular-digits w-8 text-right text-[10px] font-bold text-slate-400">
+                          <span className="tabular-digits w-9 text-right text-[11px] font-bold text-slate-300">
                             {musicSnap.volume}%
                           </span>
                         </div>
                       </div>
                     ) : (
-                      <p className="text-[11px] leading-snug font-medium text-slate-400">
+                      <p className="text-xs leading-snug font-medium text-slate-300">
                         Riproduzione MP3 nativa senza distorsione, VU meter FFT in tempo reale, zero
                         permessi e ducking automatico quando suona il gong.
                       </p>
@@ -1007,17 +1007,17 @@ export function SetupOptionsModal({
                     <span className="truncate text-xs font-extrabold tracking-[0.06em] text-white uppercase sm:text-sm">
                       PROGRAMMI SALVATI
                     </span>
-                    <span className="tabular-digits truncate text-[11px] font-bold tracking-[0.08em] text-slate-400 uppercase sm:text-xs">
-                      JUDO ({judoCount}) • BJJ ({bjjCount})
+                    <span className="tabular-digits truncate text-xs font-semibold text-slate-300">
+                      Judo ({judoCount}) • BJJ ({bjjCount})
                     </span>
                   </span>
                 </span>
-                <ChevronRight className="h-4 w-4 shrink-0 text-slate-400" />
+                <ChevronRight className="h-4 w-4 shrink-0 text-slate-300" />
               </button>
 
               {/* 2. Quick Start (1 Round) */}
               <div className="flex flex-col gap-2">
-                <span className="whitespace-nowrap text-[11px] font-extrabold tracking-[0.08em] text-slate-400 uppercase sm:text-xs">
+                <span className="whitespace-nowrap text-xs font-extrabold tracking-[0.08em] text-slate-300 uppercase">
                   AVVIO RAPIDO (1 ROUND)
                 </span>
                 <div className="grid grid-cols-4 gap-2">
@@ -1037,7 +1037,7 @@ export function SetupOptionsModal({
 
               {/* 3. Save current settings as a reusable Program */}
               <div className="flex flex-col gap-2 rounded-2xl border border-white/15 bg-black p-3.5 sm:p-4">
-                <span className="whitespace-nowrap text-[11px] font-extrabold tracking-[0.08em] text-slate-400 uppercase sm:text-xs">
+                <span className="whitespace-nowrap text-xs font-extrabold tracking-[0.08em] text-slate-300 uppercase">
                   SALVA SETTAGGI NEI PROGRAMMI
                 </span>
                 <div className="flex gap-2">
@@ -1086,23 +1086,23 @@ export function SetupOptionsModal({
                       <span className="truncate text-xs font-extrabold tracking-[0.06em] text-white uppercase sm:text-sm">
                         SCARICA APP ANDROID
                       </span>
-                      <span className="truncate text-[11px] font-bold tracking-[0.08em] text-slate-400 uppercase sm:text-xs">
-                        DOJOTIMER.APK — INSTALLA SUL TELEFONO
+                      <span className="truncate text-xs font-medium text-slate-300">
+                        DojoTimer.apk — installa sul telefono
                       </span>
                     </span>
                   </span>
-                  <Download className="h-4 w-4 shrink-0 text-slate-400" />
+                  <Download className="h-4 w-4 shrink-0 text-slate-300" />
                 </a>
               )}
 
               {/* 5. Progressive App Version, APK Update Checker (Android) & Build Footer */}
               <footer
-                className="mt-1 flex flex-col gap-3 border-t border-white/10 pt-4 text-[11px] font-bold tracking-[0.1em] text-slate-500 uppercase"
+                className="mt-1 flex flex-col gap-3 border-t border-white/10 pt-4 text-[11px] font-bold tracking-[0.1em] text-slate-300 uppercase"
                 aria-label={`Versione applicazione ${APP_VERSION_LABEL}`}
               >
                 <div className="flex items-center justify-between gap-2">
                   <span>VERSIONE</span>
-                  <span className="tabular-digits font-mono text-slate-400 normal-case">
+                  <span className="tabular-digits font-mono text-slate-300 normal-case">
                     {APP_VERSION_LABEL}
                   </span>
                 </div>
@@ -1113,7 +1113,7 @@ export function SetupOptionsModal({
                       type="button"
                       onClick={() => void handleCheckUpdate()}
                       disabled={updateCheckBusy}
-                      className="inline-flex min-h-[40px] items-center gap-2 rounded-xl border border-white/18 bg-neutral-950 px-3.5 text-[11px] font-extrabold tracking-[0.08em] text-slate-200 uppercase transition-colors hover:border-white/45 hover:text-white active:scale-95 disabled:opacity-60 cursor-pointer"
+                      className="inline-flex min-h-[40px] items-center gap-2 rounded-xl border border-white/18 bg-neutral-950 px-3.5 text-xs font-extrabold tracking-[0.06em] text-slate-200 uppercase transition-colors hover:border-white/45 hover:text-white active:scale-95 disabled:opacity-60 cursor-pointer"
                     >
                       <RefreshCw
                         className={`h-3.5 w-3.5 shrink-0 ${updateCheckBusy ? 'animate-spin' : ''}`}
@@ -1131,7 +1131,7 @@ export function SetupOptionsModal({
                       </span>
                     )}
                     {updateResult?.status === 'offline' && (
-                      <span className="text-[11px] font-bold text-slate-400 normal-case">
+                      <span className="text-[11px] font-bold text-slate-300 normal-case">
                         Offline — riprova connesso
                       </span>
                     )}
@@ -1145,7 +1145,7 @@ export function SetupOptionsModal({
                             e.preventDefault();
                           }
                         }}
-                        className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl px-3.5 text-[11px] font-extrabold tracking-[0.08em] text-black uppercase active:scale-95 cursor-pointer"
+                        className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl px-3.5 text-xs font-extrabold tracking-[0.06em] text-black uppercase active:scale-95 cursor-pointer"
                         style={{ backgroundColor: theme.hex }}
                       >
                         <Download className="h-3.5 w-3.5 shrink-0" />
