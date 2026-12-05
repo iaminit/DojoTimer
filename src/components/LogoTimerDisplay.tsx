@@ -296,8 +296,8 @@ export function LogoTimerDisplay({
                 color: palette.digitColor,
                 fontSize:
                   clock.minutes.length >= 3
-                    ? `calc(clamp(2rem, 24.5cqi, 11.4rem) * ${portraitFactor.toFixed(2)})`
-                    : `calc(clamp(2.4rem, 30.5cqi, 14.2rem) * ${portraitFactor.toFixed(2)})`,
+                    ? `calc(clamp(2rem, 23cqi, 11rem) * ${portraitFactor.toFixed(2)})`
+                    : `calc(clamp(2.3rem, 28.5cqi, 13.6rem) * ${portraitFactor.toFixed(2)})`,
                 ...(palette.isLightDial
                   ? {
                       paintOrder: 'stroke fill',

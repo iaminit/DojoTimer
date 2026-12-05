@@ -170,8 +170,8 @@ export function CircularTimerDisplay({
               style={{
                 fontSize:
                   clock.minutes.length >= 3
-                    ? `calc(clamp(2.1rem, 26.8cqi, 12.2rem) * ${portraitFactor.toFixed(2)})`
-                    : `calc(clamp(2.6rem, 33.5cqi, 15.5rem) * ${portraitFactor.toFixed(2)})`,
+                    ? `calc(clamp(2.1rem, 25cqi, 12rem) * ${portraitFactor.toFixed(2)})`
+                    : `calc(clamp(2.5rem, 30.8cqi, 14.8rem) * ${portraitFactor.toFixed(2)})`,
               }}
               role="timer"
               aria-label={`Tempo rimanente ${clock.minutes} minuti e ${clock.seconds} secondi`}

@@ -1382,10 +1382,15 @@ export function MinimalTimerScreen({
       {/* 3. Modalità 1 (Classic) vs Modalità 2 (Scoreboard Pro) vs Modalità 3 (Logo SVG) */}
       <div
         className="relative flex min-h-0 w-full flex-1 flex-col items-center transition-opacity ease-out"
-        style={{
-          opacity: isGongVideoActive && state.phase !== 'PREP' ? 0.1 : 1,
-          transitionDuration: isGongVideoActive && state.phase !== 'PREP' ? '200ms' : '380ms',
-        }}
+        style={
+          state.isPaused
+            ? undefined
+            : {
+                opacity: isGongVideoActive && state.phase !== 'PREP' ? 0.1 : 1,
+                transitionDuration:
+                  isGongVideoActive && state.phase !== 'PREP' ? '200ms' : '380ms',
+              }
+        }
       >
         {isProLayout ? (
           <UltraModernTimerDisplay state={state} palette={proPalette} digitScale={digitScale} />
