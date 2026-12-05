@@ -30,4 +30,26 @@ describe('swUpdateGuard protects active timer sessions from mid-round reloads', 
     expect(guard.hasPendingReload()).toBe(false);
     expect(onReload).toHaveBeenCalledTimes(1);
   });
+
+  it('activates a waiting service worker immediately outside TIMER and defers SKIP_WAITING during active rounds', () => {
+    const onReload = vi.fn();
+    const guard = createSwUpdateGuard(onReload);
+    const immediateWorker = { postMessage: vi.fn() };
+
+    guard.notifyWaitingWorker(immediateWorker);
+    expect(immediateWorker.postMessage).toHaveBeenCalledTimes(1);
+    expect(immediateWorker.postMessage).toHaveBeenCalledWith({ type: 'SKIP_WAITING' });
+    expect(guard.hasWaitingWorker()).toBe(false);
+
+    const deferredWorker = { postMessage: vi.fn() };
+    guard.setTimerSessionActive(true);
+    guard.notifyWaitingWorker(deferredWorker);
+    expect(deferredWorker.postMessage).not.toHaveBeenCalled();
+    expect(guard.hasWaitingWorker()).toBe(true);
+
+    guard.setTimerSessionActive(false);
+    expect(deferredWorker.postMessage).toHaveBeenCalledTimes(1);
+    expect(deferredWorker.postMessage).toHaveBeenCalledWith({ type: 'SKIP_WAITING' });
+    expect(guard.hasWaitingWorker()).toBe(false);
+  });
 });

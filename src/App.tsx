@@ -79,7 +79,11 @@ import type {
 import { getClockDisplay } from './utils/formatTime';
 import { shouldTriggerTimerSpaceShortcut } from './utils/keyboardShortcuts';
 import { resolveLogoTimerPalette } from './utils/logoVariants';
-import { resolveTimerPhaseBannerLabel, resolveVisualTheme } from './utils/themePalette';
+import {
+  resolveDiscretePhaseColorHex,
+  resolveTimerPhaseBannerLabel,
+  resolveVisualTheme,
+} from './utils/themePalette';
 
 type AppScreen = 'LANDING' | 'SETUP' | 'TIMER';
 
@@ -275,7 +279,7 @@ export function App({ restoredSession }: { restoredSession: RestoredTimerSession
   // Allow native Android PiP / Tray Bar notification action to toggle Pause/Resume
   useEffect(() => {
     return registerNativeTogglePauseHandler((command) => {
-      if (screen !== 'TIMER') {
+      if (screen !== 'TIMER' || Boolean(document.querySelector('[role="dialog"]'))) {
         return;
       }
       if (command === 'pause') {
@@ -315,6 +319,42 @@ export function App({ restoredSession }: { restoredSession: RestoredTimerSession
     state.remainingMs,
   ]);
 
+  const nativeClockTotalSeconds = getClockDisplay(state.remainingMs).totalDisplaySeconds;
+  const nativeColorHex = useMemo(() => {
+    if (displaySettings.timerLayout === 'LOGO') {
+      return resolveLogoTimerPalette(
+        logoVariant,
+        state.phase,
+        nativeClockTotalSeconds,
+        state.isPaused,
+      ).accentHex;
+    }
+    if (
+      displaySettings.timerLayout === 'PRO' &&
+      displaySettings.colorMode !== 'SOLID' &&
+      state.phase === 'WORK' &&
+      nativeClockTotalSeconds > 0 &&
+      nativeClockTotalSeconds <= 9
+    ) {
+      return '#FF4D4D';
+    }
+    return resolveDiscretePhaseColorHex(
+      activePhaseVisualState,
+      displaySettings,
+      selectedDiscipline,
+      fillProgress,
+    );
+  }, [
+    activePhaseVisualState,
+    displaySettings,
+    fillProgress,
+    logoVariant,
+    nativeClockTotalSeconds,
+    selectedDiscipline,
+    state.isPaused,
+    state.phase,
+  ]);
+
   // Sync active timer state to Android Picture-in-Picture & status/tray bar notification
   useEffect(() => {
     const isTimerActive = screen === 'TIMER';
@@ -333,15 +373,6 @@ export function App({ restoredSession }: { restoredSession: RestoredTimerSession
             repeatCount === INFINITE_REPEAT_COUNT ? '∞' : repeatCount
           }`
         : `Round ${state.currentRound} / ${state.program.rounds}`;
-    const nativeColorHex =
-      displaySettings.timerLayout === 'LOGO'
-        ? resolveLogoTimerPalette(
-            logoVariant,
-            state.phase,
-            clock.totalDisplaySeconds,
-            state.isPaused,
-          ).accentHex
-        : timerTheme.hex;
     syncNativeTimerState({
       revision: nativeSyncRevision,
       active: isTimerActive,
@@ -356,8 +387,7 @@ export function App({ restoredSession }: { restoredSession: RestoredTimerSession
       colorHex: nativeColorHex,
     });
   }, [
-    displaySettings.timerLayout,
-    logoVariant,
+    nativeColorHex,
     nativeSyncRevision,
     screen,
     state.currentCycle,
@@ -369,7 +399,6 @@ export function App({ restoredSession }: { restoredSession: RestoredTimerSession
     state.program.repeatCount,
     state.program.rounds,
     state.remainingMs,
-    timerTheme.hex,
   ]);
 
   useEffect(() => {
@@ -786,11 +815,12 @@ export function App({ restoredSession }: { restoredSession: RestoredTimerSession
       if (first) {
         setActiveProgramId(first.id);
         saveActiveProgramId(first.id);
-        saveActiveProgramIdForDiscipline(first.discipline, first.id);
+        persistActiveForDiscipline(first.discipline, first.id);
         selectProgram(first, false);
       }
     }
-  }, [activeProgramId, selectProgram, selectedDiscipline]);
+    return missingDefaults.length;
+  }, [activeProgramId, persistActiveForDiscipline, selectProgram, selectedDiscipline]);
 
   // Keyboard shortcuts scoped to active page
   useEffect(() => {

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   AudioLines,
   Bell,
@@ -200,10 +200,16 @@ export function SetupOptionsModal({
     }
   }, [activeTab]);
 
+  const handleClose = useCallback(() => {
+    soundEngine.stopAllVoice();
+    soundEngine.cancelGongVisual();
+    onClose();
+  }, [onClose]);
+
   useNativeBackHandler(
     isOpen,
     () => {
-      onClose();
+      handleClose();
       return true;
     },
     55,
@@ -213,7 +219,7 @@ export function SetupOptionsModal({
     isOpen,
     containerRef: dialogRef,
     initialFocusRef: closeBtnRef,
-    onEscape: onClose,
+    onEscape: handleClose,
   });
 
   if (!isOpen) {
@@ -278,7 +284,7 @@ export function SetupOptionsModal({
             <button
               ref={closeBtnRef}
               type="button"
-              onClick={onClose}
+              onClick={handleClose}
               aria-label="Chiudi opzioni"
               className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-white/20 bg-neutral-950 text-slate-200 transition-colors hover:border-white/50 hover:text-white active:scale-95 cursor-pointer"
             >

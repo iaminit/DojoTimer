@@ -97,9 +97,9 @@ export function upsertSavedProgramFromSetup(
 ): UpsertSetupProgramResult | null {
   const now = params.now ?? Date.now();
   const idGenerator = params.idGenerator ?? generateUuid;
-  const rawName = params.customName ?? params.config.workoutName ?? '';
   const name =
-    sanitizeTextInput(rawName, 80) ||
+    sanitizeTextInput(params.customName ?? '', 80) ||
+    sanitizeTextInput(params.config.workoutName ?? '', 80) ||
     sanitizeTextInput(params.fallbackName, 80) ||
     getDefaultWorkoutName(params.discipline);
 

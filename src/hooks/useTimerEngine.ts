@@ -62,7 +62,7 @@ export interface UseTimerEngineResult {
   toggleStartPause: () => void;
   reset: () => void;
   skipForward: (resumeAfter?: boolean) => void;
-  skipBackward: (resumeAfter?: boolean) => void;
+  skipBackward: (resumeAfter?: boolean, forcePreviousPhase?: boolean) => void;
   restartCurrentRound: (resumeAfter?: boolean) => void;
   restartSession: (resumeAfter?: boolean) => void;
   beginRestScrub: () => void;
@@ -307,6 +307,8 @@ export function useTimerEngine(
       return;
     }
 
+    soundEngine.stopAllVoice();
+    soundEngine.cancelGongVisual();
     resetEdgeDetectors();
     const { nextState, audioEvent } = getNextPhaseState(baseState);
     phaseEndPerfRef.current = performance.now() + nextState.remainingMs;
@@ -477,7 +479,7 @@ export function useTimerEngine(
   );
 
   const skipBackward = useCallback(
-    (resumeAfter?: boolean) => {
+    (resumeAfter?: boolean, forcePreviousPhase = false) => {
       isScrubbingRestRef.current = false;
       soundEngine.unlock();
       soundEngine.stopAllVoice();
@@ -491,8 +493,8 @@ export function useTimerEngine(
 
       const wantPaused = resumeAfter === undefined ? current.isPaused : !resumeAfter;
       const elapsedInPhaseMs = current.phaseDurationMs - current.remainingMs;
-      // If more than 3 seconds elapsed in active phase, rewind current phase start
-      if (current.phase !== 'FINISHED' && elapsedInPhaseMs > 3000) {
+      // If more than 3 seconds elapsed in active phase, rewind current phase start unless caller requested direct previous-phase jump
+      if (!forcePreviousPhase && current.phase !== 'FINISHED' && elapsedInPhaseMs > 3000) {
         const restarted: TimerEngineState = {
           ...current,
           remainingMs: current.phaseDurationMs,
@@ -540,6 +542,8 @@ export function useTimerEngine(
     (program: WorkoutProgram, autoStart = false) => {
       isScrubbingRestRef.current = false;
       soundEngine.unlock();
+      soundEngine.stopAllVoice();
+      soundEngine.cancelGongVisual();
       resetEdgeDetectors();
       const idle = createIdleState(program, null);
       if (!autoStart) {
@@ -565,6 +569,8 @@ export function useTimerEngine(
       isScrubbingRestRef.current = false;
       const safeMinutes = Math.max(1, Math.round(minutes));
       soundEngine.unlock();
+      soundEngine.stopAllVoice();
+      soundEngine.cancelGongVisual();
       resetEdgeDetectors();
       const quickProgram = createQuickPresetProgram(safeMinutes, discipline, optionsParam);
       const idle = createIdleState(quickProgram, safeMinutes);

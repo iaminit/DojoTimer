@@ -127,6 +127,7 @@ export class LocalMusicPlayer {
   private volume = loadSavedVolume();
   private duckTimeoutId: number | null = null;
   private volumeRampRafId: number | null = null;
+  private volumeRampFallbackTimeoutId: number | null = null;
   private isDucked = false;
   private trackSeq = 0;
 
@@ -426,13 +427,23 @@ export class LocalMusicPlayer {
       window.cancelAnimationFrame(this.volumeRampRafId);
     }
     this.volumeRampRafId = null;
+    if (
+      this.volumeRampFallbackTimeoutId !== null &&
+      typeof window !== 'undefined' &&
+      typeof window.clearTimeout === 'function'
+    ) {
+      window.clearTimeout(this.volumeRampFallbackTimeoutId);
+    }
+    this.volumeRampFallbackTimeoutId = null;
   }
 
   private rampElementVolume(el: HTMLAudioElement, target: number, rampSec: number): void {
     this.cancelElementVolumeRamp();
     const safeTarget = Math.min(1, Math.max(0, target));
     const durationMs = Math.round(rampSec * 1000);
+    const isHidden = typeof document !== 'undefined' && document.visibilityState === 'hidden';
     if (
+      isHidden ||
       durationMs <= 16 ||
       typeof window === 'undefined' ||
       typeof window.requestAnimationFrame !== 'function'
@@ -455,10 +466,17 @@ export class LocalMusicPlayer {
       if (t < 1) {
         this.volumeRampRafId = window.requestAnimationFrame(step);
       } else {
-        this.volumeRampRafId = null;
+        this.cancelElementVolumeRamp();
       }
     };
     this.volumeRampRafId = window.requestAnimationFrame(step);
+    // Fallback se lo schermo si spegne o la scheda va in background a metà rampa (rAF sospeso)
+    if (typeof window.setTimeout === 'function') {
+      this.volumeRampFallbackTimeoutId = window.setTimeout(() => {
+        this.cancelElementVolumeRamp();
+        el.volume = safeTarget;
+      }, durationMs + 120);
+    }
   }
 
   private applyGain(targetRatio: number, rampSec = 0.06): void {
@@ -700,10 +718,21 @@ export class LocalMusicPlayer {
     }
     this.clearPlaylist();
     this.mediaElementSourceNode?.disconnect();
+    this.mediaElementSourceNode = null;
     this.gainNode?.disconnect();
+    this.gainNode = null;
     this.limiterNode?.disconnect();
+    this.limiterNode = null;
     this.analyser?.disconnect();
+    this.analyser = null;
     this.silentGainNode?.disconnect();
+    this.silentGainNode = null;
+    this.bins = null;
+    this.routingMode = 'none';
+    if (this.ctx && typeof this.ctx.close === 'function') {
+      void this.ctx.close().catch(() => {});
+    }
+    this.ctx = null;
     if (this.audioEl && this.audioEl.parentNode) {
       try {
         this.audioEl.remove();

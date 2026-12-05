@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useCallback, useRef } from 'react';
 import { Volume2, X } from 'lucide-react';
 import { DISCIPLINES } from '../config/disciplines';
 import { useDialogFocusTrap } from '../hooks/useDialogFocusTrap';
@@ -164,10 +164,16 @@ export function DisplaySettingsModal({
   const dialogRef = useRef<HTMLDivElement | null>(null);
   const closeBtnRef = useRef<HTMLButtonElement | null>(null);
 
+  const handleClose = useCallback(() => {
+    soundEngine.stopAllVoice();
+    soundEngine.cancelGongVisual();
+    onClose();
+  }, [onClose]);
+
   useNativeBackHandler(
     isOpen,
     () => {
-      onClose();
+      handleClose();
       return true;
     },
     60,
@@ -177,7 +183,7 @@ export function DisplaySettingsModal({
     isOpen,
     containerRef: dialogRef,
     initialFocusRef: closeBtnRef,
-    onEscape: onClose,
+    onEscape: handleClose,
   });
 
   if (!isOpen) {
@@ -325,7 +331,7 @@ export function DisplaySettingsModal({
           <button
             ref={closeBtnRef}
             type="button"
-            onClick={onClose}
+            onClick={handleClose}
             className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-white/20 bg-neutral-950 text-slate-200 transition-colors hover:border-white/50 hover:text-white active:scale-95 cursor-pointer"
             aria-label="Chiudi Personalizzazione"
           >

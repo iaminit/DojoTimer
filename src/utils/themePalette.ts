@@ -238,6 +238,32 @@ export function resolveVisualTheme(
 }
 
 /**
+ * Versione discreta del colore di fase per sincronizzazioni a bassa frequenza (es. notifica/PiP
+ * Android): evita di inviare decine di aggiornamenti IPC durante le finestre di crossfade morbido.
+ */
+export function resolveDiscretePhaseColorHex(
+  visualState: VisualTimerState,
+  settings: DisplaySettings,
+  discipline: DisciplineMode = 'JUDO',
+  fillProgress = 0,
+): string {
+  if (settings.colorMode === 'SOLID' && visualState !== 'PAUSED') {
+    return (SOLID_COLOR_OPTIONS[settings.solidColor] ?? SOLID_COLOR_OPTIONS.GREEN).hex;
+  }
+
+  const p = Math.max(0, Math.min(1, fillProgress));
+  if (visualState === 'WORK' || visualState === 'WARNING') {
+    if (p < 1 / 3) return '#00E676';
+    if (p < 2 / 3) return '#FF9100';
+    return '#FF3B30';
+  }
+  if (visualState === 'REST') {
+    return p < 0.5 ? '#2979FF' : '#00E5FF';
+  }
+  return resolveVisualTheme(visualState, settings, discipline, fillProgress).hex;
+}
+
+/**
  * Restituisce la dicitura principale sopra il cerchio del timer:
  * - WORK: nome workout selezionato (es. UCHIKOMI, RANDORI, NAGEKOMI o nome personalizzato),
  *   oppure RANDORI (Judo) / SPARRING (BJJ) come default.

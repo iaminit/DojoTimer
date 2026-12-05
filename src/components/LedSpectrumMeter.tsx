@@ -16,6 +16,7 @@ interface LedSpectrumMeterProps {
   accentHex: string;
   accentRgb: string;
   compact?: boolean;
+  disabled?: boolean;
   className?: string;
 }
 
@@ -92,6 +93,7 @@ export function LedSpectrumMeter({
   accentHex,
   accentRgb,
   compact = false,
+  disabled = false,
   className = '',
 }: LedSpectrumMeterProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -290,12 +292,13 @@ export function LedSpectrumMeter({
     return (
       <button
         type="button"
+        disabled={disabled}
         onClick={() => {
           triggerButtonFeedback('soft');
           requestNativePlaybackCapture();
         }}
         data-testid="activate-digital-vu-btn"
-        className={`inline-flex items-center justify-center gap-1.5 rounded-full border bg-black/88 font-extrabold tracking-[0.1em] text-white uppercase shadow-lg transition-all hover:bg-neutral-900 active:scale-95 cursor-pointer ${
+        className={`inline-flex items-center justify-center gap-1.5 rounded-full border bg-black/88 font-extrabold tracking-[0.1em] text-white uppercase shadow-lg transition-all hover:bg-neutral-900 active:scale-95 disabled:pointer-events-none disabled:opacity-45 cursor-pointer ${
           compact
             ? 'h-[24px] px-2.5 text-[9px]'
             : 'h-[36px] px-3.5 text-[10px] sm:h-[40px] sm:text-[11px]'
@@ -328,11 +331,12 @@ export function LedSpectrumMeter({
       return (
         <button
           type="button"
+          disabled={disabled}
           onClick={() => {
             triggerButtonFeedback('soft');
             localMusicPlayer.play();
           }}
-          className={`inline-flex items-center justify-center gap-1.5 rounded-full border bg-black/88 font-extrabold tracking-[0.08em] text-white uppercase shadow-lg transition-all hover:bg-neutral-900 active:scale-95 cursor-pointer ${
+          className={`inline-flex items-center justify-center gap-1.5 rounded-full border bg-black/88 font-extrabold tracking-[0.08em] text-white uppercase shadow-lg transition-all hover:bg-neutral-900 active:scale-95 disabled:pointer-events-none disabled:opacity-45 cursor-pointer ${
             compact
               ? 'h-[24px] max-w-[190px] px-2.5 text-[9px]'
               : 'h-[36px] max-w-[240px] px-3.5 text-[10px] sm:h-[40px] sm:text-[11px]'
@@ -352,12 +356,13 @@ export function LedSpectrumMeter({
       <div className={`flex w-full items-center justify-center gap-1.5 ${className}`}>
         <button
           type="button"
+          disabled={disabled}
           onClick={() => {
             triggerButtonFeedback('soft');
             localMusicPlayer.togglePlayPause();
           }}
           aria-label="Metti in pausa musica locale"
-          className={`flex shrink-0 items-center justify-center rounded-full border border-white/20 bg-black/90 text-white active:scale-95 cursor-pointer ${
+          className={`flex shrink-0 items-center justify-center rounded-full border border-white/20 bg-black/90 text-white active:scale-95 disabled:pointer-events-none disabled:opacity-45 cursor-pointer ${
             compact ? 'h-[24px] w-[24px]' : 'h-[34px] w-[34px] sm:h-[38px] sm:w-[38px]'
           }`}
         >
@@ -366,6 +371,7 @@ export function LedSpectrumMeter({
 
         <button
           type="button"
+          disabled={disabled}
           onClick={handleToggleColorMode}
           data-testid="led-spectrum-meter"
           aria-label={
@@ -374,7 +380,7 @@ export function LedSpectrumMeter({
               : 'VU meter monocolore fase — tocca per passare a multicolore'
           }
           title={isColorful ? 'Passa a VU meter monocolore' : 'Passa a VU meter multicolore'}
-          className={`flex items-center justify-center overflow-hidden rounded-xl border bg-black/92 shadow-[0_4px_18px_rgba(0,0,0,0.75)] transition-all active:scale-95 cursor-pointer ${
+          className={`flex items-center justify-center overflow-hidden rounded-xl border bg-black/92 shadow-[0_4px_18px_rgba(0,0,0,0.75)] transition-all active:scale-95 disabled:pointer-events-none disabled:opacity-45 cursor-pointer ${
             compact
               ? 'h-[24px] [@media(orientation:landscape)_and_(max-height:520px)]:h-[18px] w-full max-w-[140px] px-2 py-1'
               : 'h-[42px] w-full max-w-[200px] px-2.5 py-1.5 sm:h-[48px] sm:max-w-[240px]'
@@ -389,12 +395,13 @@ export function LedSpectrumMeter({
         {musicSnap.tracks.length > 1 && (
           <button
             type="button"
+            disabled={disabled}
             onClick={() => {
               triggerButtonFeedback('soft');
               localMusicPlayer.nextTrack(true);
             }}
             aria-label="Brano successivo"
-            className={`flex shrink-0 items-center justify-center rounded-full border border-white/20 bg-black/90 text-white active:scale-95 cursor-pointer ${
+            className={`flex shrink-0 items-center justify-center rounded-full border border-white/20 bg-black/90 text-white active:scale-95 disabled:pointer-events-none disabled:opacity-45 cursor-pointer ${
               compact ? 'h-[24px] w-[24px]' : 'h-[34px] w-[34px] sm:h-[38px] sm:w-[38px]'
             }`}
           >
@@ -412,6 +419,7 @@ export function LedSpectrumMeter({
   return (
     <button
       type="button"
+      disabled={disabled}
       onClick={handleToggleColorMode}
       data-testid="led-spectrum-meter"
       aria-label={
@@ -420,7 +428,7 @@ export function LedSpectrumMeter({
           : 'VU meter monocolore fase — tocca per passare a multicolore'
       }
       title={isColorful ? 'Passa a VU meter monocolore' : 'Passa a VU meter multicolore'}
-      className={`flex items-center justify-center overflow-hidden rounded-xl border bg-black/92 shadow-[0_4px_18px_rgba(0,0,0,0.75)] transition-all active:scale-95 cursor-pointer ${
+      className={`flex items-center justify-center overflow-hidden rounded-xl border bg-black/92 shadow-[0_4px_18px_rgba(0,0,0,0.75)] transition-all active:scale-95 disabled:pointer-events-none disabled:opacity-45 cursor-pointer ${
         compact
           ? 'h-[24px] [@media(orientation:landscape)_and_(max-height:520px)]:h-[18px] w-full max-w-[190px] px-2 py-1'
           : 'h-[42px] w-full max-w-[240px] px-2.5 py-1.5 sm:h-[48px] sm:max-w-[290px]'

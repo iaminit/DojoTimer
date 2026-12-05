@@ -55,6 +55,7 @@ interface MockAudioCtxTracker {
   optionsReceived: AudioContextOptions | undefined;
   createMediaElementSourceCalls: number;
   createMediaStreamSourceCalls: number;
+  closeCalls: number;
   gains: FakeGainNode[];
   compressors: FakeCompressorNode[];
   analysers: FakeAnalyserNode[];
@@ -68,6 +69,7 @@ function createFakeAudioContextClass(): {
     optionsReceived: undefined,
     createMediaElementSourceCalls: 0,
     createMediaStreamSourceCalls: 0,
+    closeCalls: 0,
     gains: [],
     compressors: [],
     analysers: [],
@@ -84,6 +86,12 @@ function createFakeAudioContextClass(): {
 
     resume() {
       this.state = 'running';
+      return Promise.resolve();
+    }
+
+    close() {
+      this.state = 'closed';
+      tracker.closeCalls += 1;
       return Promise.resolve();
     }
 
@@ -261,5 +269,61 @@ describe('LocalMusicPlayer zero-distortion routing', () => {
       isNativePlatform: () => true,
     };
     expect(isNativeAndroidRuntime()).toBe(true);
+  });
+
+  it('completes ducking and unducking volume changes when tab is hidden or rAF is throttled, and closes AudioContext on dispose', () => {
+    vi.useFakeTimers();
+    try {
+      const { AudioContextClass, tracker } = createFakeAudioContextClass();
+      mockWin.AudioContext = AudioContextClass;
+      mockWin.setTimeout = globalThis.setTimeout.bind(globalThis);
+      mockWin.clearTimeout = globalThis.clearTimeout.bind(globalThis);
+      // Simulate frozen rAF (background tab / screen off) that never fires its callback
+      mockWin.requestAnimationFrame = vi.fn(() => 1);
+      mockWin.cancelAnimationFrame = vi.fn();
+
+      const fakeStream = {
+        getAudioTracks: () => [{ readyState: 'live' }],
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+      } as unknown as MediaStream;
+
+      vi.stubGlobal(
+        'Audio',
+        class extends FakeHtmlAudioElement {
+          constructor() {
+            super();
+            this.captureStream = () => fakeStream;
+            createdAudio = this;
+          }
+        },
+      );
+
+      // 1) Hidden document: volume updates synchronously without waiting for rAF
+      vi.stubGlobal('document', { visibilityState: 'hidden' });
+      const player = new LocalMusicPlayer();
+      const file = new File(['mp3data'], 'bg-track.mp3', { type: 'audio/mpeg' });
+      player.addFiles([file], true);
+      expect(createdAudio?.volume).toBeCloseTo(0.85, 5);
+
+      player.duck(500);
+      expect(createdAudio?.volume).toBeLessThan(0.25);
+      vi.advanceTimersByTime(600);
+      expect(createdAudio?.volume).toBeCloseTo(0.85, 5);
+
+      // 2) Visible document where rAF freezes mid-ramp: fallback timer still completes volume change
+      vi.stubGlobal('document', { visibilityState: 'visible' });
+      player.duck(400);
+      vi.advanceTimersByTime(250);
+      expect(createdAudio?.volume).toBeLessThan(0.25);
+
+      vi.advanceTimersByTime(700);
+      expect(createdAudio?.volume).toBeCloseTo(0.85, 5);
+
+      player.dispose();
+      expect(tracker.closeCalls).toBe(1);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

@@ -74,6 +74,7 @@ export function RoundDurationWheelModal({
   const dialogRef = useRef<HTMLDivElement | null>(null);
   const closeBtnRef = useRef<HTMLButtonElement | null>(null);
   const dialRef = useRef<HTMLDivElement | null>(null);
+  const activePointerIdRef = useRef<number | null>(null);
   const unwrappedAngleRef = useRef<number>(wheelSecondsToAngleDeg(selectedSeconds, mode));
   const prevPointerDegRef = useRef<number | null>(null);
   const lastEmittedSecRef = useRef<number>(selectedSeconds);
@@ -84,6 +85,7 @@ export function RoundDurationWheelModal({
     setSelectedSeconds(quantized);
     unwrappedAngleRef.current = wheelSecondsToAngleDeg(quantized, mode);
     lastEmittedSecRef.current = quantized;
+    activePointerIdRef.current = null;
     prevPointerDegRef.current = null;
     setIsDragging(false);
   }, [initialSeconds, isOpen, mode]);
@@ -121,6 +123,7 @@ export function RoundDurationWheelModal({
 
   const handleDialPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if (e.button !== 0) return;
+    if (activePointerIdRef.current !== null) return;
     const el = dialRef.current;
     if (!el) return;
     const rect = el.getBoundingClientRect();
@@ -133,7 +136,12 @@ export function RoundDurationWheelModal({
     }
 
     soundEngine.unlock();
-    e.currentTarget.setPointerCapture(e.pointerId);
+    activePointerIdRef.current = e.pointerId;
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {
+      // Ignore pointer capture errors on synthetic or unsupported events
+    }
     setIsDragging(true);
 
     const rawDeg = pointerToClockwiseAngleDeg(e.clientX, e.clientY, centerX, centerY);
@@ -145,6 +153,7 @@ export function RoundDurationWheelModal({
 
   const handleDialPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
     if (prevPointerDegRef.current === null) return;
+    if (activePointerIdRef.current !== null && e.pointerId !== activePointerIdRef.current) return;
     const el = dialRef.current;
     if (!el) return;
     const rect = el.getBoundingClientRect();
@@ -164,8 +173,16 @@ export function RoundDurationWheelModal({
     commitSeconds(nextSec);
   };
 
-  const handleDialPointerEnd = () => {
-    if (prevPointerDegRef.current === null) return;
+  const handleDialPointerEnd = (e?: React.PointerEvent<HTMLDivElement>) => {
+    if (
+      e !== undefined &&
+      activePointerIdRef.current !== null &&
+      e.pointerId !== activePointerIdRef.current
+    ) {
+      return;
+    }
+    if (prevPointerDegRef.current === null && activePointerIdRef.current === null) return;
+    activePointerIdRef.current = null;
     prevPointerDegRef.current = null;
     setIsDragging(false);
     unwrappedAngleRef.current = wheelSecondsToAngleDeg(selectedSeconds, mode);
@@ -230,6 +247,7 @@ export function RoundDurationWheelModal({
           onPointerMove={handleDialPointerMove}
           onPointerUp={handleDialPointerEnd}
           onPointerCancel={handleDialPointerEnd}
+          onLostPointerCapture={handleDialPointerEnd}
           className="relative mx-auto aspect-square w-[min(78vw,46dvh,310px)] touch-none select-none cursor-grab active:cursor-grabbing [@media(orientation:landscape)_and_(max-height:520px)]:col-start-1 [@media(orientation:landscape)_and_(max-height:520px)]:row-span-3 [@media(orientation:landscape)_and_(max-height:520px)]:row-start-1 [@media(orientation:landscape)_and_(max-height:520px)]:w-[min(40vw,68dvh,230px)]"
         >
           <svg viewBox={`0 0 ${SVG_SIZE} ${SVG_SIZE}`} className="h-full w-full overflow-visible">

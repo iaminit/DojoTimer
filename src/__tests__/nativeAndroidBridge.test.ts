@@ -17,6 +17,8 @@ import {
   subscribeAndroidPipMode,
   syncNativeTimerState,
 } from '../services/nativeAndroid';
+import { DEFAULT_DISPLAY_SETTINGS } from '../services/storage';
+import { resolveDiscretePhaseColorHex } from '../utils/themePalette';
 
 describe('nativeAndroid PiP, tray notification, audio ducking & volume bridge', () => {
   const originalWindowDesc = Object.getOwnPropertyDescriptor(globalThis, 'window');
@@ -143,6 +145,72 @@ describe('nativeAndroid PiP, tray notification, audio ducking & volume bridge', 
       0,
       '#FFD600',
     );
+  });
+
+  it('avoids native notification spam during WORK/REST smoothstep color transitions by using discrete phase colors', () => {
+    const autoSettings = { ...DEFAULT_DISPLAY_SETTINGS, colorMode: 'AUTO' as const };
+    // Smoothstep window around WORK 1/3 boundary (0.303 .. 0.363)
+    const beforeBoundary = [0.305, 0.315, 0.325, 0.332].map((p) =>
+      resolveDiscretePhaseColorHex('WORK', autoSettings, 'JUDO', p),
+    );
+    expect(beforeBoundary).toEqual(['#00E676', '#00E676', '#00E676', '#00E676']);
+
+    const afterBoundary = [0.334, 0.345, 0.36, 0.65].map((p) =>
+      resolveDiscretePhaseColorHex('WORK', autoSettings, 'JUDO', p),
+    );
+    expect(afterBoundary).toEqual(['#FF9100', '#FF9100', '#FF9100', '#FF9100']);
+
+    expect(resolveDiscretePhaseColorHex('WORK', autoSettings, 'JUDO', 0.67)).toBe('#FF3B30');
+    expect(resolveDiscretePhaseColorHex('REST', autoSettings, 'JUDO', 0.48)).toBe('#2979FF');
+    expect(resolveDiscretePhaseColorHex('REST', autoSettings, 'JUDO', 0.52)).toBe('#00E5FF');
+
+    // Feeding discrete colors into syncNativeTimerState emits only once before boundary and once after
+    expect(
+      syncNativeTimerState(
+        {
+          active: true,
+          running: true,
+          paused: false,
+          phaseLabel: 'RANDORI',
+          roundLabel: 'Round 1 / 6',
+          timeText: '02:02',
+          remainingMs: 122_000,
+          colorHex: beforeBoundary[0],
+        },
+        20_000,
+      ),
+    ).toBe(true);
+    expect(
+      syncNativeTimerState(
+        {
+          active: true,
+          running: true,
+          paused: false,
+          phaseLabel: 'RANDORI',
+          roundLabel: 'Round 1 / 6',
+          timeText: '02:01',
+          remainingMs: 121_000,
+          colorHex: beforeBoundary[3],
+        },
+        21_000,
+      ),
+    ).toBe(false);
+    expect(
+      syncNativeTimerState(
+        {
+          active: true,
+          running: true,
+          paused: false,
+          phaseLabel: 'RANDORI',
+          roundLabel: 'Round 1 / 6',
+          timeText: '02:00',
+          remainingMs: 120_000,
+          colorHex: afterBoundary[0],
+        },
+        22_000,
+      ),
+    ).toBe(true);
+    expect(syncMock).toHaveBeenCalledTimes(2);
   });
 
   it('notifies PiP subscribers and executes registered native Play/Pause callback', () => {

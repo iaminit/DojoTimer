@@ -451,4 +451,99 @@ describe('sound playback and cancellation', () => {
     engine.playWarningBell();
     expect(context.sources).toHaveLength(1);
   });
+
+  it('buffers Round-1 gong visual cue and replays recent START_GONG impact for late-mounting timer UI', async () => {
+    engine.unlock();
+    await settle();
+    vi.useFakeTimers();
+    window.setTimeout = setTimeout;
+    window.clearTimeout = clearTimeout;
+
+    engine.setMode('GONG_ONLY');
+    // Simulates starting Round 1 (prepSeconds = 0) before MinimalTimerScreen / GongVideoBackdrop mount
+    engine.playHajime();
+
+    vi.advanceTimersByTime(50);
+
+    const visualCues: Array<{ msUntilGong: number; roundKey?: string }> = [];
+    const unsubVisual = engine.subscribeGongVisualCue((cue) => visualCues.push(cue));
+    expect(visualCues).toHaveLength(1);
+    expect(visualCues[0].msUntilGong).toBe(0);
+
+    // Late-mounting MinimalTimerScreen opts in to replay recent START_GONG; default subscribers do not double-fire
+    const replayedImpacts: string[] = [];
+    const nonReplayedImpacts: string[] = [];
+    const unsubReplay = engine.subscribeSoundImpact((event) => replayedImpacts.push(event), {
+      replayRecentStartGongMs: 400,
+    });
+    const unsubDefault = engine.subscribeSoundImpact((event) => nonReplayedImpacts.push(event));
+    expect(replayedImpacts).toEqual(['START_GONG']);
+    expect(nonReplayedImpacts).toEqual([]);
+
+    // Cancelling clears buffered cues and impacts
+    engine.stopAllVoice();
+    engine.cancelGongVisual();
+    const afterCancelImpacts: string[] = [];
+    const unsubAfterCancel = engine.subscribeSoundImpact((event) => afterCancelImpacts.push(event), {
+      replayRecentStartGongMs: 400,
+    });
+    expect(afterCancelImpacts).toEqual([]);
+
+    unsubVisual();
+    unsubReplay();
+    unsubDefault();
+    unsubAfterCancel();
+  });
+
+  it('drops stale suspended AudioContext playback after >400ms delay and plays promptly resumed audio', async () => {
+    engine.unlock();
+    await settle();
+    vi.useFakeTimers();
+    window.setTimeout = setTimeout;
+    window.clearTimeout = clearTimeout;
+
+    let resolveResume!: () => void;
+    context.state = 'suspended';
+    context.resume = vi.fn(
+      () =>
+        new Promise<void>((resolve) => {
+          resolveResume = () => {
+            context.state = 'running';
+            resolve();
+          };
+        }),
+    );
+
+    context.sources.length = 0;
+    engine.setMode('GONG_ONLY');
+    engine.playWarningBell();
+    expect(context.sources).toHaveLength(0);
+
+    // Resuming 600ms later must discard the stale bell instead of blasting late audio
+    vi.advanceTimersByTime(600);
+    resolveResume();
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(context.sources).toHaveLength(0);
+
+    // Resuming promptly (<400ms) plays the bell cleanly
+    context.state = 'suspended';
+    context.resume = vi.fn(
+      () =>
+        new Promise<void>((resolve) => {
+          resolveResume = () => {
+            context.state = 'running';
+            resolve();
+          };
+        }),
+    );
+    engine.playWarningBell();
+    expect(context.sources).toHaveLength(0);
+
+    vi.advanceTimersByTime(80);
+    resolveResume();
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(context.sources).toHaveLength(1);
+  });
 });

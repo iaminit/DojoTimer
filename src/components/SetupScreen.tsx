@@ -63,7 +63,7 @@ interface SetupScreenProps {
   onLoadProgram: (program: WorkoutProgram) => void;
   onImportPrograms: (jsonText: string) => ImportProgramsResult;
   onSavePrograms: (next: WorkoutProgram[], selectProgramId?: string) => void;
-  onRestoreDefaults: () => void;
+  onRestoreDefaults: () => number | void;
 }
 
 type SetupView = 'SETTINGS' | 'PROGRAMS';

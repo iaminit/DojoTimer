@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import {
   ArrowLeft,
-  Check,
   Copy,
   Download,
   MoreHorizontal,
@@ -23,7 +22,6 @@ import {
   MAX_IMPORT_JSON_BYTES,
   MAX_STORED_PROGRAMS,
   type ImportProgramsResult,
-  sanitizeTextInput,
 } from '../../services/storage';
 import type { DisciplineMode, WorkoutProgram } from '../../types/timer';
 import { calculateTotalDurationSeconds, formatMMSS } from '../../utils/formatTime';
@@ -48,7 +46,7 @@ interface SavedProgramsViewProps {
   onLoadProgram: (program: WorkoutProgram) => void;
   onImportPrograms: (jsonText: string) => ImportProgramsResult;
   onSavePrograms: (next: WorkoutProgram[], selectProgramId?: string) => void;
-  onRestoreDefaults: () => void;
+  onRestoreDefaults: () => number | void;
 }
 
 const TAB_ORDER: readonly DisciplineMode[] = ['JUDO', 'BJJ'];
@@ -73,8 +71,6 @@ export function SavedProgramsView({
   const [editingDraft, setEditingDraft] = useState<ProgramDraft | null>(() =>
     initialEditingProgram ? programToDraft(initialEditingProgram) : null,
   );
-  const [renamingId, setRenamingId] = useState<string | null>(null);
-  const [renameValue, setRenameValue] = useState('');
   const [expandedActionsId, setExpandedActionsId] = useState<string | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState<{
@@ -105,10 +101,6 @@ export function SavedProgramsView({
       }
       if (confirmDeleteId !== null) {
         setConfirmDeleteId(null);
-        return true;
-      }
-      if (renamingId !== null) {
-        setRenamingId(null);
         return true;
       }
       if (expandedActionsId !== null) {
@@ -156,18 +148,15 @@ export function SavedProgramsView({
     onClearInitialEditingProgram?.();
   };
 
-  const handleCommitRename = (program: WorkoutProgram) => {
-    const clean = sanitizeTextInput(renameValue, 80);
-    if (!clean) {
-      setRenamingId(null);
-      return;
-    }
-    const updated = programs.map((p) =>
-      p.id === program.id ? { ...p, name: clean, updatedAt: Date.now() } : p,
-    );
-    onSavePrograms(updated);
-    setRenamingId(null);
-    setStatusMessage({ type: 'ok', text: `Rinominato in "${clean}".` });
+  const handleRestoreDefaultsClick = () => {
+    const restoredCount = onRestoreDefaults();
+    setStatusMessage({
+      type: 'ok',
+      text:
+        restoredCount === 0
+          ? 'I preset Judo e BJJ sono già presenti.'
+          : 'Preset Judo e BJJ predefiniti ripristinati.',
+    });
   };
 
   const handleDuplicate = (program: WorkoutProgram) => {
@@ -310,13 +299,7 @@ export function SavedProgramsView({
 
             <button
               type="button"
-              onClick={() => {
-                onRestoreDefaults();
-                setStatusMessage({
-                  type: 'ok',
-                  text: 'Preset Judo e BJJ predefiniti ripristinati.',
-                });
-              }}
+              onClick={handleRestoreDefaultsClick}
               className="flex min-h-[44px] items-center gap-1.5 whitespace-nowrap rounded-xl border border-white/15 bg-neutral-950 px-3 text-xs font-semibold tracking-wider text-slate-300 uppercase hover:text-white cursor-pointer"
               title="Ripristina i preset predefiniti Judo e BJJ"
             >
@@ -347,7 +330,6 @@ export function SavedProgramsView({
                 onClick={() => {
                   setSelectedTab(tabKey);
                   setEditingDraft(null);
-                  setRenamingId(null);
                   setExpandedActionsId(null);
                   setConfirmDeleteId(null);
                 }}
@@ -433,7 +415,7 @@ export function SavedProgramsView({
               </button>
               <button
                 type="button"
-                onClick={onRestoreDefaults}
+                onClick={handleRestoreDefaultsClick}
                 className="min-h-[48px] rounded-xl border border-white/25 bg-neutral-900 px-5 text-xs font-bold tracking-wider text-white uppercase cursor-pointer"
               >
                 Ripristina Default
@@ -447,7 +429,6 @@ export function SavedProgramsView({
               const repeatCount = normalizeRepeatCount(prog.repeatCount);
               const isInfinite = repeatCount === INFINITE_REPEAT_COUNT;
               const totalSec = calculateTotalDurationSeconds(prog);
-              const isRenaming = renamingId === prog.id;
 
               return (
                 <div
@@ -459,199 +440,161 @@ export function SavedProgramsView({
                   }}
                 >
                   <div className="flex items-start justify-between gap-2">
-                    {isRenaming ? (
-                      <div className="flex flex-1 items-center gap-2">
-                        <input
-                          type="text"
-                          enterKeyHint="done"
-                          value={renameValue}
-                          maxLength={80}
-                          autoFocus
-                          onChange={(e) => setRenameValue(e.target.value)}
-                          onKeyDown={(e) => {
-                            if (e.key === 'Enter') handleCommitRename(prog);
-                            if (e.key === 'Escape') setRenamingId(null);
-                          }}
-                          className="min-h-[44px] flex-1 rounded-lg border border-yellow-400 bg-neutral-900 px-3 text-base font-bold text-white outline-none"
-                        />
-                        <button
-                          type="button"
-                          onClick={() => handleCommitRename(prog)}
-                          className="flex h-11 w-11 items-center justify-center rounded-lg bg-emerald-500 text-black cursor-pointer"
-                          aria-label="Conferma rinomina"
-                        >
-                          <Check className="h-4 w-4" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setRenamingId(null)}
-                          className="flex h-11 w-11 items-center justify-center rounded-lg border border-white/20 text-slate-300 cursor-pointer"
-                          aria-label="Annulla rinomina"
-                        >
-                          <X className="h-4 w-4" />
-                        </button>
+                    <div className="flex flex-1 flex-col items-start text-left">
+                      <span className="text-base font-bold text-white sm:text-lg">
+                        {prog.name}
+                      </span>
+                      <div className="tabular-digits mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-slate-300">
+                        <span>
+                          <strong style={{ color: theme.hex }}>{prog.rounds}</strong> Round
+                        </span>
+                        <span>
+                          Lavoro <strong>{formatMMSS(prog.workSeconds)}</strong>
+                        </span>
+                        <span>
+                          Riposo{' '}
+                          <strong style={{ color: '#00E5FF' }}>
+                            {formatMMSS(prog.restSeconds)}
+                          </strong>
+                        </span>
+                        <span>
+                          Prep{' '}
+                          <strong>
+                            {prog.prepSeconds === 0 ? 'OFF' : `${prog.prepSeconds}s`}
+                          </strong>
+                        </span>
+                        <span>
+                          Preavv{' '}
+                          <strong>
+                            {prog.warningSeconds === 0 ? 'OFF' : `${prog.warningSeconds}s`}
+                          </strong>
+                        </span>
+                        {repeatCount !== 1 && (
+                          <span>
+                            Ripet.{' '}
+                            <strong style={{ color: theme.hex }}>
+                              {isInfinite ? '∞' : `${repeatCount}×`}
+                            </strong>
+                          </span>
+                        )}
                       </div>
-                    ) : (
-                      <>
-                        <div className="flex flex-1 flex-col items-start text-left">
-                          <span className="text-base font-bold text-white sm:text-lg">
-                            {prog.name}
-                          </span>
-                          <div className="tabular-digits mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-slate-300">
-                            <span>
-                              <strong style={{ color: theme.hex }}>{prog.rounds}</strong> Round
-                            </span>
-                            <span>
-                              Lavoro <strong>{formatMMSS(prog.workSeconds)}</strong>
-                            </span>
-                            <span>
-                              Riposo{' '}
-                              <strong style={{ color: '#00E5FF' }}>
-                                {formatMMSS(prog.restSeconds)}
-                              </strong>
-                            </span>
-                            <span>
-                              Prep{' '}
-                              <strong>
-                                {prog.prepSeconds === 0 ? 'OFF' : `${prog.prepSeconds}s`}
-                              </strong>
-                            </span>
-                            <span>
-                              Preavv{' '}
-                              <strong>
-                                {prog.warningSeconds === 0 ? 'OFF' : `${prog.warningSeconds}s`}
-                              </strong>
-                            </span>
-                            {repeatCount !== 1 && (
-                              <span>
-                                Ripet.{' '}
-                                <strong style={{ color: theme.hex }}>
-                                  {isInfinite ? '∞' : `${repeatCount}×`}
-                                </strong>
-                              </span>
-                            )}
-                          </div>
-                        </div>
+                    </div>
 
-                        <div className="flex shrink-0 flex-col items-end">
-                          <span className="text-[10px] font-bold tracking-wider text-slate-400 uppercase">
-                            {isInfinite ? 'Ciclo' : 'Totale'}
-                          </span>
-                          <span
-                            className="tabular-digits text-sm font-bold"
-                            style={{ color: theme.hex }}
-                          >
-                            {isInfinite ? '∞' : formatMMSS(totalSec)}
-                          </span>
-                          {isInfinite && (
-                            <span className="tabular-digits text-[10px] font-semibold text-slate-400">
-                              {formatMMSS(totalSec)}
-                            </span>
-                          )}
-                        </div>
-                      </>
-                    )}
+                    <div className="flex shrink-0 flex-col items-end">
+                      <span className="text-[10px] font-bold tracking-wider text-slate-400 uppercase">
+                        {isInfinite ? 'Ciclo' : 'Totale'}
+                      </span>
+                      <span
+                        className="tabular-digits text-sm font-bold"
+                        style={{ color: theme.hex }}
+                      >
+                        {isInfinite ? '∞' : formatMMSS(totalSec)}
+                      </span>
+                      {isInfinite && (
+                        <span className="tabular-digits text-[10px] font-semibold text-slate-400">
+                          {formatMMSS(totalSec)}
+                        </span>
+                      )}
+                    </div>
                   </div>
 
-                  {!isRenaming && (
-                    <div className="flex flex-col gap-2 border-t border-white/10 pt-2.5">
-                      <div className="flex items-center justify-between gap-2">
+                  <div className="flex flex-col gap-2 border-t border-white/10 pt-2.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <button
+                        type="button"
+                        onClick={() => onStartProgram(prog)}
+                        className="flex min-h-[44px] flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-4 text-xs font-extrabold tracking-wider text-black uppercase transition-transform active:scale-95 cursor-pointer"
+                        style={{ backgroundColor: theme.hex }}
+                      >
+                        <Play className="h-4 w-4 shrink-0 fill-current" />
+                        <span>AVVIA</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setExpandedActionsId(null);
+                          setEditingDraft(programToDraft(prog));
+                        }}
+                        className="flex min-h-[44px] items-center gap-1.5 whitespace-nowrap rounded-xl border border-white/20 bg-black px-3.5 text-xs font-bold tracking-wider text-white uppercase hover:border-white/45 active:scale-95 cursor-pointer"
+                        title="Modifica nome e parametri"
+                      >
+                        <Pencil className="h-3.5 w-3.5 shrink-0" />
+                        <span>Modifica</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setConfirmDeleteId(null);
+                          setExpandedActionsId((prev) => (prev === prog.id ? null : prog.id));
+                        }}
+                        aria-expanded={expandedActionsId === prog.id}
+                        aria-label={`Altre azioni per ${prog.name}`}
+                        title="Altre azioni"
+                        className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border transition-colors active:scale-95 cursor-pointer ${
+                          expandedActionsId === prog.id
+                            ? 'border-white/55 bg-white/10 text-white'
+                            : 'border-white/20 bg-black text-slate-300 hover:border-white/45 hover:text-white'
+                        }`}
+                      >
+                        <MoreHorizontal className="h-5 w-5" />
+                      </button>
+                    </div>
+
+                    {expandedActionsId === prog.id && (
+                      <div className="grid grid-cols-3 gap-1.5 rounded-xl border border-white/10 bg-black/80 p-1.5">
                         <button
                           type="button"
-                          onClick={() => onStartProgram(prog)}
-                          className="flex min-h-[44px] flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-4 text-xs font-extrabold tracking-wider text-black uppercase transition-transform active:scale-95 cursor-pointer"
-                          style={{ backgroundColor: theme.hex }}
+                          onClick={() => {
+                            setExpandedActionsId(null);
+                            onLoadProgram(prog);
+                          }}
+                          className="flex min-h-[42px] items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-white/15 bg-neutral-950 px-2 text-[11px] font-bold tracking-wider text-white uppercase hover:border-white/40 cursor-pointer"
+                          title="Carica i parametri nei settaggi principali"
                         >
-                          <Play className="h-4 w-4 shrink-0 fill-current" />
-                          <span>AVVIA</span>
+                          <SlidersHorizontal className="h-3.5 w-3.5 shrink-0" />
+                          <span>Carica</span>
                         </button>
 
                         <button
                           type="button"
                           onClick={() => {
                             setExpandedActionsId(null);
-                            setEditingDraft(programToDraft(prog));
+                            handleDuplicate(prog);
                           }}
-                          className="flex min-h-[44px] items-center gap-1.5 whitespace-nowrap rounded-xl border border-white/20 bg-black px-3.5 text-xs font-bold tracking-wider text-white uppercase hover:border-white/45 active:scale-95 cursor-pointer"
-                          title="Modifica nome e parametri"
+                          className="flex min-h-[42px] items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-white/15 bg-neutral-950 px-2 text-[11px] font-bold tracking-wider text-white uppercase hover:border-white/40 cursor-pointer"
+                          aria-label={`Duplica ${prog.name}`}
                         >
-                          <Pencil className="h-3.5 w-3.5 shrink-0" />
-                          <span>Modifica</span>
+                          <Copy className="h-3.5 w-3.5 shrink-0" />
+                          <span>Duplica</span>
                         </button>
 
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setConfirmDeleteId(null);
-                            setExpandedActionsId((prev) => (prev === prog.id ? null : prog.id));
-                          }}
-                          aria-expanded={expandedActionsId === prog.id}
-                          aria-label={`Altre azioni per ${prog.name}`}
-                          title="Altre azioni"
-                          className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border transition-colors active:scale-95 cursor-pointer ${
-                            expandedActionsId === prog.id
-                              ? 'border-white/55 bg-white/10 text-white'
-                              : 'border-white/20 bg-black text-slate-300 hover:border-white/45 hover:text-white'
-                          }`}
-                        >
-                          <MoreHorizontal className="h-5 w-5" />
-                        </button>
+                        {confirmDeleteId === prog.id ? (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setExpandedActionsId(null);
+                              handleDelete(prog.id);
+                            }}
+                            className="flex min-h-[42px] items-center justify-center whitespace-nowrap rounded-lg bg-red-600 px-2 text-[11px] font-extrabold tracking-wider text-white uppercase cursor-pointer"
+                          >
+                            Conferma
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => setConfirmDeleteId(prog.id)}
+                            className="flex min-h-[42px] items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-red-500/35 bg-red-500/12 px-2 text-[11px] font-bold tracking-wider text-red-300 uppercase hover:bg-red-500/25 cursor-pointer"
+                            aria-label={`Elimina ${prog.name}`}
+                          >
+                            <Trash2 className="h-3.5 w-3.5 shrink-0" />
+                            <span>Elimina</span>
+                          </button>
+                        )}
                       </div>
-
-                      {expandedActionsId === prog.id && (
-                        <div className="grid grid-cols-3 gap-1.5 rounded-xl border border-white/10 bg-black/80 p-1.5">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setExpandedActionsId(null);
-                              onLoadProgram(prog);
-                            }}
-                            className="flex min-h-[42px] items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-white/15 bg-neutral-950 px-2 text-[11px] font-bold tracking-wider text-white uppercase hover:border-white/40 cursor-pointer"
-                            title="Carica i parametri nei settaggi principali"
-                          >
-                            <SlidersHorizontal className="h-3.5 w-3.5 shrink-0" />
-                            <span>Carica</span>
-                          </button>
-
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setExpandedActionsId(null);
-                              handleDuplicate(prog);
-                            }}
-                            className="flex min-h-[42px] items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-white/15 bg-neutral-950 px-2 text-[11px] font-bold tracking-wider text-white uppercase hover:border-white/40 cursor-pointer"
-                            aria-label={`Duplica ${prog.name}`}
-                          >
-                            <Copy className="h-3.5 w-3.5 shrink-0" />
-                            <span>Duplica</span>
-                          </button>
-
-                          {confirmDeleteId === prog.id ? (
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setExpandedActionsId(null);
-                                handleDelete(prog.id);
-                              }}
-                              className="flex min-h-[42px] items-center justify-center whitespace-nowrap rounded-lg bg-red-600 px-2 text-[11px] font-extrabold tracking-wider text-white uppercase cursor-pointer"
-                            >
-                              Conferma
-                            </button>
-                          ) : (
-                            <button
-                              type="button"
-                              onClick={() => setConfirmDeleteId(prog.id)}
-                              className="flex min-h-[42px] items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-red-500/35 bg-red-500/12 px-2 text-[11px] font-bold tracking-wider text-red-300 uppercase hover:bg-red-500/25 cursor-pointer"
-                              aria-label={`Elimina ${prog.name}`}
-                            >
-                              <Trash2 className="h-3.5 w-3.5 shrink-0" />
-                              <span>Elimina</span>
-                            </button>
-                          )}
-                        </div>
-                      )}
-                    </div>
-                  )}
+                    )}
+                  </div>
                 </div>
               );
             })}

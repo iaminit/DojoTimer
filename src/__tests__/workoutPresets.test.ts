@@ -147,4 +147,46 @@ describe('WorkoutNameSelector slide terms & Home program slider helpers', () => 
       })?.action,
     ).toBe('updated');
   });
+
+  it('preserves config.workoutName when customName is empty or whitespace in Options save flow', () => {
+    const cfg: QuickSetupConfig = {
+      workSeconds: 180,
+      restSeconds: 60,
+      rounds: 5,
+      prepSeconds: 0,
+      warningSeconds: 15,
+      repeatCount: 1,
+      workoutName: 'Nagekomi',
+    };
+
+    const withEmptyCustom = upsertSavedProgramFromSetup([], {
+      discipline: 'JUDO',
+      config: cfg,
+      customName: '',
+      fallbackName: 'JUDO 5×03:00',
+      now: 1200,
+      idGenerator: () => 'id-empty-custom',
+    });
+    expect(withEmptyCustom?.savedProgram.name).toBe('Nagekomi');
+
+    const withSpacesCustom = upsertSavedProgramFromSetup([], {
+      discipline: 'JUDO',
+      config: cfg,
+      customName: '   ',
+      fallbackName: 'JUDO 5×03:00',
+      now: 1300,
+      idGenerator: () => 'id-spaces-custom',
+    });
+    expect(withSpacesCustom?.savedProgram.name).toBe('Nagekomi');
+
+    const withExplicitCustom = upsertSavedProgramFromSetup([], {
+      discipline: 'JUDO',
+      config: cfg,
+      customName: 'Gara Senior',
+      fallbackName: 'JUDO 5×03:00',
+      now: 1400,
+      idGenerator: () => 'id-explicit-custom',
+    });
+    expect(withExplicitCustom?.savedProgram.name).toBe('Gara Senior');
+  });
 });

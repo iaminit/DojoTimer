@@ -1,11 +1,29 @@
 import { useEffect, useRef, type RefObject } from 'react';
 import { cycleDialogFocusIndex } from '../utils/keyboardShortcuts';
 
+export type FocusableElement = HTMLElement | SVGElement;
+
 export const FOCUSABLE_SELECTOR =
   'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
-export function isElementVisibleForFocus(el: HTMLElement): boolean {
-  if (el.hasAttribute('disabled') || el.getAttribute('aria-hidden') === 'true' || el.hidden) {
+export function isFocusableDomElement(el: Element | null): el is FocusableElement {
+  if (!el) {
+    return false;
+  }
+  if (typeof HTMLElement !== 'undefined' && el instanceof HTMLElement) {
+    return true;
+  }
+  if (typeof SVGElement !== 'undefined' && el instanceof SVGElement) {
+    return true;
+  }
+  return typeof (el as { focus?: unknown }).focus === 'function';
+}
+
+export function isElementVisibleForFocus(el: FocusableElement): boolean {
+  if (el.hasAttribute('disabled') || el.getAttribute('aria-hidden') === 'true') {
+    return false;
+  }
+  if ('hidden' in el && el.hidden) {
     return false;
   }
   return el.getClientRects().length > 0;
@@ -32,7 +50,7 @@ export function useDialogFocusTrap({
   const fallbackRef = useRef(fallbackFocusRef);
   fallbackRef.current = fallbackFocusRef;
 
-  const previousFocusRef = useRef<HTMLElement | null>(null);
+  const previousFocusRef = useRef<FocusableElement | null>(null);
   const wasOpenRef = useRef(false);
 
   const restoreFocus = () => {
@@ -50,8 +68,9 @@ export function useDialogFocusTrap({
 
   useEffect(() => {
     if (isOpen) {
-      previousFocusRef.current =
-        document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      previousFocusRef.current = isFocusableDomElement(document.activeElement)
+        ? document.activeElement
+        : null;
       wasOpenRef.current = true;
 
       const initialTarget = initialFocusRef?.current;
@@ -61,7 +80,7 @@ export function useDialogFocusTrap({
         const container = containerRef.current;
         if (container) {
           const focusables = Array.from(
-            container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR),
+            container.querySelectorAll<FocusableElement>(FOCUSABLE_SELECTOR),
           ).filter(isElementVisibleForFocus);
           if (focusables.length > 0) {
             focusables[0].focus();
@@ -107,12 +126,14 @@ export function useDialogFocusTrap({
         const container = containerRef.current;
         if (!container) return;
         const focusables = Array.from(
-          container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR),
+          container.querySelectorAll<FocusableElement>(FOCUSABLE_SELECTOR),
         ).filter(isElementVisibleForFocus);
         if (focusables.length === 0) return;
 
         e.preventDefault();
-        const active = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+        const active = isFocusableDomElement(document.activeElement)
+          ? document.activeElement
+          : null;
         const currentIdx = active ? focusables.indexOf(active) : -1;
         const nextIdx = cycleDialogFocusIndex(currentIdx, focusables.length, e.shiftKey);
         focusables[nextIdx]?.focus();

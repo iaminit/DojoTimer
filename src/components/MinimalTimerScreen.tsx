@@ -97,7 +97,7 @@ interface MinimalTimerScreenProps {
   onTogglePause: () => void;
   onRestartCurrentRound?: (resumeAfter?: boolean) => void;
   onSkipForward?: (resumeAfter?: boolean) => void;
-  onSkipBackward?: (resumeAfter?: boolean) => void;
+  onSkipBackward?: (resumeAfter?: boolean, forcePreviousPhase?: boolean) => void;
   onRestartSession: (resumeAfter?: boolean) => void;
   onBeginRestScrub?: () => void;
   onScrubRestProgress?: (progress: number) => void;
@@ -416,7 +416,7 @@ export function MinimalTimerScreen({
     const shouldResume = wasRunningBeforeRoundMenuRef.current;
     wasRunningBeforeRoundMenuRef.current = false;
     setIsRoundMenuOpen(false);
-    onSkipBackward?.(shouldResume);
+    onSkipBackward?.(shouldResume, true);
   }, [onSkipBackward]);
 
   const handleSkipForwardAction = useCallback(() => {
@@ -576,12 +576,15 @@ export function MinimalTimerScreen({
   );
 
   useEffect(() => {
-    const unsubscribe = soundEngine.subscribeSoundImpact((event) => {
-      if (event === 'START_GONG') {
-        setGongRippleKey((prev) => prev + 1);
-      }
-      triggerImpactShake(event);
-    });
+    const unsubscribe = soundEngine.subscribeSoundImpact(
+      (event) => {
+        if (event === 'START_GONG') {
+          setGongRippleKey((prev) => prev + 1);
+        }
+        triggerImpactShake(event);
+      },
+      { replayRecentStartGongMs: 400 },
+    );
 
     return () => {
       unsubscribe();
@@ -1592,6 +1595,7 @@ export function MinimalTimerScreen({
             <LedSpectrumMeter
               mode={vuMeterMode}
               compact
+              disabled={isScreenLocked}
               accentHex={proPalette.hex}
               accentRgb={proPalette.rgb}
             />
@@ -1648,6 +1652,7 @@ export function MinimalTimerScreen({
           <div className="flex min-w-0 flex-1 items-center justify-center">
             <LedSpectrumMeter
               mode={vuMeterMode}
+              disabled={isScreenLocked}
               accentHex={activeAccentHex}
               accentRgb={activeAccentRgb}
             />

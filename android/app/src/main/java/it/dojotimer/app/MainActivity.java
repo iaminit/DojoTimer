@@ -75,7 +75,7 @@ public class MainActivity extends BridgeActivity {
   private String timerTimeText = "00:00";
   private long timerRemainingMs = 0L;
   private int timerAccentColor = Color.parseColor("#FFD600");
-  private String vuMeterMode = VU_MODE_LOCAL;
+  private volatile String vuMeterMode = VU_MODE_LOCAL;
   private boolean autoHighBrightnessEnabled = false;
   private boolean volumeKeyTogglePauseEnabled = false;
   private boolean activityVisible = false;
@@ -90,7 +90,7 @@ public class MainActivity extends BridgeActivity {
   private boolean foregroundServiceRunning = false;
 
   private AudioManager audioManager;
-  private DojoDigitalSpectrumEngine digitalSpectrumEngine;
+  private volatile DojoDigitalSpectrumEngine digitalSpectrumEngine;
   private AudioFocusRequest activeAudioFocusRequest;
   private ActivityResultLauncher<Intent> mediaProjectionLauncher;
   private final AtomicBoolean updateCheckInFlight = new AtomicBoolean(false);
@@ -802,11 +802,12 @@ public class MainActivity extends BridgeActivity {
             && "1ms.it".equalsIgnoreCase(host)
             && parsed.getUserInfo() == null
             && parsed.getPort() == -1
+            && parsed.getQuery() == null
+            && parsed.getFragment() == null
             && path != null
-            && path.startsWith("/timer/")
-            && path.endsWith(".apk")
+            && path.matches("^/timer/[A-Za-z0-9._-]+\\.apk$")
             && !path.contains("..")) {
-          return OFFICIAL_APK_URL;
+          return "https://1ms.it" + path;
         }
       } catch (RuntimeException ignored) {
         // Fallback below
@@ -952,13 +953,13 @@ public class MainActivity extends BridgeActivity {
 
     @JavascriptInterface
     public String getAudioSpectrumCsv() {
-      if (VU_MODE_CAPTURE.equals(vuMeterMode) && DojoAudioCaptureService.isCaptureActive()) {
+      String mode = vuMeterMode;
+      if (VU_MODE_CAPTURE.equals(mode) && DojoAudioCaptureService.isCaptureActive()) {
         return DojoAudioCaptureService.getLatestPacket();
       }
-      if (VU_MODE_SESSION.equals(vuMeterMode)
-          && digitalSpectrumEngine != null
-          && digitalSpectrumEngine.isRunning()) {
-        return digitalSpectrumEngine.getLatestPacket();
+      DojoDigitalSpectrumEngine engine = digitalSpectrumEngine;
+      if (VU_MODE_SESSION.equals(mode) && engine != null && engine.isRunning()) {
+        return engine.getLatestPacket();
       }
       return "0|";
     }

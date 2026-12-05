@@ -53,6 +53,7 @@ public final class DojoAudioCaptureService extends Service {
   private volatile AudioRecord activeRecord;
   private Thread captureThread;
   private volatile boolean running = false;
+  private volatile long activeSessionId = 0L;
 
   public static boolean isCaptureActive() {
     return captureActive;
@@ -136,6 +137,7 @@ public final class DojoAudioCaptureService extends Service {
     }
 
     stopCaptureResourcesOnly();
+    final long sessionId = ++activeSessionId;
 
     try {
       MediaProjectionManager mpm =
@@ -153,7 +155,9 @@ public final class DojoAudioCaptureService extends Service {
           new MediaProjection.Callback() {
             @Override
             public void onStop() {
-              teardownAndStop();
+              if (activeSessionId == sessionId) {
+                teardownAndStop();
+              }
             }
           },
           new Handler(Looper.getMainLooper()));
@@ -168,20 +172,22 @@ public final class DojoAudioCaptureService extends Service {
           new Thread(
               () -> {
                 Process.setThreadPriority(Process.THREAD_PRIORITY_AUDIO);
-                runDigitalCaptureLoop(projection);
+                runDigitalCaptureLoop(projection, sessionId);
               },
               "DojoDigitalCapture");
       worker.setDaemon(true);
       captureThread = worker;
       worker.start();
     } catch (RuntimeException ignored) {
-      teardownAndStop();
+      if (activeSessionId == sessionId) {
+        teardownAndStop();
+      }
     }
 
     return START_NOT_STICKY;
   }
 
-  private void runDigitalCaptureLoop(MediaProjection projection) {
+  private void runDigitalCaptureLoop(MediaProjection projection, long sessionId) {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
       return;
     }
@@ -217,6 +223,9 @@ public final class DojoAudioCaptureService extends Service {
       if (record.getState() != AudioRecord.STATE_INITIALIZED) {
         return;
       }
+      if (!running || activeSessionId != sessionId) {
+        return;
+      }
       activeRecord = record;
 
       short[] pcm = new short[FFT_SIZE];
@@ -231,13 +240,16 @@ public final class DojoAudioCaptureService extends Service {
       float[] agcRef = new float[] {6f};
 
       record.startRecording();
-      while (running) {
+      while (running && activeSessionId == sessionId) {
         int read = record.read(pcm, 0, FFT_SIZE);
         if (read < FFT_SIZE) {
           if (read < 0) {
             break;
           }
           continue;
+        }
+        if (activeSessionId != sessionId) {
+          break;
         }
 
         double energy = 0.0;
@@ -252,9 +264,11 @@ public final class DojoAudioCaptureService extends Service {
           for (int b = 0; b < DojoDigitalSpectrumEngine.BAND_COUNT; b++) {
             rawBands[b] = 0f;
           }
-          latestPacket =
-              DojoDigitalSpectrumEngine.formatNormalizedPacket(
-                  'P', rawBands, true, 3.5f, agcRef, smoothBands);
+          if (activeSessionId == sessionId) {
+            latestPacket =
+                DojoDigitalSpectrumEngine.formatNormalizedPacket(
+                    'P', rawBands, true, 3.5f, agcRef, smoothBands);
+          }
           continue;
         }
 
@@ -273,14 +287,18 @@ public final class DojoAudioCaptureService extends Service {
           float tilt = 1f + (b / (float) DojoDigitalSpectrumEngine.BAND_COUNT) * 1.5f;
           rawBands[b] = (count > 0 ? (sum / count) : 0f) * tilt;
         }
-        latestPacket =
-            DojoDigitalSpectrumEngine.formatNormalizedPacket(
-                'P', rawBands, false, 3.5f, agcRef, smoothBands);
+        if (activeSessionId == sessionId) {
+          latestPacket =
+              DojoDigitalSpectrumEngine.formatNormalizedPacket(
+                  'P', rawBands, false, 3.5f, agcRef, smoothBands);
+        }
       }
     } catch (RuntimeException ignored) {
       // Cattura interrotta o permesso revocato
     } finally {
-      activeRecord = null;
+      if (activeRecord == record) {
+        activeRecord = null;
+      }
       if (record != null) {
         try {
           record.stop();
@@ -293,8 +311,14 @@ public final class DojoAudioCaptureService extends Service {
           // Ignore
         }
       }
-      if (running) {
-        new Handler(Looper.getMainLooper()).post(this::teardownAndStop);
+      if (running && activeSessionId == sessionId) {
+        new Handler(Looper.getMainLooper())
+            .post(
+                () -> {
+                  if (activeSessionId == sessionId) {
+                    teardownAndStop();
+                  }
+                });
       }
     }
   }
@@ -311,6 +335,7 @@ public final class DojoAudioCaptureService extends Service {
   }
 
   private void stopCaptureResourcesOnly() {
+    activeSessionId++;
     running = false;
     captureActive = false;
     latestPacket = "0|";

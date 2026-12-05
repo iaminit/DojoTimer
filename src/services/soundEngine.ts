@@ -141,11 +141,17 @@ class SoundEngine {
   private gongVisualCancelListeners = new Set<() => void>();
   private soundCancelListeners = new Set<() => void>();
   private soundImpactTimeoutIds = new Set<number>();
+  private pendingGongVisualCue: { emittedAtMs: number; msUntilGong: number; roundKey?: string } | null = null;
+  private lastStartGongImpactAtMs: number | null = null;
   private preloadStarted = false;
   private decodedProfilesStarted = new Set<VoiceProfile>();
 
   constructor() {
     this.startPreloadRawClips();
+  }
+
+  private nowMs(): number {
+    return typeof performance !== 'undefined' ? performance.now() : Date.now();
   }
 
   /**
@@ -154,8 +160,22 @@ class SoundEngine {
    * - WARNING_BELL: avviso preavviso (es. -30s)
    * - END_BELL: tre rintocchi finali (cambio round, Mate, Soremade)
    */
-  public subscribeSoundImpact(listener: (event: SoundImpactEvent) => void): () => void {
+  public subscribeSoundImpact(
+    listener: (event: SoundImpactEvent) => void,
+    options?: { replayRecentStartGongMs?: number },
+  ): () => void {
     this.soundImpactListeners.add(listener);
+    const replayWindowMs = options?.replayRecentStartGongMs ?? 0;
+    if (replayWindowMs > 0 && this.lastStartGongImpactAtMs !== null) {
+      const elapsed = this.nowMs() - this.lastStartGongImpactAtMs;
+      if (elapsed >= 0 && elapsed <= replayWindowMs) {
+        try {
+          listener('START_GONG');
+        } catch {
+          // Isolate subscriber UI errors from audio playback
+        }
+      }
+    }
     return () => {
       this.soundImpactListeners.delete(listener);
     };
@@ -188,6 +208,22 @@ class SoundEngine {
    */
   public subscribeGongVisualCue(listener: (event: GongVisualCueEvent) => void): () => void {
     this.gongVisualCueListeners.add(listener);
+    const pending = this.pendingGongVisualCue;
+    if (pending) {
+      const elapsed = this.nowMs() - pending.emittedAtMs;
+      if (elapsed >= 0 && elapsed <= 600) {
+        try {
+          listener({
+            msUntilGong: Math.max(0, Math.round(pending.msUntilGong - elapsed)),
+            roundKey: pending.roundKey,
+          });
+        } catch {
+          // Isolate subscriber UI errors from audio playback
+        }
+      } else {
+        this.pendingGongVisualCue = null;
+      }
+    }
     return () => {
       this.gongVisualCueListeners.delete(listener);
     };
@@ -201,6 +237,7 @@ class SoundEngine {
   }
 
   public cancelGongVisual(): void {
+    this.pendingGongVisualCue = null;
     for (const listener of this.gongVisualCancelListeners) {
       try {
         listener();
@@ -212,6 +249,11 @@ class SoundEngine {
 
   public emitGongVisualCue(msUntilGong: number, roundKey?: string): void {
     const safeMs = Math.max(0, Math.round(msUntilGong));
+    if (this.gongVisualCueListeners.size === 0) {
+      this.pendingGongVisualCue = { emittedAtMs: this.nowMs(), msUntilGong: safeMs, roundKey };
+      return;
+    }
+    this.pendingGongVisualCue = null;
     for (const listener of this.gongVisualCueListeners) {
       try {
         listener({ msUntilGong: safeMs, roundKey });
@@ -222,6 +264,9 @@ class SoundEngine {
   }
 
   private emitSoundImpact(event: SoundImpactEvent): void {
+    if (event === 'START_GONG') {
+      this.lastStartGongImpactAtMs = this.nowMs();
+    }
     for (const listener of this.soundImpactListeners) {
       try {
         listener(event);
@@ -326,6 +371,7 @@ class SoundEngine {
   private cancelPendingGong(): void {
     this.hajimePlaySeq += 1;
     this.effectPlaybackSeq += 1;
+    this.lastStartGongImpactAtMs = null;
     this.clearSoundImpactTimers();
     this.emitSoundCancel();
     if (typeof window !== 'undefined' && this.previewTimeoutIds.length > 0) {
@@ -599,8 +645,39 @@ class SoundEngine {
     buffer: AudioBuffer,
     startTime: number,
     gainBoost = 1,
+    requireVoiceMode = false,
   ): void {
     if (!this.compressor) {
+      return;
+    }
+    if (ctx.state === 'suspended') {
+      const seq = this.hajimePlaySeq;
+      const scheduledAtMs = this.nowMs();
+      const delaySec = Math.max(0, startTime - ctx.currentTime);
+      void ctx
+        .resume()
+        .then(() => {
+          if (
+            ctx.state !== 'running' ||
+            this.muted ||
+            seq !== this.hajimePlaySeq ||
+            (requireVoiceMode && this.mode !== 'VOICE_GONG')
+          ) {
+            return;
+          }
+          const elapsedSec = (this.nowMs() - scheduledAtMs) / 1000;
+          if (elapsedSec > 0.4) {
+            return;
+          }
+          this.startVoiceSource(
+            ctx,
+            buffer,
+            ctx.currentTime + Math.max(0, delaySec - elapsedSec),
+            gainBoost,
+            requireVoiceMode,
+          );
+        })
+        .catch(() => {});
       return;
     }
     const source = ctx.createBufferSource();
@@ -630,7 +707,7 @@ class SoundEngine {
     if (!this.compressor || this.muted || this.mode !== 'VOICE_GONG') {
       return;
     }
-    this.startVoiceSource(ctx, buffer, startTime, gainBoost);
+    this.startVoiceSource(ctx, buffer, startTime, gainBoost, true);
   }
 
   private playVoiceClip(
@@ -676,7 +753,9 @@ class SoundEngine {
    * Anteprima immediata della voce selezionata nelle Opzioni (riproduce "Hajime").
    */
   public playVoicePreview(): void {
-    triggerMusicDucking(1800);
+    if (!this.muted) {
+      triggerMusicDucking(1800);
+    }
     const ctx = this.ensureContext();
     if (!ctx || !this.compressor) {
       return;
@@ -802,6 +881,24 @@ class SoundEngine {
 
   private scheduleEffectBuffer(ctx: AudioContext, buffer: AudioBuffer, delaySec: number, volume: number): void {
     if (!this.compressor) return;
+    if (ctx.state === 'suspended') {
+      const seq = this.effectPlaybackSeq;
+      const scheduledAtMs = this.nowMs();
+      void ctx
+        .resume()
+        .then(() => {
+          if (ctx.state !== 'running' || this.muted || seq !== this.effectPlaybackSeq) {
+            return;
+          }
+          const elapsedSec = (this.nowMs() - scheduledAtMs) / 1000;
+          if (elapsedSec > 0.4) {
+            return;
+          }
+          this.scheduleEffectBuffer(ctx, buffer, Math.max(0, delaySec - elapsedSec), volume);
+        })
+        .catch(() => {});
+      return;
+    }
     const source = ctx.createBufferSource();
     source.buffer = buffer;
     const gain = ctx.createGain();
@@ -877,7 +974,6 @@ class SoundEngine {
     }
 
     triggerMusicDucking(2900);
-    this.cancelPendingGong();
     const seq = this.hajimePlaySeq;
 
     const ctx = this.ensureContext();
