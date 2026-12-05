@@ -90,7 +90,7 @@ export function RoundStepperButton({
       style={accentBorderColor ? { borderColor: accentBorderColor } : undefined}
       className={compact
         ? 'flex h-10 w-10 shrink-0 select-none items-center justify-center rounded-full border border-white/15 bg-neutral-900 text-white transition-all hover:border-white/35 active:scale-90 disabled:opacity-30 cursor-pointer'
-        : "flex h-[52px] w-[52px] shrink-0 select-none items-center justify-center rounded-full border border-white/15 bg-neutral-900 text-white transition-all hover:border-white/35 hover:bg-neutral-800 active:scale-95 disabled:opacity-30 sm:h-[60px] sm:w-[60px] [@media(orientation:landscape)_and_(max-height:520px)]:h-11 [@media(orientation:landscape)_and_(max-height:520px)]:w-11 cursor-pointer"}
+        : "flex h-[52px] w-[52px] shrink-0 select-none items-center justify-center rounded-full border border-white/15 bg-neutral-900 text-white transition-all hover:border-white/35 hover:bg-neutral-800 active:scale-95 disabled:opacity-30 sm:h-[60px] sm:w-[60px] land-short:h-11 land-short:w-11 cursor-pointer"}
     >
       {compact ? (
         kind === 'minus' ? (
@@ -99,9 +99,9 @@ export function RoundStepperButton({
           <Plus className="h-4 w-4" />
         )
       ) : kind === 'minus' ? (
-        <Minus className="h-6 w-6 [@media(orientation:landscape)_and_(max-height:520px)]:h-5 [@media(orientation:landscape)_and_(max-height:520px)]:w-5" />
+        <Minus className="h-6 w-6 land-short:h-5 land-short:w-5" />
       ) : (
-        <Plus className="h-6 w-6 [@media(orientation:landscape)_and_(max-height:520px)]:h-5 [@media(orientation:landscape)_and_(max-height:520px)]:w-5" />
+        <Plus className="h-6 w-6 land-short:h-5 land-short:w-5" />
       )}
     </button>
   );
@@ -278,7 +278,7 @@ export function ScrubbableValueControl({
     >
       <div className="flex items-center gap-2">
         <span
-          className="font-timer tabular-digits text-4xl font-bold leading-none tracking-tight transition-colors sm:text-5xl [@media(orientation:landscape)_and_(max-height:520px)]:text-3xl"
+          className="font-timer tabular-digits text-4xl font-bold leading-none tracking-tight transition-colors sm:text-5xl land-short:text-3xl"
           style={{
             color: effectiveColor,
             textShadow: isScrubbing ? `0 0 18px rgba(${accentRgb}, 0.45)` : undefined,
@@ -297,7 +297,7 @@ export function ScrubbableValueControl({
         </span>
       </div>
 
-      <span className="mt-1.5 inline-flex items-center gap-2 whitespace-nowrap text-[13px] font-semibold tracking-[0.02em] text-slate-300 group-hover:text-white sm:text-base [@media(orientation:landscape)_and_(max-height:520px)]:mt-1 [@media(orientation:landscape)_and_(max-height:520px)]:text-xs">
+      <span className="mt-1.5 inline-flex items-center gap-2 whitespace-nowrap text-[13px] font-semibold tracking-[0.02em] text-slate-300 group-hover:text-white sm:text-base land-short:mt-1 land-short:text-xs">
         <span style={labelColor ? { color: labelColor } : undefined}>{label}</span>
         {onOpenWheel && wheelIconAccentHex && wheelIconAccentRgb && (
           <span className="relative inline-flex h-7 w-7 items-center justify-center sm:h-8 sm:w-8">

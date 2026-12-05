@@ -1,8 +1,19 @@
 @import "tailwindcss";
 
+@theme {
+  --color-dojo-yellow: #FFD600;
+  --color-dojo-red: #FF3B30;
+  --color-dojo-green: #00E676;
+  --color-dojo-cyan: #00E5FF;
+  --color-dojo-orange: #FF9100;
+  --color-dojo-surface: #151515;
+  --color-dojo-surface-2: #202020;
+}
+
 /* Telefoni bassi in verticale (es. 360×640 con barre di sistema): layout compatto zero-scroll */
 @custom-variant short (@media (orientation: portrait) and (max-height: 700px));
 @custom-variant tiny (@media (orientation: portrait) and (max-height: 610px));
+@custom-variant land-short (@media (orientation: landscape) and (max-height: 520px));
 
 @layer base {
   html,
@@ -561,7 +572,13 @@
   }
   .animate-gong-shake,
   .animate-warning-shake,
-  .animate-end-bell-shake {
+  .animate-end-bell-shake,
+  .animate-dial-halo,
+  .animate-dial-pulse,
+  .animate-paused-blink,
+  .water-wave-front-layer,
+  .water-wave-bg-single-h,
+  .water-wave-bg-single-v {
     animation: none;
   }
 }

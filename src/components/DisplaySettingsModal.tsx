@@ -837,9 +837,9 @@ export function DisplaySettingsModal({
                     aria-hidden="true"
                   />
                   <div className="grid grid-cols-3 text-center text-[10px] font-bold uppercase">
-                    <span style={{ color: '#00E676' }}>Verde</span>
-                    <span style={{ color: '#FF9100' }}>Arancio</span>
-                    <span style={{ color: '#FF3B30' }}>Rosso</span>
+                    <span className="text-dojo-green">Verde</span>
+                    <span className="text-dojo-orange">Arancio</span>
+                    <span className="text-dojo-red">Rosso</span>
                   </div>
                 </div>
 
@@ -856,7 +856,7 @@ export function DisplaySettingsModal({
                   />
                   <div className="grid grid-cols-2 text-center text-[10px] font-bold uppercase">
                     <span style={{ color: '#2979FF' }}>Blu</span>
-                    <span style={{ color: '#00E5FF' }}>Azzurro</span>
+                    <span className="text-dojo-cyan">Azzurro</span>
                   </div>
                 </div>
               </div>

@@ -953,7 +953,7 @@ export function MinimalTimerScreen({
       className={
         isProLayout
           ? 'font-timer-pro relative flex h-[100dvh] w-screen flex-col items-center justify-between overflow-hidden bg-black text-white'
-          : 'relative flex h-[100dvh] w-screen flex-col items-center justify-between overflow-hidden bg-black pl-[max(0.75rem,env(safe-area-inset-left,0px))] pr-[max(0.75rem,env(safe-area-inset-right,0px))] landscape:pl-[max(1.25rem,env(safe-area-inset-left,0px))] landscape:pr-[max(1.25rem,env(safe-area-inset-right,0px))] pt-[max(0.375rem,calc(env(safe-area-inset-top,0px)+0.25rem))] pb-[calc(env(safe-area-inset-bottom,0px)+1rem+1dvh)] text-white sm:pt-[max(0.625rem,calc(env(safe-area-inset-top,0px)+0.375rem))] sm:pb-[calc(1.5rem+1dvh)] [@media(orientation:landscape)_and_(max-height:520px)]:pt-[max(0.25rem,calc(env(safe-area-inset-top,0px)+0.25rem))] [@media(orientation:landscape)_and_(max-height:520px)]:pb-[calc(env(safe-area-inset-bottom,0px)+0.5rem)]'
+          : 'relative flex h-[100dvh] w-screen flex-col items-center justify-between overflow-hidden bg-black pl-[max(0.75rem,env(safe-area-inset-left,0px))] pr-[max(0.75rem,env(safe-area-inset-right,0px))] landscape:pl-[max(1.25rem,env(safe-area-inset-left,0px))] landscape:pr-[max(1.25rem,env(safe-area-inset-right,0px))] pt-[max(0.375rem,calc(env(safe-area-inset-top,0px)+0.25rem))] pb-[calc(env(safe-area-inset-bottom,0px)+1rem+1dvh)] text-white sm:pt-[max(0.625rem,calc(env(safe-area-inset-top,0px)+0.375rem))] sm:pb-[calc(1.5rem+1dvh)] land-short:pt-[max(0.25rem,calc(env(safe-area-inset-top,0px)+0.25rem))] land-short:pb-[calc(env(safe-area-inset-bottom,0px)+0.5rem)]'
       }
     >
       {/* 1. Full-Screen Background Progress Bar / Altimeter with user backgroundOpacity (default 20%) */}
@@ -961,7 +961,7 @@ export function MinimalTimerScreen({
         <>
           <div
             ref={proTrackRef}
-            className="pointer-events-none absolute inset-x-0 top-0 bottom-[calc(88px+env(safe-area-inset-bottom,0px))] sm:bottom-[calc(104px+env(safe-area-inset-bottom,0px))] landscape:bottom-[calc(68px+env(safe-area-inset-bottom,0px))] [@media(orientation:landscape)_and_(max-height:520px)]:bottom-[calc(58px+env(safe-area-inset-bottom,0px))] z-0 overflow-hidden bg-black"
+            className="pointer-events-none absolute inset-x-0 top-0 bottom-[calc(88px+env(safe-area-inset-bottom,0px))] sm:bottom-[calc(104px+env(safe-area-inset-bottom,0px))] landscape:bottom-[calc(68px+env(safe-area-inset-bottom,0px))] land-short:bottom-[calc(58px+env(safe-area-inset-bottom,0px))] z-0 overflow-hidden bg-black"
             aria-hidden="true"
           >
             <div
@@ -1077,7 +1077,7 @@ export function MinimalTimerScreen({
                 onClick={handleOpenExitModal}
                 aria-label="Torna alle impostazioni"
                 title="Torna alle impostazioni (Esc)"
-                className="flex h-10 w-10 items-center justify-center rounded-full border border-white/20 bg-[rgba(5,5,5,0.72)] text-white transition-colors hover:border-white/50 hover:bg-neutral-900 active:scale-95 disabled:pointer-events-none disabled:opacity-30 sm:h-[44px] sm:w-[44px] landscape:h-10 landscape:w-10 [@media(orientation:landscape)_and_(max-height:520px)]:h-9 [@media(orientation:landscape)_and_(max-height:520px)]:w-9 cursor-pointer"
+                className="flex h-10 w-10 items-center justify-center rounded-full border border-white/20 bg-[rgba(5,5,5,0.72)] text-white transition-colors hover:border-white/50 hover:bg-neutral-900 active:scale-95 disabled:pointer-events-none disabled:opacity-30 sm:h-[44px] sm:w-[44px] landscape:h-10 landscape:w-10 land-short:h-9 land-short:w-9 cursor-pointer"
               >
                 <ChevronLeft className="h-5 w-5" />
               </button>
@@ -1095,7 +1095,7 @@ export function MinimalTimerScreen({
                   aria-pressed={isScreenLocked}
                   aria-label={isScreenLocked ? 'Schermo bloccato' : 'Blocca schermo tatami'}
                   title={isScreenLocked ? 'Tieni premuto in basso per sbloccare' : 'Blocco Tatami anti-tocco'}
-                  className={`flex h-10 w-10 items-center justify-center rounded-full border transition-all active:scale-95 sm:h-[44px] sm:w-[44px] landscape:h-10 landscape:w-10 [@media(orientation:landscape)_and_(max-height:520px)]:h-9 [@media(orientation:landscape)_and_(max-height:520px)]:w-9 cursor-pointer ${
+                  className={`flex h-10 w-10 items-center justify-center rounded-full border transition-all active:scale-95 sm:h-[44px] sm:w-[44px] landscape:h-10 landscape:w-10 land-short:h-9 land-short:w-9 cursor-pointer ${
                     isScreenLocked
                       ? 'border-amber-400/75 bg-amber-500/20 text-amber-300'
                       : 'border-white/20 bg-[rgba(5,5,5,0.72)] text-slate-300 hover:border-white/50 hover:text-white'
@@ -1135,7 +1135,7 @@ export function MinimalTimerScreen({
               </div>
 
               {/* Landscape Unified Capsule: Dot + Phase | ROUND X / Y */}
-              <div className="hidden h-10 items-center justify-center gap-3 whitespace-nowrap rounded-full border border-white/20 bg-black/45 px-4 text-sm font-bold leading-none sm:text-base landscape:inline-flex [@media(orientation:landscape)_and_(max-height:520px)]:h-9 [@media(orientation:landscape)_and_(max-height:520px)]:px-3.5 [@media(orientation:landscape)_and_(max-height:520px)]:text-xs">
+              <div className="hidden h-10 items-center justify-center gap-3 whitespace-nowrap rounded-full border border-white/20 bg-black/45 px-4 text-sm font-bold leading-none sm:text-base landscape:inline-flex land-short:h-9 land-short:px-3.5 land-short:text-xs">
                 <span className="inline-flex items-center gap-2.5" aria-live="polite">
                   <span
                     className="h-[10px] w-[10px] shrink-0 rounded-full transition-colors duration-200"
@@ -1179,7 +1179,7 @@ export function MinimalTimerScreen({
             </div>
 
             <div
-              className="tabular-digits pointer-events-none flex h-10 items-center justify-center justify-self-end whitespace-nowrap rounded-full border border-white/20 bg-black/38 px-3 text-[15px] font-bold leading-none sm:h-[44px] sm:px-4 sm:text-[19px] landscape:h-10 landscape:bg-black/45 landscape:px-3.5 landscape:text-sm sm:landscape:text-base [@media(orientation:landscape)_and_(max-height:520px)]:h-9 [@media(orientation:landscape)_and_(max-height:520px)]:px-3 [@media(orientation:landscape)_and_(max-height:520px)]:text-xs"
+              className="tabular-digits pointer-events-none flex h-10 items-center justify-center justify-self-end whitespace-nowrap rounded-full border border-white/20 bg-black/38 px-3 text-[15px] font-bold leading-none sm:h-[44px] sm:px-4 sm:text-[19px] landscape:h-10 landscape:bg-black/45 landscape:px-3.5 landscape:text-sm sm:landscape:text-base land-short:h-9 land-short:px-3 land-short:text-xs"
               aria-label={`Ora attuale ${currentTime}`}
             >
               {currentTime}
@@ -1211,7 +1211,7 @@ export function MinimalTimerScreen({
               onClick={handleOpenExitModal}
               aria-label="Torna alle impostazioni"
               title="Torna alle impostazioni (Esc)"
-              className="flex h-10 w-10 items-center justify-center rounded-full border border-white/25 bg-black/90 text-white shadow-lg transition-all hover:border-white/50 hover:bg-neutral-900 active:scale-95 disabled:pointer-events-none disabled:opacity-30 sm:h-11 sm:w-11 [@media(orientation:landscape)_and_(max-height:520px)]:h-9 [@media(orientation:landscape)_and_(max-height:520px)]:w-9 cursor-pointer"
+              className="flex h-10 w-10 items-center justify-center rounded-full border border-white/25 bg-black/90 text-white shadow-lg transition-all hover:border-white/50 hover:bg-neutral-900 active:scale-95 disabled:pointer-events-none disabled:opacity-30 sm:h-11 sm:w-11 land-short:h-9 land-short:w-9 cursor-pointer"
             >
               <ChevronLeft className="h-5 w-5" />
             </button>
@@ -1229,7 +1229,7 @@ export function MinimalTimerScreen({
                 aria-pressed={isScreenLocked}
                 aria-label={isScreenLocked ? 'Schermo bloccato' : 'Blocca schermo tatami'}
                 title={isScreenLocked ? 'Tieni premuto in basso per sbloccare' : 'Blocco Tatami anti-tocco'}
-                className={`flex h-10 w-10 items-center justify-center rounded-full border shadow-lg transition-all active:scale-95 sm:h-11 sm:w-11 [@media(orientation:landscape)_and_(max-height:520px)]:h-9 [@media(orientation:landscape)_and_(max-height:520px)]:w-9 cursor-pointer ${
+                className={`flex h-10 w-10 items-center justify-center rounded-full border shadow-lg transition-all active:scale-95 sm:h-11 sm:w-11 land-short:h-9 land-short:w-9 cursor-pointer ${
                   isScreenLocked
                     ? 'border-amber-400/75 bg-amber-500/20 text-amber-300'
                     : 'border-white/25 bg-black/90 text-slate-300 hover:border-white/50 hover:text-white'
@@ -1241,7 +1241,7 @@ export function MinimalTimerScreen({
           </div>
 
           <div className="flex items-center justify-center gap-2 justify-self-center sm:gap-3">
-            <div className="inline-flex h-10 items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-white/25 bg-black/90 px-3.5 text-sm font-extrabold leading-none shadow-lg sm:h-11 sm:px-4 sm:text-base [@media(orientation:landscape)_and_(max-height:520px)]:h-9 [@media(orientation:landscape)_and_(max-height:520px)]:px-3 [@media(orientation:landscape)_and_(max-height:520px)]:text-xs">
+            <div className="inline-flex h-10 items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-white/25 bg-black/90 px-3.5 text-sm font-extrabold leading-none shadow-lg sm:h-11 sm:px-4 sm:text-base land-short:h-9 land-short:px-3 land-short:text-xs">
               <span className="tracking-[0.08em] text-white uppercase">ROUND</span>
               <span
                 className="tabular-digits tracking-[0.04em] transition-colors duration-300"
@@ -1271,7 +1271,7 @@ export function MinimalTimerScreen({
             </div>
 
             <div
-              className="hidden h-10 items-center justify-center whitespace-nowrap rounded-full border-2 bg-black/90 px-4 text-sm font-extrabold leading-none shadow-lg landscape:inline-flex sm:h-11 sm:px-5 sm:text-base [@media(orientation:landscape)_and_(max-height:520px)]:h-9 [@media(orientation:landscape)_and_(max-height:520px)]:px-3.5 [@media(orientation:landscape)_and_(max-height:520px)]:text-xs"
+              className="hidden h-10 items-center justify-center whitespace-nowrap rounded-full border-2 bg-black/90 px-4 text-sm font-extrabold leading-none shadow-lg landscape:inline-flex sm:h-11 sm:px-5 sm:text-base land-short:h-9 land-short:px-3.5 land-short:text-xs"
               style={{
                 borderColor: `rgba(${activeAccentRgb}, 0.65)`,
                 boxShadow: `0 0 18px rgba(${activeAccentRgb}, 0.25), 0 6px 20px rgba(0, 0, 0, 0.85)`,
@@ -1290,7 +1290,7 @@ export function MinimalTimerScreen({
           </div>
 
           <div
-            className="font-timer tabular-digits pointer-events-none inline-flex h-10 items-center justify-center justify-self-end whitespace-nowrap rounded-full border border-white/25 bg-black/90 px-3 text-sm font-extrabold leading-none tracking-[0.05em] text-white shadow-lg sm:h-11 sm:px-3.5 sm:text-base [@media(orientation:landscape)_and_(max-height:520px)]:h-9 [@media(orientation:landscape)_and_(max-height:520px)]:px-2.5 [@media(orientation:landscape)_and_(max-height:520px)]:text-xs"
+            className="font-timer tabular-digits pointer-events-none inline-flex h-10 items-center justify-center justify-self-end whitespace-nowrap rounded-full border border-white/25 bg-black/90 px-3 text-sm font-extrabold leading-none tracking-[0.05em] text-white shadow-lg sm:h-11 sm:px-3.5 sm:text-base land-short:h-9 land-short:px-2.5 land-short:text-xs"
             aria-label={`Ora attuale ${currentTime}`}
           >
             {currentTime}
@@ -1413,9 +1413,9 @@ export function MinimalTimerScreen({
             type="button"
             onClick={onTogglePause}
             aria-label="Riprendi timer"
-            className="pointer-events-auto flex h-20 w-20 shrink-0 items-center justify-center rounded-full border-2 border-white/85 bg-black/80 text-white shadow-[0_0_44px_rgba(0,0,0,0.9)] backdrop-blur-[2px] transition-transform hover:scale-105 active:scale-95 sm:h-24 sm:w-24 landscape:order-2 [@media(orientation:landscape)_and_(max-height:520px)]:h-16 [@media(orientation:landscape)_and_(max-height:520px)]:w-16 cursor-pointer"
+            className="pointer-events-auto flex h-20 w-20 shrink-0 items-center justify-center rounded-full border-2 border-white/85 bg-black/80 text-white shadow-[0_0_44px_rgba(0,0,0,0.9)] backdrop-blur-[2px] transition-transform hover:scale-105 active:scale-95 sm:h-24 sm:w-24 landscape:order-2 land-short:h-16 land-short:w-16 cursor-pointer"
           >
-            <Play className="h-10 w-10 translate-x-1 stroke-[2.2] text-white sm:h-12 sm:w-12 [@media(orientation:landscape)_and_(max-height:520px)]:h-8 [@media(orientation:landscape)_and_(max-height:520px)]:w-8" />
+            <Play className="h-10 w-10 translate-x-1 stroke-[2.2] text-white sm:h-12 sm:w-12 land-short:h-8 land-short:w-8" />
           </button>
 
           {(onCycleTimerLayout || onToggleAudioMute) && (
@@ -1464,18 +1464,18 @@ export function MinimalTimerScreen({
       {/* 5b. Finished Session Completion Summary Overlay (SOREMADE / FINE SESSIONE) */}
       {isFinished && !isExitModalOpen && (
         <div
-          className="fixed inset-0 z-40 flex h-[100dvh] w-screen flex-col overflow-hidden bg-black/72 pt-[max(0.75rem,calc(env(safe-area-inset-top,0px)+0.5rem))] pb-[max(0.75rem,calc(env(safe-area-inset-bottom,0px)+0.5rem))] pl-[max(1.25rem,env(safe-area-inset-left,0px))] pr-[max(1.25rem,env(safe-area-inset-right,0px))] backdrop-blur-[2px] sm:px-8 sm:py-6 [@media(orientation:landscape)_and_(max-height:520px)]:pt-[max(0.375rem,calc(env(safe-area-inset-top,0px)+0.25rem))] [@media(orientation:landscape)_and_(max-height:520px)]:pb-[max(0.375rem,calc(env(safe-area-inset-bottom,0px)+0.25rem))]"
+          className="fixed inset-0 z-40 flex h-[100dvh] w-screen flex-col overflow-hidden bg-black/72 pt-[max(0.75rem,calc(env(safe-area-inset-top,0px)+0.5rem))] pb-[max(0.75rem,calc(env(safe-area-inset-bottom,0px)+0.5rem))] pl-[max(1.25rem,env(safe-area-inset-left,0px))] pr-[max(1.25rem,env(safe-area-inset-right,0px))] backdrop-blur-[2px] sm:px-8 sm:py-6 land-short:pt-[max(0.375rem,calc(env(safe-area-inset-top,0px)+0.25rem))] land-short:pb-[max(0.375rem,calc(env(safe-area-inset-bottom,0px)+0.25rem))]"
           data-testid="session-finished-summary"
         >
           {/* Optical centering counterweight matching bottom footer height */}
           <div
-            className="h-[56px] shrink-0 [@media(orientation:landscape)_and_(max-height:520px)]:hidden"
+            className="h-[56px] shrink-0 land-short:hidden"
             aria-hidden="true"
           />
 
           <div className="dojo-scroll flex min-h-0 flex-1 overflow-y-auto py-2">
             <div
-              className="my-auto mx-auto flex w-full max-w-sm flex-col items-center gap-4 rounded-3xl border-2 bg-neutral-950/95 p-6 text-center text-white shadow-2xl sm:p-7 [@media(orientation:landscape)_and_(max-height:520px)]:gap-3 [@media(orientation:landscape)_and_(max-height:520px)]:p-4"
+              className="my-auto mx-auto flex w-full max-w-sm flex-col items-center gap-4 rounded-3xl border-2 bg-neutral-950/95 p-6 text-center text-white shadow-2xl sm:p-7 land-short:gap-3 land-short:p-4"
               style={{
                 borderColor: `rgba(${activeAccentRgb}, 0.65)`,
                 boxShadow: `0 0 42px rgba(${activeAccentRgb}, 0.25), 0 18px 40px rgba(0, 0, 0, 0.9)`,
@@ -1483,11 +1483,11 @@ export function MinimalTimerScreen({
             >
               <div className="flex flex-col items-center gap-1.5">
                 <CheckCircle2
-                  className="h-10 w-10 [@media(orientation:landscape)_and_(max-height:520px)]:h-8 [@media(orientation:landscape)_and_(max-height:520px)]:w-8"
+                  className="h-10 w-10 land-short:h-8 land-short:w-8"
                   style={{ color: activeAccentHex }}
                 />
                 <h2
-                  className="text-2xl font-extrabold tracking-[0.14em] uppercase sm:text-3xl [@media(orientation:landscape)_and_(max-height:520px)]:text-xl"
+                  className="text-2xl font-extrabold tracking-[0.14em] uppercase sm:text-3xl land-short:text-xl"
                   style={{ color: activeAccentHex }}
                 >
                   {phaseBannerLabel}
@@ -1545,12 +1545,12 @@ export function MinimalTimerScreen({
           </div>
 
           {/* Bottom Secondary Utility Footer: Same compact pill as Home page */}
-          <footer className="relative z-10 flex shrink-0 flex-col items-center justify-center gap-1.5 pt-3 sm:pt-4 [@media(orientation:landscape)_and_(max-height:520px)]:pt-1.5">
+          <footer className="relative z-10 flex shrink-0 flex-col items-center justify-center gap-1.5 pt-3 sm:pt-4 land-short:pt-1.5">
             <button
               type="button"
               onClick={handleCloseApp}
               aria-label="Chiudi ed esci dall'applicazione"
-              className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full border border-white/15 bg-neutral-950/90 px-6 text-xs font-extrabold tracking-[0.14em] text-slate-300 uppercase transition-colors hover:border-red-400/50 hover:bg-red-500/10 hover:text-red-200 active:scale-95 [@media(orientation:landscape)_and_(max-height:520px)]:min-h-[36px] [@media(orientation:landscape)_and_(max-height:520px)]:px-5 [@media(orientation:landscape)_and_(max-height:520px)]:text-[11px] cursor-pointer"
+              className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full border border-white/15 bg-neutral-950/90 px-6 text-xs font-extrabold tracking-[0.14em] text-slate-300 uppercase transition-colors hover:border-red-400/50 hover:bg-red-500/10 hover:text-red-200 active:scale-95 land-short:min-h-[36px] land-short:px-5 land-short:text-[11px] cursor-pointer"
             >
               <Power className="h-3.5 w-3.5 shrink-0 text-red-400/90" />
               <span>ESCI DALL&apos;APP</span>
@@ -1571,7 +1571,7 @@ export function MinimalTimerScreen({
       {/* 6. Bottom Controls: Vivid Gradient Footer in Modalità 2 vs Minimal Circular Buttons in Modalità 1 */}
       {isProLayout ? (
         <footer
-          className="relative z-30 flex h-[calc(88px+env(safe-area-inset-bottom,0px))] w-full shrink-0 items-center justify-between gap-2.5 pt-0 pr-[max(14px,env(safe-area-inset-right,0px))] pb-[env(safe-area-inset-bottom,0px)] pl-[max(14px,env(safe-area-inset-left,0px))] sm:h-[calc(104px+env(safe-area-inset-bottom,0px))] sm:gap-3 sm:pr-[max(19px,env(safe-area-inset-right,0px))] sm:pl-[max(19px,env(safe-area-inset-left,0px))] landscape:h-[calc(68px+env(safe-area-inset-bottom,0px))] [@media(orientation:landscape)_and_(max-height:520px)]:h-[calc(58px+env(safe-area-inset-bottom,0px))]"
+          className="relative z-30 flex h-[calc(88px+env(safe-area-inset-bottom,0px))] w-full shrink-0 items-center justify-between gap-2.5 pt-0 pr-[max(14px,env(safe-area-inset-right,0px))] pb-[env(safe-area-inset-bottom,0px)] pl-[max(14px,env(safe-area-inset-left,0px))] sm:h-[calc(104px+env(safe-area-inset-bottom,0px))] sm:gap-3 sm:pr-[max(19px,env(safe-area-inset-right,0px))] sm:pl-[max(19px,env(safe-area-inset-left,0px))] landscape:h-[calc(68px+env(safe-area-inset-bottom,0px))] land-short:h-[calc(58px+env(safe-area-inset-bottom,0px))]"
           style={{
             background: `linear-gradient(to bottom, ${proPalette.footerTopHex}, ${proPalette.hex} 45%)`,
             borderTop: '2px solid rgba(255, 255, 255, 0.55)',
@@ -1585,7 +1585,7 @@ export function MinimalTimerScreen({
             onClick={handleOpenRoundMenu}
             aria-label="Controlli round e riavvio"
             title="Riavvia round, salta o riavvia sessione"
-            className="flex h-[56px] w-[56px] shrink-0 items-center justify-center rounded-full border-0 text-white shadow-[0_6px_18px_rgba(0,0,0,0.25)] transition-all hover:brightness-125 active:scale-95 disabled:pointer-events-none disabled:opacity-25 sm:h-[66px] sm:w-[66px] landscape:h-[48px] landscape:w-[48px] [@media(orientation:landscape)_and_(max-height:520px)]:h-[44px] [@media(orientation:landscape)_and_(max-height:520px)]:w-[44px] cursor-pointer"
+            className="flex h-[56px] w-[56px] shrink-0 items-center justify-center rounded-full border-0 text-white shadow-[0_6px_18px_rgba(0,0,0,0.25)] transition-all hover:brightness-125 active:scale-95 disabled:pointer-events-none disabled:opacity-25 sm:h-[66px] sm:w-[66px] landscape:h-[48px] landscape:w-[48px] land-short:h-[44px] land-short:w-[44px] cursor-pointer"
             style={{ backgroundColor: proPalette.footerControlBg }}
           >
             <RefreshCw className="h-[26px] w-[26px] sm:h-[30px] sm:w-[30px] landscape:h-6 landscape:w-6" />
@@ -1625,7 +1625,7 @@ export function MinimalTimerScreen({
                   ? 'Riprendi (Spazio)'
                   : 'Pausa (Spazio)'
             }
-            className="flex h-[56px] w-[56px] shrink-0 items-center justify-center rounded-full border-0 text-white shadow-[0_6px_18px_rgba(0,0,0,0.25)] transition-all hover:brightness-125 active:scale-95 disabled:pointer-events-none disabled:opacity-25 sm:h-[66px] sm:w-[66px] landscape:h-[48px] landscape:w-[48px] [@media(orientation:landscape)_and_(max-height:520px)]:h-[44px] [@media(orientation:landscape)_and_(max-height:520px)]:w-[44px] cursor-pointer"
+            className="flex h-[56px] w-[56px] shrink-0 items-center justify-center rounded-full border-0 text-white shadow-[0_6px_18px_rgba(0,0,0,0.25)] transition-all hover:brightness-125 active:scale-95 disabled:pointer-events-none disabled:opacity-25 sm:h-[66px] sm:w-[66px] landscape:h-[48px] landscape:w-[48px] land-short:h-[44px] land-short:w-[44px] cursor-pointer"
             style={{ backgroundColor: proPalette.footerControlBg }}
           >
             {!state.isPaused && !isFinished ? (
@@ -1644,9 +1644,9 @@ export function MinimalTimerScreen({
             onClick={handleOpenRoundMenu}
             aria-label="Controlli round e riavvio"
             title="Riavvia round, salta o riavvia sessione"
-            className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full border border-white/20 bg-neutral-900/90 text-white shadow-xl transition-all hover:border-white/50 hover:bg-neutral-800 active:scale-95 disabled:pointer-events-none disabled:opacity-25 sm:h-20 sm:w-20 [@media(orientation:landscape)_and_(max-height:520px)]:h-14 [@media(orientation:landscape)_and_(max-height:520px)]:w-14 cursor-pointer"
+            className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full border border-white/20 bg-neutral-900/90 text-white shadow-xl transition-all hover:border-white/50 hover:bg-neutral-800 active:scale-95 disabled:pointer-events-none disabled:opacity-25 sm:h-20 sm:w-20 land-short:h-14 land-short:w-14 cursor-pointer"
           >
-            <RefreshCw className="h-7 w-7 sm:h-8 sm:w-8 [@media(orientation:landscape)_and_(max-height:520px)]:h-6 [@media(orientation:landscape)_and_(max-height:520px)]:w-6" />
+            <RefreshCw className="h-7 w-7 sm:h-8 sm:w-8 land-short:h-6 land-short:w-6" />
           </button>
 
           <div className="flex min-w-0 flex-1 items-center justify-center">
@@ -1676,12 +1676,12 @@ export function MinimalTimerScreen({
                   ? 'Riprendi (Spazio)'
                   : 'Pausa (Spazio)'
             }
-            className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full border border-white/20 bg-neutral-900/90 text-white shadow-xl transition-all hover:border-white/50 hover:bg-neutral-800 active:scale-95 disabled:pointer-events-none disabled:opacity-25 sm:h-20 sm:w-20 [@media(orientation:landscape)_and_(max-height:520px)]:h-14 [@media(orientation:landscape)_and_(max-height:520px)]:w-14 cursor-pointer"
+            className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full border border-white/20 bg-neutral-900/90 text-white shadow-xl transition-all hover:border-white/50 hover:bg-neutral-800 active:scale-95 disabled:pointer-events-none disabled:opacity-25 sm:h-20 sm:w-20 land-short:h-14 land-short:w-14 cursor-pointer"
           >
             {!state.isPaused && !isFinished ? (
-              <Pause className="h-7 w-7 sm:h-8 sm:w-8 [@media(orientation:landscape)_and_(max-height:520px)]:h-6 [@media(orientation:landscape)_and_(max-height:520px)]:w-6" />
+              <Pause className="h-7 w-7 sm:h-8 sm:w-8 land-short:h-6 land-short:w-6" />
             ) : (
-              <Play className="h-7 w-7 translate-x-0.5 sm:h-8 sm:w-8 [@media(orientation:landscape)_and_(max-height:520px)]:h-6 [@media(orientation:landscape)_and_(max-height:520px)]:w-6" />
+              <Play className="h-7 w-7 translate-x-0.5 sm:h-8 sm:w-8 land-short:h-6 land-short:w-6" />
             )}
           </button>
         </div>
@@ -1747,7 +1747,7 @@ export function MinimalTimerScreen({
           aria-modal="true"
           aria-labelledby="round-menu-title"
         >
-          <div className="my-auto mx-auto w-full max-w-sm rounded-3xl border border-white/20 bg-neutral-950 p-6 text-white shadow-2xl sm:p-7 [@media(orientation:landscape)_and_(max-height:520px)]:p-5">
+          <div className="my-auto mx-auto w-full max-w-sm rounded-3xl border border-white/20 bg-neutral-950 p-6 text-white shadow-2xl sm:p-7 land-short:p-5">
             <div className="flex flex-col items-center gap-1 text-center">
               <span className="text-[11px] font-bold tracking-[0.14em] text-slate-400 uppercase">
                 ROUND {state.currentRound} / {state.program.rounds}
@@ -1859,19 +1859,19 @@ export function MinimalTimerScreen({
       {isExitModalOpen && (
         <div
           ref={exitDialogRef}
-          className="fixed inset-0 z-50 flex h-[100dvh] w-screen flex-col overflow-hidden bg-black/80 pt-[max(0.75rem,calc(env(safe-area-inset-top,0px)+0.5rem))] pb-[max(0.75rem,calc(env(safe-area-inset-bottom,0px)+0.5rem))] pl-[max(1.25rem,env(safe-area-inset-left,0px))] pr-[max(1.25rem,env(safe-area-inset-right,0px))] backdrop-blur-xs sm:px-8 sm:py-6 [@media(orientation:landscape)_and_(max-height:520px)]:pt-[max(0.375rem,calc(env(safe-area-inset-top,0px)+0.25rem))] [@media(orientation:landscape)_and_(max-height:520px)]:pb-[max(0.375rem,calc(env(safe-area-inset-bottom,0px)+0.25rem))]"
+          className="fixed inset-0 z-50 flex h-[100dvh] w-screen flex-col overflow-hidden bg-black/80 pt-[max(0.75rem,calc(env(safe-area-inset-top,0px)+0.5rem))] pb-[max(0.75rem,calc(env(safe-area-inset-bottom,0px)+0.5rem))] pl-[max(1.25rem,env(safe-area-inset-left,0px))] pr-[max(1.25rem,env(safe-area-inset-right,0px))] backdrop-blur-xs sm:px-8 sm:py-6 land-short:pt-[max(0.375rem,calc(env(safe-area-inset-top,0px)+0.25rem))] land-short:pb-[max(0.375rem,calc(env(safe-area-inset-bottom,0px)+0.25rem))]"
           role="dialog"
           aria-modal="true"
           aria-labelledby="exit-modal-title"
         >
           {/* Optical centering counterweight matching bottom footer height */}
           <div
-            className="h-[56px] shrink-0 [@media(orientation:landscape)_and_(max-height:520px)]:hidden"
+            className="h-[56px] shrink-0 land-short:hidden"
             aria-hidden="true"
           />
 
           <div className="dojo-scroll flex min-h-0 flex-1 overflow-y-auto py-2">
-            <div className="my-auto mx-auto w-full max-w-sm rounded-3xl border border-white/20 bg-neutral-950 p-6 text-white shadow-2xl sm:p-7 [@media(orientation:landscape)_and_(max-height:520px)]:p-5">
+            <div className="my-auto mx-auto w-full max-w-sm rounded-3xl border border-white/20 bg-neutral-950 p-6 text-white shadow-2xl sm:p-7 land-short:p-5">
               <h2
                 id="exit-modal-title"
                 className="whitespace-nowrap text-center text-lg font-extrabold tracking-wide text-white sm:text-xl"
@@ -1916,12 +1916,12 @@ export function MinimalTimerScreen({
           </div>
 
           {/* Bottom Secondary Utility Footer: Exact same size & styling as Home page */}
-          <footer className="relative z-10 flex shrink-0 flex-col items-center justify-center gap-1.5 pt-3 sm:pt-4 [@media(orientation:landscape)_and_(max-height:520px)]:pt-1.5">
+          <footer className="relative z-10 flex shrink-0 flex-col items-center justify-center gap-1.5 pt-3 sm:pt-4 land-short:pt-1.5">
             <button
               type="button"
               onClick={handleCloseApp}
               aria-label="Chiudi ed esci dall'applicazione"
-              className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full border border-white/15 bg-neutral-950/90 px-6 text-xs font-extrabold tracking-[0.14em] text-slate-300 uppercase transition-colors hover:border-red-400/50 hover:bg-red-500/10 hover:text-red-200 active:scale-95 [@media(orientation:landscape)_and_(max-height:520px)]:min-h-[36px] [@media(orientation:landscape)_and_(max-height:520px)]:px-5 [@media(orientation:landscape)_and_(max-height:520px)]:text-[11px] cursor-pointer"
+              className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full border border-white/15 bg-neutral-950/90 px-6 text-xs font-extrabold tracking-[0.14em] text-slate-300 uppercase transition-colors hover:border-red-400/50 hover:bg-red-500/10 hover:text-red-200 active:scale-95 land-short:min-h-[36px] land-short:px-5 land-short:text-[11px] cursor-pointer"
             >
               <Power className="h-3.5 w-3.5 shrink-0 text-red-400/90" />
               <span>ESCI DALL&apos;APP</span>

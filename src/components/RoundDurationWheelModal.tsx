@@ -205,7 +205,7 @@ export function RoundDurationWheelModal({
       aria-label={`Selettore Circolare ${modalTitle}`}
     >
       <div
-        className="my-auto mx-auto grid w-full max-w-md grid-cols-1 items-center gap-3.5 rounded-3xl border border-white/20 bg-neutral-950 p-5 text-white shadow-2xl sm:gap-4 sm:p-6 [@media(orientation:landscape)_and_(max-height:520px)]:max-w-2xl [@media(orientation:landscape)_and_(max-height:520px)]:grid-cols-[auto_1fr] [@media(orientation:landscape)_and_(max-height:520px)]:grid-rows-[auto_auto_auto] [@media(orientation:landscape)_and_(max-height:520px)]:gap-x-6 [@media(orientation:landscape)_and_(max-height:520px)]:gap-y-3 [@media(orientation:landscape)_and_(max-height:520px)]:p-4"
+        className="my-auto mx-auto grid w-full max-w-md grid-cols-1 items-center gap-3.5 rounded-3xl border border-white/20 bg-neutral-950 p-5 text-white shadow-2xl sm:gap-4 sm:p-6 land-short:max-w-2xl land-short:grid-cols-[auto_1fr] land-short:grid-rows-[auto_auto_auto] land-short:gap-x-6 land-short:gap-y-3 land-short:p-4"
         style={
           mode === 'REST'
             ? {
@@ -216,7 +216,7 @@ export function RoundDurationWheelModal({
         }
       >
         {/* Header */}
-        <div className="flex w-full items-center justify-between gap-2 [@media(orientation:landscape)_and_(max-height:520px)]:col-start-2 [@media(orientation:landscape)_and_(max-height:520px)]:row-start-1 [@media(orientation:landscape)_and_(max-height:520px)]:self-start">
+        <div className="flex w-full items-center justify-between gap-2 land-short:col-start-2 land-short:row-start-1 land-short:self-start">
           <div className="flex min-w-0 flex-col">
             <span
               className="whitespace-nowrap text-xs font-extrabold tracking-[0.12em] uppercase"
@@ -248,7 +248,7 @@ export function RoundDurationWheelModal({
           onPointerUp={handleDialPointerEnd}
           onPointerCancel={handleDialPointerEnd}
           onLostPointerCapture={handleDialPointerEnd}
-          className="relative mx-auto aspect-square w-[min(78vw,46dvh,310px)] touch-none select-none cursor-grab active:cursor-grabbing [@media(orientation:landscape)_and_(max-height:520px)]:col-start-1 [@media(orientation:landscape)_and_(max-height:520px)]:row-span-3 [@media(orientation:landscape)_and_(max-height:520px)]:row-start-1 [@media(orientation:landscape)_and_(max-height:520px)]:w-[min(40vw,68dvh,230px)]"
+          className="relative mx-auto aspect-square w-[min(78vw,46dvh,310px)] touch-none select-none cursor-grab active:cursor-grabbing land-short:col-start-1 land-short:row-span-3 land-short:row-start-1 land-short:w-[min(40vw,68dvh,230px)]"
         >
           <svg viewBox={`0 0 ${SVG_SIZE} ${SVG_SIZE}`} className="h-full w-full overflow-visible">
             {/* Background Track */}
@@ -375,7 +375,7 @@ export function RoundDurationWheelModal({
           {/* Center Digital Readout */}
           <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
             <span
-              className="font-timer tabular-digits text-5xl font-bold leading-none tracking-tight [@media(orientation:landscape)_and_(max-height:520px)]:text-3xl"
+              className="font-timer tabular-digits text-5xl font-bold leading-none tracking-tight land-short:text-3xl"
               style={{ color: accentHex }}
             >
               {formatMMSS(selectedSeconds)}
@@ -385,7 +385,7 @@ export function RoundDurationWheelModal({
 
         {/* Quick 1-Thumb Preset Chips */}
         <div
-          className="grid w-full grid-cols-5 gap-1.5 [@media(orientation:landscape)_and_(max-height:520px)]:col-start-2 [@media(orientation:landscape)_and_(max-height:520px)]:row-start-2 [@media(orientation:landscape)_and_(max-height:520px)]:self-center"
+          className="grid w-full grid-cols-5 gap-1.5 land-short:col-start-2 land-short:row-start-2 land-short:self-center"
           role="group"
           aria-label={`Preset rapidi ${modalTitle}`}
         >
@@ -414,7 +414,7 @@ export function RoundDurationWheelModal({
         </div>
 
         {/* Bottom Actions */}
-        <div className="grid w-full grid-cols-2 gap-3 pt-1 [@media(orientation:landscape)_and_(max-height:520px)]:col-start-2 [@media(orientation:landscape)_and_(max-height:520px)]:row-start-3 [@media(orientation:landscape)_and_(max-height:520px)]:self-end">
+        <div className="grid w-full grid-cols-2 gap-3 pt-1 land-short:col-start-2 land-short:row-start-3 land-short:self-end">
           <button
             type="button"
             onClick={onClose}

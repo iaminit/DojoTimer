@@ -382,7 +382,7 @@ export function LedSpectrumMeter({
           title={isColorful ? 'Passa a VU meter monocolore' : 'Passa a VU meter multicolore'}
           className={`flex items-center justify-center overflow-hidden rounded-xl border bg-black/92 shadow-[0_4px_18px_rgba(0,0,0,0.75)] transition-all active:scale-95 disabled:pointer-events-none disabled:opacity-45 cursor-pointer ${
             compact
-              ? 'h-[24px] [@media(orientation:landscape)_and_(max-height:520px)]:h-[18px] w-full max-w-[140px] px-2 py-1'
+              ? 'h-[24px] land-short:h-[18px] w-full max-w-[140px] px-2 py-1'
               : 'h-[42px] w-full max-w-[200px] px-2.5 py-1.5 sm:h-[48px] sm:max-w-[240px]'
           }`}
           style={{
@@ -430,7 +430,7 @@ export function LedSpectrumMeter({
       title={isColorful ? 'Passa a VU meter monocolore' : 'Passa a VU meter multicolore'}
       className={`flex items-center justify-center overflow-hidden rounded-xl border bg-black/92 shadow-[0_4px_18px_rgba(0,0,0,0.75)] transition-all active:scale-95 disabled:pointer-events-none disabled:opacity-45 cursor-pointer ${
         compact
-          ? 'h-[24px] [@media(orientation:landscape)_and_(max-height:520px)]:h-[18px] w-full max-w-[190px] px-2 py-1'
+          ? 'h-[24px] land-short:h-[18px] w-full max-w-[190px] px-2 py-1'
           : 'h-[42px] w-full max-w-[240px] px-2.5 py-1.5 sm:h-[48px] sm:max-w-[290px]'
       } ${className}`}
       style={{

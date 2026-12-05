@@ -199,14 +199,14 @@ function DisciplineHomeCard({
 
   return (
     <article
-      className="flex flex-col justify-between gap-2.5 rounded-[26px] border-2 bg-neutral-950/95 p-3.5 sm:gap-4 sm:rounded-[28px] sm:p-5 [@media(orientation:landscape)_and_(max-height:520px)]:gap-2 [@media(orientation:landscape)_and_(max-height:520px)]:rounded-2xl [@media(orientation:landscape)_and_(max-height:520px)]:p-3 short:gap-2 short:p-3"
+      className="flex flex-col justify-between gap-2.5 rounded-[26px] border-2 bg-neutral-950/95 p-3.5 sm:gap-4 sm:rounded-[28px] sm:p-5 land-short:gap-2 land-short:rounded-2xl land-short:p-3 short:gap-2 short:p-3"
       style={{
         borderColor: `rgba(${accentRgb}, 0.85)`,
         boxShadow: `0 0 32px rgba(${accentRgb}, 0.14)`,
       }}
     >
       {/* 1. TOP ROW: Left Discipline Logo -> Settings | Right Circular Timer Ring -> AVVIA */}
-      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2.5 sm:gap-4 [@media(orientation:landscape)_and_(max-height:520px)]:gap-2.5">
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2.5 sm:gap-4 land-short:gap-2.5">
         {/* Left: Discipline Logo + Name + Club Subtitle -> Opens Settings */}
         <button
           type="button"
@@ -216,7 +216,7 @@ function DisciplineHomeCard({
           className="group flex min-w-0 flex-col items-center justify-center rounded-2xl py-0.5 text-center transition-transform active:scale-[0.97] sm:py-1 cursor-pointer"
         >
           {config.logoShape === 'rounded-card' ? (
-            <div className="flex h-[74px] w-[74px] shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-white p-1.5 shadow-xl transition-transform group-hover:scale-105 sm:h-[100px] sm:w-[100px] sm:rounded-[20px] sm:p-2 short:h-14 short:w-14 short:rounded-xl short:p-1 [@media(orientation:landscape)_and_(max-height:520px)]:h-14 [@media(orientation:landscape)_and_(max-height:520px)]:w-14 [@media(orientation:landscape)_and_(max-height:520px)]:rounded-xl [@media(orientation:landscape)_and_(max-height:520px)]:p-1">
+            <div className="flex h-[74px] w-[74px] shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-white p-1.5 shadow-xl transition-transform group-hover:scale-105 sm:h-[100px] sm:w-[100px] sm:rounded-[20px] sm:p-2 short:h-14 short:w-14 short:rounded-xl short:p-1 land-short:h-14 land-short:w-14 land-short:rounded-xl land-short:p-1">
               <img
                 src={config.logoSrc}
                 alt={`Logo ${config.title} — ${config.clubSubtitle}`}
@@ -224,7 +224,7 @@ function DisciplineHomeCard({
               />
             </div>
           ) : (
-            <div className="h-[74px] w-[74px] shrink-0 overflow-hidden rounded-full shadow-xl transition-transform group-hover:scale-105 sm:h-[100px] sm:w-[100px] short:h-14 short:w-14 [@media(orientation:landscape)_and_(max-height:520px)]:h-14 [@media(orientation:landscape)_and_(max-height:520px)]:w-14">
+            <div className="h-[74px] w-[74px] shrink-0 overflow-hidden rounded-full shadow-xl transition-transform group-hover:scale-105 sm:h-[100px] sm:w-[100px] short:h-14 short:w-14 land-short:h-14 land-short:w-14">
               <img
                 src={config.logoSrc}
                 alt={`Logo ${config.title} — ${config.clubSubtitle}`}
@@ -234,15 +234,15 @@ function DisciplineHomeCard({
           )}
 
           <span
-            className="mt-1.5 whitespace-nowrap text-2xl font-extrabold leading-none tracking-[0.08em] uppercase sm:mt-2.5 sm:text-3xl short:mt-1 short:text-xl [@media(orientation:landscape)_and_(max-height:520px)]:mt-1.5 [@media(orientation:landscape)_and_(max-height:520px)]:text-xl"
+            className="mt-1.5 whitespace-nowrap text-2xl font-extrabold leading-none tracking-[0.08em] uppercase sm:mt-2.5 sm:text-3xl short:mt-1 short:text-xl land-short:mt-1.5 land-short:text-xl"
             style={{ color: accentHex }}
           >
             {config.title}
           </span>
-          <span className="mt-0.5 line-clamp-2 max-w-full text-[11px] font-semibold leading-tight text-slate-200 sm:mt-1 sm:text-xs [@media(orientation:landscape)_and_(max-height:520px)]:text-[10px]">
+          <span className="mt-0.5 line-clamp-2 max-w-full text-[11px] font-semibold leading-tight text-slate-200 sm:mt-1 sm:text-xs land-short:text-[10px]">
             {config.clubSubtitle}
           </span>
-          <span className="mt-1 inline-flex items-center gap-1 rounded-full border border-white/15 bg-white/[0.04] px-2 py-0.5 text-[9px] font-extrabold tracking-[0.12em] text-slate-300 uppercase transition-colors group-hover:border-white/35 group-hover:text-white sm:mt-1.5 sm:px-2.5 sm:text-[10px] tiny:hidden [@media(orientation:landscape)_and_(max-height:520px)]:hidden">
+          <span className="mt-1 inline-flex items-center gap-1 rounded-full border border-white/15 bg-white/[0.04] px-2 py-0.5 text-[9px] font-extrabold tracking-[0.12em] text-slate-300 uppercase transition-colors group-hover:border-white/35 group-hover:text-white sm:mt-1.5 sm:px-2.5 sm:text-[10px] tiny:hidden land-short:hidden">
             <SlidersHorizontal className="h-2.5 w-2.5 shrink-0" style={{ color: accentHex }} />
             <span>Imposta</span>
           </span>
@@ -253,7 +253,7 @@ function DisciplineHomeCard({
           type="button"
           onClick={() => onStartProgram(currentProgram)}
           aria-label={`Avvia ${currentProgram.name} — ${workText}, ${currentProgram.rounds} round`}
-          className="group relative flex h-[132px] w-[132px] shrink-0 items-center justify-center rounded-full bg-black transition-transform hover:scale-[1.03] active:scale-[0.96] sm:h-[168px] sm:w-[168px] short:h-[120px] short:w-[120px] [@media(orientation:landscape)_and_(max-height:520px)]:h-[112px] [@media(orientation:landscape)_and_(max-height:520px)]:w-[112px] cursor-pointer"
+          className="group relative flex h-[132px] w-[132px] shrink-0 items-center justify-center rounded-full bg-black transition-transform hover:scale-[1.03] active:scale-[0.96] sm:h-[168px] sm:w-[168px] short:h-[120px] short:w-[120px] land-short:h-[112px] land-short:w-[112px] cursor-pointer"
         >
           <svg
             viewBox={`0 0 ${RING_SIZE} ${RING_SIZE}`}
@@ -279,20 +279,20 @@ function DisciplineHomeCard({
           <span className="relative z-10 flex flex-col items-center justify-center px-2.5 text-center sm:px-3">
             <span
               className={`font-timer tabular-digits font-extrabold leading-none tracking-tight text-white ${isLongWorkText
-                  ? 'text-[20px] sm:text-[26px] [@media(orientation:landscape)_and_(max-height:520px)]:text-[18px]'
-                  : 'text-[26px] sm:text-[35px] [@media(orientation:landscape)_and_(max-height:520px)]:text-[22px]'
+                  ? 'text-[20px] sm:text-[26px] land-short:text-[18px]'
+                  : 'text-[26px] sm:text-[35px] land-short:text-[22px]'
                 }`}
             >
               {workText}
             </span>
-            <span className="mt-1 whitespace-nowrap text-[10px] font-extrabold tracking-[0.1em] text-white uppercase sm:text-xs [@media(orientation:landscape)_and_(max-height:520px)]:mt-0.5 [@media(orientation:landscape)_and_(max-height:520px)]:text-[9px]">
+            <span className="mt-1 whitespace-nowrap text-[10px] font-extrabold tracking-[0.1em] text-white uppercase sm:text-xs land-short:mt-0.5 land-short:text-[9px]">
               {currentProgram.rounds} ROUND
             </span>
             <span
-              className="mt-1 inline-flex items-center gap-1 whitespace-nowrap text-xs font-extrabold tracking-[0.12em] uppercase transition-transform group-hover:scale-105 sm:mt-1.5 sm:text-sm [@media(orientation:landscape)_and_(max-height:520px)]:mt-1 [@media(orientation:landscape)_and_(max-height:520px)]:text-[10px]"
+              className="mt-1 inline-flex items-center gap-1 whitespace-nowrap text-xs font-extrabold tracking-[0.12em] uppercase transition-transform group-hover:scale-105 sm:mt-1.5 sm:text-sm land-short:mt-1 land-short:text-[10px]"
               style={{ color: accentHex }}
             >
-              <Play className="h-3 w-3 shrink-0 fill-current sm:h-3.5 sm:w-3.5 [@media(orientation:landscape)_and_(max-height:520px)]:h-3 [@media(orientation:landscape)_and_(max-height:520px)]:w-3" />
+              <Play className="h-3 w-3 shrink-0 fill-current sm:h-3.5 sm:w-3.5 land-short:h-3 land-short:w-3" />
               <span>AVVIA</span>
             </span>
           </span>
@@ -330,7 +330,7 @@ function DisciplineHomeCard({
             aria-haspopup="dialog"
             aria-expanded={isPickerOpen}
             aria-controls={pickerId}
-            className="group flex min-h-12 min-w-0 flex-1 cursor-pointer items-center justify-between gap-2 rounded-xl border bg-[#151515] py-1.5 pl-3 pr-2 text-left hover:bg-[#202020] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:min-h-14 sm:px-3.5"
+            className="group flex min-h-12 min-w-0 flex-1 cursor-pointer items-center justify-between gap-2 rounded-xl border bg-dojo-surface py-1.5 pl-3 pr-2 text-left hover:bg-dojo-surface-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:min-h-14 sm:px-3.5"
             style={{ borderColor: `rgba(${accentRgb}, 0.62)` }}
           >
             <span className="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -353,7 +353,7 @@ function DisciplineHomeCard({
             </span>
           </button>
         ) : (
-          <div className="flex min-h-12 min-w-0 flex-1 flex-col justify-center gap-0.5 rounded-xl border border-white/15 bg-[#151515] px-3 py-1.5 sm:min-h-14">
+          <div className="flex min-h-12 min-w-0 flex-1 flex-col justify-center gap-0.5 rounded-xl border border-white/15 bg-dojo-surface px-3 py-1.5 sm:min-h-14">
             <span className="text-[11px] leading-none font-bold text-neutral-300">Programma</span>
             <h2 className="truncate text-sm leading-tight font-extrabold tracking-tight text-white sm:text-base">{currentProgram.name}</h2>
           </div>
@@ -383,7 +383,7 @@ function DisciplineHomeCard({
           onClick={(event) => {
             if (event.target === event.currentTarget) event.currentTarget.close();
           }}
-          className="m-auto max-h-[85dvh] w-[calc(100%-2rem)] max-w-[25rem] overflow-hidden rounded-2xl border border-white/25 bg-[#151515] p-0 text-white shadow-2xl backdrop:bg-black/75"
+          className="m-auto max-h-[85dvh] w-[calc(100%-2rem)] max-w-[25rem] overflow-hidden rounded-2xl border border-white/25 bg-dojo-surface p-0 text-white shadow-2xl backdrop:bg-black/75"
         >
           <div className="flex max-h-[85dvh] flex-col">
             <div className="flex shrink-0 items-center justify-between gap-3 border-b border-white/15 px-4 py-2">
@@ -428,14 +428,14 @@ function DisciplineHomeCard({
       )}
 
       {/* 3. BOTTOM ROW: Recupero | Serie | Totale + Compact Edit Pencil Button */}
-      <div className="flex items-center justify-between gap-2 border-t border-white/15 pt-2 short:pt-1.5 sm:gap-2.5 sm:pt-3 [@media(orientation:landscape)_and_(max-height:520px)]:pt-2">
+      <div className="flex items-center justify-between gap-2 border-t border-white/15 pt-2 short:pt-1.5 sm:gap-2.5 sm:pt-3 land-short:pt-2">
         <div className="grid min-w-0 flex-1 grid-cols-3 divide-x divide-white/20 text-center">
           <div className="flex min-w-0 flex-col items-center px-1">
-            <span className="truncate text-[10px] font-bold text-slate-200 sm:text-xs [@media(orientation:landscape)_and_(max-height:520px)]:text-[10px]">
+            <span className="truncate text-[10px] font-bold text-slate-200 sm:text-xs land-short:text-[10px]">
               Recupero
             </span>
             <span
-              className="font-timer tabular-digits mt-0.5 text-base font-extrabold leading-none sm:text-xl [@media(orientation:landscape)_and_(max-height:520px)]:text-sm"
+              className="font-timer tabular-digits mt-0.5 text-base font-extrabold leading-none sm:text-xl land-short:text-sm"
               style={{ color: accentHex }}
             >
               {formatMMSS(currentProgram.restSeconds)}
@@ -443,11 +443,11 @@ function DisciplineHomeCard({
           </div>
 
           <div className="flex min-w-0 flex-col items-center px-1">
-            <span className="truncate text-[10px] font-bold text-slate-200 sm:text-xs [@media(orientation:landscape)_and_(max-height:520px)]:text-[10px]">
+            <span className="truncate text-[10px] font-bold text-slate-200 sm:text-xs land-short:text-[10px]">
               Serie
             </span>
             <span
-              className="font-timer tabular-digits mt-0.5 text-base font-extrabold leading-none sm:text-xl [@media(orientation:landscape)_and_(max-height:520px)]:text-sm"
+              className="font-timer tabular-digits mt-0.5 text-base font-extrabold leading-none sm:text-xl land-short:text-sm"
               style={{ color: accentHex }}
             >
               {isInfinite ? '∞' : repeatCount}
@@ -455,11 +455,11 @@ function DisciplineHomeCard({
           </div>
 
           <div className="flex min-w-0 flex-col items-center px-1">
-            <span className="truncate text-[10px] font-bold text-slate-200 sm:text-xs [@media(orientation:landscape)_and_(max-height:520px)]:text-[10px]">
+            <span className="truncate text-[10px] font-bold text-slate-200 sm:text-xs land-short:text-[10px]">
               Totale
             </span>
             <span
-              className="font-timer tabular-digits mt-0.5 text-base font-extrabold leading-none sm:text-xl [@media(orientation:landscape)_and_(max-height:520px)]:text-sm"
+              className="font-timer tabular-digits mt-0.5 text-base font-extrabold leading-none sm:text-xl land-short:text-sm"
               style={{ color: accentHex }}
             >
               {isInfinite ? '∞' : formatMMSS(totalDurationSec)}
@@ -472,9 +472,9 @@ function DisciplineHomeCard({
           onClick={() => onEditProgram(currentProgram)}
           aria-label={`Modifica ${currentProgram.name}`}
           title={`Modifica ${currentProgram.name}`}
-          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/35 bg-black/80 text-white transition-colors hover:border-white/65 hover:bg-white/10 active:scale-95 sm:h-12 sm:w-12 sm:rounded-2xl [@media(orientation:landscape)_and_(max-height:520px)]:h-9 [@media(orientation:landscape)_and_(max-height:520px)]:w-9 [@media(orientation:landscape)_and_(max-height:520px)]:rounded-xl cursor-pointer"
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/35 bg-black/80 text-white transition-colors hover:border-white/65 hover:bg-white/10 active:scale-95 sm:h-12 sm:w-12 sm:rounded-2xl land-short:h-9 land-short:w-9 land-short:rounded-xl cursor-pointer"
         >
-          <Pencil className="h-4 w-4 shrink-0 sm:h-5 sm:w-5 [@media(orientation:landscape)_and_(max-height:520px)]:h-4 [@media(orientation:landscape)_and_(max-height:520px)]:w-4" />
+          <Pencil className="h-4 w-4 shrink-0 sm:h-5 sm:w-5 land-short:h-4 land-short:w-4" />
         </button>
       </div>
     </article>
@@ -536,7 +536,7 @@ export function DisciplineLandingScreen({
   };
 
   return (
-    <main className="relative flex h-[100dvh] w-screen flex-col overflow-hidden bg-black pt-[max(0.75rem,calc(env(safe-area-inset-top,0px)+0.5rem))] pb-[max(0.75rem,calc(env(safe-area-inset-bottom,0px)+0.5rem))] pl-[max(1rem,env(safe-area-inset-left,0px))] pr-[max(1rem,env(safe-area-inset-right,0px))] text-white sm:px-8 sm:py-6 [@media(orientation:landscape)_and_(max-height:520px)]:pt-[max(0.375rem,calc(env(safe-area-inset-top,0px)+0.25rem))] [@media(orientation:landscape)_and_(max-height:520px)]:pb-[max(0.375rem,calc(env(safe-area-inset-bottom,0px)+0.25rem))]">
+    <main className="relative flex h-[100dvh] w-screen flex-col overflow-hidden bg-black pt-[max(0.75rem,calc(env(safe-area-inset-top,0px)+0.5rem))] pb-[max(0.75rem,calc(env(safe-area-inset-bottom,0px)+0.5rem))] pl-[max(1rem,env(safe-area-inset-left,0px))] pr-[max(1rem,env(safe-area-inset-right,0px))] text-white sm:px-8 sm:py-6 land-short:pt-[max(0.375rem,calc(env(safe-area-inset-top,0px)+0.25rem))] land-short:pb-[max(0.375rem,calc(env(safe-area-inset-bottom,0px)+0.25rem))]">
       {/* Subtle tactical grid background */}
       <div
         className="tactical-grid pointer-events-none fixed inset-x-0 bottom-0 z-0 h-[48dvh]"
@@ -544,7 +544,7 @@ export function DisciplineLandingScreen({
       />
 
       {/* Top Title (hidden on mobile & compact landscape so both Home cards fit without scrolling) */}
-      <header className="relative z-10 hidden shrink-0 flex-col items-center pb-6 text-center sm:flex [@media(orientation:landscape)_and_(max-height:520px)]:hidden">
+      <header className="relative z-10 hidden shrink-0 flex-col items-center pb-6 text-center sm:flex land-short:hidden">
         <span className="whitespace-nowrap text-xs font-bold tracking-[0.22em] text-yellow-400 uppercase">
           TATAMI INTERVAL SYSTEM
         </span>
@@ -562,7 +562,7 @@ export function DisciplineLandingScreen({
       {/* Center Discipline Cards with Circular Timer Launch Ring, Program Slider & Metrics Footer */}
       <div className="dojo-scroll relative z-10 flex min-h-0 flex-1 flex-col overflow-y-auto py-0.5 sm:py-1">
         <section
-          className="my-auto mx-auto grid w-full max-w-4xl grid-cols-1 gap-3 short:gap-2 landscape:grid-cols-2 sm:grid-cols-2 sm:gap-6 [@media(orientation:landscape)_and_(max-height:520px)]:gap-3"
+          className="my-auto mx-auto grid w-full max-w-4xl grid-cols-1 gap-3 short:gap-2 landscape:grid-cols-2 sm:grid-cols-2 sm:gap-6 land-short:gap-3"
           aria-label="Scelta Disciplina"
         >
           {ORDERED_DISCIPLINES.map((key) => {
@@ -587,12 +587,12 @@ export function DisciplineLandingScreen({
       </div>
 
       {/* Bottom Secondary Utility Footer: Clean Exit App Action */}
-      <footer className="relative z-10 flex shrink-0 flex-col items-center justify-center gap-1.5 pt-2 short:pt-1 sm:pt-4 [@media(orientation:landscape)_and_(max-height:520px)]:pt-1.5">
+      <footer className="relative z-10 flex shrink-0 flex-col items-center justify-center gap-1.5 pt-2 short:pt-1 sm:pt-4 land-short:pt-1.5">
         <button
           type="button"
           onClick={handleExitClick}
           aria-label="Chiudi ed esci dall'applicazione"
-          className="inline-flex min-h-[40px] short:min-h-[36px] items-center justify-center gap-2 rounded-full border border-white/15 bg-neutral-950/90 px-6 text-xs font-extrabold tracking-[0.14em] text-slate-300 uppercase transition-colors hover:border-red-400/50 hover:bg-red-500/10 hover:text-red-200 active:scale-95 sm:min-h-[44px] [@media(orientation:landscape)_and_(max-height:520px)]:min-h-[36px] [@media(orientation:landscape)_and_(max-height:520px)]:px-5 [@media(orientation:landscape)_and_(max-height:520px)]:text-[11px] cursor-pointer"
+          className="inline-flex min-h-[40px] short:min-h-[36px] items-center justify-center gap-2 rounded-full border border-white/15 bg-neutral-950/90 px-6 text-xs font-extrabold tracking-[0.14em] text-slate-300 uppercase transition-colors hover:border-red-400/50 hover:bg-red-500/10 hover:text-red-200 active:scale-95 sm:min-h-[44px] land-short:min-h-[36px] land-short:px-5 land-short:text-[11px] cursor-pointer"
         >
           <Power className="h-3.5 w-3.5 shrink-0 text-red-400/90" />
           <span>ESCI DALL&apos;APP</span>

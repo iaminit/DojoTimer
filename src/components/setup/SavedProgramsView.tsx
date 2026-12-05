@@ -453,7 +453,7 @@ export function SavedProgramsView({
                         </span>
                         <span>
                           Riposo{' '}
-                          <strong style={{ color: '#00E5FF' }}>
+                          <strong className="text-dojo-cyan">
                             {formatMMSS(prog.restSeconds)}
                           </strong>
                         </span>

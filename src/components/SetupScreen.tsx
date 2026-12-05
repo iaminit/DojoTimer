@@ -247,7 +247,7 @@ export function SetupScreen({
   return (
     <main className="relative flex h-[100dvh] w-screen flex-col overflow-hidden bg-black text-white">
       {/* Slim Top Header Bar */}
-      <header className="relative z-20 shrink-0 border-b border-white/12 bg-black pt-[calc(env(safe-area-inset-top,0px)+0.5rem)] pb-2.5 pl-[max(1rem,env(safe-area-inset-left,0px))] pr-[max(1rem,env(safe-area-inset-right,0px))] sm:px-6 [@media(orientation:landscape)_and_(max-height:520px)]:pt-[calc(env(safe-area-inset-top,0px)+0.35rem)] [@media(orientation:landscape)_and_(max-height:520px)]:pb-1.5">
+      <header className="relative z-20 shrink-0 border-b border-white/12 bg-black pt-[calc(env(safe-area-inset-top,0px)+0.5rem)] pb-2.5 pl-[max(1rem,env(safe-area-inset-left,0px))] pr-[max(1rem,env(safe-area-inset-right,0px))] sm:px-6 land-short:pt-[calc(env(safe-area-inset-top,0px)+0.35rem)] land-short:pb-1.5">
         <div className="mx-auto grid max-w-2xl grid-cols-[1fr_auto_1fr] items-center gap-2">
           {/* Left: Live Clock + Discipline Pill */}
           <div className="flex items-center gap-2 justify-self-start">
@@ -325,9 +325,9 @@ export function SetupScreen({
       {view === 'SETTINGS' ? (
         <section className="flex min-h-0 flex-1 flex-col" aria-label="Settaggi Timer">
           <div className="dojo-scroll min-h-0 flex-1 overflow-y-auto pt-1 pb-2 pl-[max(1.25rem,env(safe-area-inset-left,0px))] pr-[max(1.25rem,env(safe-area-inset-right,0px))] sm:px-6">
-            <div className="mx-auto flex min-h-full w-full max-w-xl flex-col justify-evenly divide-y divide-white/12 [@media(orientation:landscape)_and_(max-height:520px)]:grid [@media(orientation:landscape)_and_(max-height:520px)]:min-h-0 [@media(orientation:landscape)_and_(max-height:520px)]:max-w-4xl [@media(orientation:landscape)_and_(max-height:520px)]:grid-cols-2 [@media(orientation:landscape)_and_(max-height:520px)]:gap-x-6 [@media(orientation:landscape)_and_(max-height:520px)]:divide-y-0">
+            <div className="mx-auto flex min-h-full w-full max-w-xl flex-col justify-evenly divide-y divide-white/12 land-short:grid land-short:min-h-0 land-short:max-w-4xl land-short:grid-cols-2 land-short:gap-x-6 land-short:divide-y-0">
               {/* Row 0: Nome Workout + Selettore a slide (Judo: Uchikomi / Randori / Nagekomi) */}
-              <div className="py-2 sm:py-2.5 [@media(orientation:landscape)_and_(max-height:520px)]:col-span-2 [@media(orientation:landscape)_and_(max-height:520px)]:border-b [@media(orientation:landscape)_and_(max-height:520px)]:border-white/12 [@media(orientation:landscape)_and_(max-height:520px)]:py-2">
+              <div className="py-2 sm:py-2.5 land-short:col-span-2 land-short:border-b land-short:border-white/12 land-short:py-2">
                 <WorkoutNameSelector
                   discipline={discipline}
                   value={activeWorkoutNameInput}
@@ -341,7 +341,7 @@ export function SetupScreen({
               </div>
 
               {/* Row 1: Durata del Round */}
-              <div className="flex items-center justify-between gap-4 py-1.5 sm:py-2.5 [@media(orientation:landscape)_and_(max-height:520px)]:border-b [@media(orientation:landscape)_and_(max-height:520px)]:border-white/12 [@media(orientation:landscape)_and_(max-height:520px)]:py-2">
+              <div className="flex items-center justify-between gap-4 py-1.5 sm:py-2.5 land-short:border-b land-short:border-white/12 land-short:py-2">
               <ScrubbableValueControl
                 value={setupConfig.workSeconds}
                 displayValue={formatMMSS(setupConfig.workSeconds)}
@@ -391,7 +391,7 @@ export function SetupScreen({
             </div>
 
               {/* Row 2: Tempo di Riposo */}
-              <div className="flex items-center justify-between gap-4 py-1.5 sm:py-2.5 [@media(orientation:landscape)_and_(max-height:520px)]:border-b [@media(orientation:landscape)_and_(max-height:520px)]:border-white/12 [@media(orientation:landscape)_and_(max-height:520px)]:py-2">
+              <div className="flex items-center justify-between gap-4 py-1.5 sm:py-2.5 land-short:border-b land-short:border-white/12 land-short:py-2">
               <ScrubbableValueControl
                 value={setupConfig.restSeconds}
                 displayValue={formatMMSS(setupConfig.restSeconds)}
@@ -444,7 +444,7 @@ export function SetupScreen({
             </div>
 
               {/* Row 3 & 4 Compact 2-Column Row: Round + Ripetizioni (zero-scroll su mobile) */}
-              <div className="grid grid-cols-2 gap-2.5 pt-2 pb-1 short:gap-2 short:pt-1.5 sm:gap-3 sm:pt-2.5 sm:pb-1.5 [@media(orientation:landscape)_and_(max-height:520px)]:py-2">
+              <div className="grid grid-cols-2 gap-2.5 pt-2 pb-1 short:gap-2 short:pt-1.5 sm:gap-3 sm:pt-2.5 sm:pb-1.5 land-short:py-2">
                 <CompactStepperCard
                   label="Round"
                   value={String(setupConfig.rounds)}
@@ -487,7 +487,7 @@ export function SetupScreen({
               </div>
 
               {/* Row 5 Compact 2-Column Row: Preparazione + Preavviso */}
-              <div className="grid grid-cols-2 gap-2.5 pt-1 pb-2 short:gap-2 short:pb-1.5 sm:gap-3 sm:pt-1.5 sm:pb-2.5 [@media(orientation:landscape)_and_(max-height:520px)]:py-2">
+              <div className="grid grid-cols-2 gap-2.5 pt-1 pb-2 short:gap-2 short:pb-1.5 sm:gap-3 sm:pt-1.5 sm:pb-2.5 land-short:py-2">
                 <CompactStepperCard
                   label="Preparazione"
                   value={setupConfig.prepSeconds === 0 ? 'OFF' : formatCompactSeconds(setupConfig.prepSeconds)}
@@ -541,12 +541,12 @@ export function SetupScreen({
           </div>
 
           {/* Bottom Action Bar: Live Session Total Summary + Direct SALVA + Full-Pill INIZIA */}
-          <div className="shrink-0 border-t border-white/10 bg-black/95 pt-2 pb-[calc(env(safe-area-inset-bottom,0px)+0.75rem)] pl-[max(1.25rem,env(safe-area-inset-left,0px))] pr-[max(1.25rem,env(safe-area-inset-right,0px))] sm:px-6 [@media(orientation:landscape)_and_(max-height:520px)]:pt-1.5 [@media(orientation:landscape)_and_(max-height:520px)]:pb-[calc(env(safe-area-inset-bottom,0px)+0.5rem)]">
+          <div className="shrink-0 border-t border-white/10 bg-black/95 pt-2 pb-[calc(env(safe-area-inset-bottom,0px)+0.75rem)] pl-[max(1.25rem,env(safe-area-inset-left,0px))] pr-[max(1.25rem,env(safe-area-inset-right,0px))] sm:px-6 land-short:pt-1.5 land-short:pb-[calc(env(safe-area-inset-bottom,0px)+0.5rem)]">
             {quickSaveFeedback ? (
               <div
                 role="status"
                 aria-live="polite"
-                className={`mx-auto mb-2 max-w-xl truncate rounded-xl border px-3 py-1.5 text-center text-xs font-bold [@media(orientation:landscape)_and_(max-height:520px)]:max-w-4xl ${
+                className={`mx-auto mb-2 max-w-xl truncate rounded-xl border px-3 py-1.5 text-center text-xs font-bold land-short:max-w-4xl ${
                   quickSaveFeedback.type === 'ok'
                     ? 'border-emerald-400/45 bg-emerald-500/15 text-emerald-200'
                     : 'border-red-400/50 bg-red-500/15 text-red-200'
@@ -556,7 +556,7 @@ export function SetupScreen({
               </div>
             ) : (
               <div
-                className="mx-auto mb-2 flex w-full max-w-xl items-center justify-between gap-2 px-1 text-[11px] font-bold sm:text-xs [@media(orientation:landscape)_and_(max-height:520px)]:mb-1.5 [@media(orientation:landscape)_and_(max-height:520px)]:max-w-4xl"
+                className="mx-auto mb-2 flex w-full max-w-xl items-center justify-between gap-2 px-1 text-[11px] font-bold sm:text-xs land-short:mb-1.5 land-short:max-w-4xl"
                 aria-live="polite"
               >
                 <span className="tabular-digits truncate text-slate-400">
@@ -573,13 +573,13 @@ export function SetupScreen({
               </div>
             )}
 
-            <div className="mx-auto flex w-full max-w-xl items-center gap-2.5 sm:gap-3 [@media(orientation:landscape)_and_(max-height:520px)]:max-w-4xl">
+            <div className="mx-auto flex w-full max-w-xl items-center gap-2.5 sm:gap-3 land-short:max-w-4xl">
               <button
                 type="button"
                 onClick={handleDirectSaveClick}
                 aria-label={`Salva workout ${effectiveProgramName}`}
                 title="Salva workout nei programmi"
-                className={`flex min-h-[58px] shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full border-2 px-5 text-xs font-extrabold tracking-[0.14em] uppercase transition-all active:scale-[0.98] sm:min-h-[64px] sm:px-6 sm:text-sm [@media(orientation:landscape)_and_(max-height:520px)]:min-h-[46px] [@media(orientation:landscape)_and_(max-height:520px)]:px-4 cursor-pointer ${
+                className={`flex min-h-[58px] shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full border-2 px-5 text-xs font-extrabold tracking-[0.14em] uppercase transition-all active:scale-[0.98] sm:min-h-[64px] sm:px-6 sm:text-sm land-short:min-h-[46px] land-short:px-4 cursor-pointer ${
                   quickSaveFeedback?.type === 'ok'
                     ? 'border-emerald-400/75 bg-emerald-500/15 text-emerald-200'
                     : 'border-white/25 bg-neutral-950 text-white hover:border-white/55 hover:bg-neutral-900'
@@ -604,7 +604,7 @@ export function SetupScreen({
               <button
                 type="button"
                 onClick={handleStartConfiguredTimer}
-                className="flex min-h-[58px] flex-1 items-center justify-center rounded-full border-2 bg-black text-lg font-extrabold tracking-[0.18em] text-white uppercase transition-all hover:bg-white/5 active:scale-[0.98] sm:min-h-[64px] [@media(orientation:landscape)_and_(max-height:520px)]:min-h-[46px] [@media(orientation:landscape)_and_(max-height:520px)]:text-base cursor-pointer"
+                className="flex min-h-[58px] flex-1 items-center justify-center rounded-full border-2 bg-black text-lg font-extrabold tracking-[0.18em] text-white uppercase transition-all hover:bg-white/5 active:scale-[0.98] sm:min-h-[64px] land-short:min-h-[46px] land-short:text-base cursor-pointer"
                 style={{
                   borderColor: theme.hex,
                   boxShadow: `0 0 22px rgba(${theme.rgb}, 0.25)`,
