@@ -159,23 +159,23 @@ describe('DisplaySettings persistence (per-discipline defaults, 50% opacity, sol
     expect(resolveDigitScaleFactors(135)).toEqual({
       clampedPct: 135,
       landscapePct: 135,
-      portraitPct: 130,
+      portraitPct: 135,
       landscapeFactor: 1.35,
-      portraitFactor: 1.3,
+      portraitFactor: 1.35,
     });
     expect(resolveDigitScaleFactors(100)).toEqual({
       clampedPct: 100,
       landscapePct: 100,
-      portraitPct: 95,
+      portraitPct: 100,
       landscapeFactor: 1,
-      portraitFactor: 0.95,
+      portraitFactor: 1,
     });
     expect(resolveDigitScaleFactors(70)).toEqual({
       clampedPct: 70,
       landscapePct: 70,
-      portraitPct: 65,
+      portraitPct: 70,
       landscapeFactor: 0.7,
-      portraitFactor: 0.65,
+      portraitFactor: 0.7,
     });
   });
 

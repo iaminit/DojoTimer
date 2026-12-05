@@ -450,7 +450,7 @@ export function DisplaySettingsModal({
                     GRANDEZZA NUMERI TIMER
                   </span>
                   <span className="text-[11px] font-semibold text-slate-400">
-                    Orizzontale {clampedDigitScale}% • Verticale {portraitDigitScale}% (-5%)
+                    Orizzontale {clampedDigitScale}% • Verticale {portraitDigitScale}%
                   </span>
                 </div>
                 <span

@@ -72,7 +72,7 @@ function isPlainRecord(value: unknown): value is Record<string, unknown> {
 }
 
 export const DIGIT_SCALE_LIMITS = { min: 70, max: 135, default: 100 } as const;
-export const PORTRAIT_DIGIT_SCALE_OFFSET = 5;
+export const PORTRAIT_DIGIT_SCALE_OFFSET = 0;
 
 export function resolveDigitScaleFactors(digitScale: number = DIGIT_SCALE_LIMITS.default): {
   clampedPct: number;

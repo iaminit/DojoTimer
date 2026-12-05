@@ -21,6 +21,7 @@ export function UltraModernTimerDisplay({
   const { portraitFactor, landscapeFactor } = resolveDigitScaleFactors(digitScale);
   const secElapsedPct = computeSecondsNegativeBarPct(clock.totalDisplaySeconds, state.phase);
   const ariaLabel = `Tempo del round: ${Number(clock.minutes)} minuti e ${Number(clock.seconds)} secondi`;
+  const isPrep = state.phase === 'PREP';
   const secondsGlow = palette.isUrgent
     ? 'rgba(255, 77, 77, 0.62)'
     : 'rgba(255, 255, 255, 0.44)';
@@ -49,8 +50,8 @@ export function UltraModernTimerDisplay({
               style={{
                 fontSize:
                   clock.minutes.length >= 3
-                    ? `calc(clamp(2.4rem, min(32cqi, 19dvh), 11rem) * ${portraitFactor.toFixed(2)})`
-                    : `calc(clamp(3.2rem, min(46cqi, 24dvh), 14rem) * ${portraitFactor.toFixed(2)})`,
+                    ? `calc(clamp(2.6rem, min(38cqi, 21dvh), 12rem) * ${portraitFactor.toFixed(2)})`
+                    : `calc(clamp(3.6rem, min(54cqi, 26dvh), 15.5rem) * ${portraitFactor.toFixed(2)})`,
               }}
             >
               {clock.minutes}
@@ -82,9 +83,11 @@ export function UltraModernTimerDisplay({
           >
             <span aria-hidden="true" />
             <div
-              className="font-timer-pro tabular-digits timer-pro-seconds-contrast mr-[-0.015em] justify-self-center whitespace-nowrap font-bold leading-[0.82] tracking-[0.015em] transition-colors duration-200"
+              className={`font-timer-pro tabular-digits timer-pro-seconds-contrast mr-[-0.015em] justify-self-center whitespace-nowrap font-bold leading-[0.82] tracking-[0.015em] transition-colors duration-200 ${
+                isPrep ? 'timer-digits-luminescent' : ''
+              }`}
               style={{
-                fontSize: `calc(clamp(3.6rem, min(54cqi, 28dvh), 16.5rem) * ${portraitFactor.toFixed(2)})`,
+                fontSize: `calc(clamp(4rem, min(62cqi, 30dvh), 18rem) * ${portraitFactor.toFixed(2)})`,
                 color: palette.secondsColor,
                 ['--pro-seconds-glow' as string]: secondsGlow,
               }}
@@ -137,7 +140,9 @@ export function UltraModernTimerDisplay({
 
             <div className="flex items-baseline gap-[clamp(4px,1cqi,10px)]">
               <div
-                className="font-timer-pro tabular-digits timer-pro-seconds-contrast mr-[-0.015em] whitespace-nowrap font-bold leading-[0.82] tracking-[0.015em] transition-colors duration-200"
+                className={`font-timer-pro tabular-digits timer-pro-seconds-contrast mr-[-0.015em] whitespace-nowrap font-bold leading-[0.82] tracking-[0.015em] transition-colors duration-200 ${
+                  isPrep ? 'timer-digits-luminescent' : ''
+                }`}
                 style={{
                   fontSize: `calc(clamp(3.4rem, min(24cqi, 50dvh), 19rem) * ${landscapeFactor.toFixed(2)})`,
                   color: palette.secondsColor,

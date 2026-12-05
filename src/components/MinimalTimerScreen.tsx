@@ -7,7 +7,6 @@ import {
   ChevronLeft,
   Layers,
   Lock,
-  Pause,
   Play,
   Power,
   RefreshCw,
@@ -39,7 +38,10 @@ import {
   triggerRestScrubRelease,
   triggerRestScrubStep,
 } from '../services/haptics';
-import { getNativeMediaVolumePercent } from '../services/nativeAndroid';
+import {
+  getNativeMediaVolumePercent,
+  isNativeAndroidRuntime,
+} from '../services/nativeAndroid';
 import { soundEngine, type SoundImpactEvent } from '../services/soundEngine';
 import type {
   LogoVariant,
@@ -60,9 +62,8 @@ import { ClassicWaveBackground } from './ClassicWaveBackground';
 import { DojoLogoMark } from './DojoLogoMark';
 import { GongRippleOverlay } from './GongRippleOverlay';
 import { GongVideoBackdrop } from './GongVideoBackdrop';
-import { LedSpectrumMeter } from './LedSpectrumMeter';
 import { LogoTimerDisplay } from './LogoTimerDisplay';
-import { RoundSegmentsBar } from './RoundSegmentsBar';
+import { TimerFooterControls } from './timer/TimerFooterControls';
 import { UltraModernTimerDisplay } from './UltraModernTimerDisplay';
 
 const IMPACT_SHAKE_CLASSES = [
@@ -168,6 +169,8 @@ export function MinimalTimerScreen({
   onExitApp,
 }: MinimalTimerScreenProps) {
   const isFinished = state.phase === 'FINISHED';
+  const isPausedActive = state.isPaused && !isFinished;
+  const isNativeAndroid = isNativeAndroidRuntime();
   const isProLayout = timerLayout === 'PRO';
   const isLogoLayout = timerLayout === 'LOGO';
   const repeatCount = normalizeRepeatCount(state.program.repeatCount);
@@ -181,6 +184,7 @@ export function MinimalTimerScreen({
     state.program.discipline,
     state.program.name,
   );
+  const displayPhaseLabel = isPausedActive ? 'IN PAUSA' : phaseBannerLabel;
   const proClock = getClockDisplay(state.remainingMs);
   const proPalette = resolveProTimerPalette(
     state.phase,
@@ -210,9 +214,9 @@ export function MinimalTimerScreen({
   const mainRef = useRef<HTMLElement | null>(null);
   const impactShakeTimeoutRef = useRef<number | null>(null);
   const [isExitModalOpen, setIsExitModalOpen] = useState(false);
-  const [browserCloseHint, setBrowserCloseHint] = useState(false);
-  const browserCloseHintTimerRef = useRef<number | null>(null);
   const [isRoundMenuOpen, setIsRoundMenuOpen] = useState(false);
+  const [confirmRestartSession, setConfirmRestartSession] = useState(false);
+  const confirmRestartTimerRef = useRef<number | null>(null);
   const [isMediaMuted, setIsMediaMuted] = useState(false);
   const [muteWarningDismissed, setMuteWarningDismissed] = useState(false);
   const [isScreenLocked, setIsScreenLocked] = useState(false);
@@ -233,9 +237,8 @@ export function MinimalTimerScreen({
   const roundMenuDialogRef = useRef<HTMLDivElement | null>(null);
   const backBtnRef = useRef<HTMLButtonElement | null>(null);
   const restartBtnRef = useRef<HTMLButtonElement | null>(null);
-  const confirmYesBtnRef = useRef<HTMLButtonElement | null>(null);
   const cancelNoBtnRef = useRef<HTMLButtonElement | null>(null);
-  const restartRoundBtnRef = useRef<HTMLButtonElement | null>(null);
+  const cancelRoundMenuBtnRef = useRef<HTMLButtonElement | null>(null);
   const sessionSummary = useMemo(
     () => computeSessionSummary(state.program),
     [state.program],
@@ -257,10 +260,18 @@ export function MinimalTimerScreen({
     !isExitModalOpen &&
     !isRoundMenuOpen;
 
+  const clearConfirmRestartTimer = useCallback(() => {
+    if (confirmRestartTimerRef.current !== null) {
+      window.clearTimeout(confirmRestartTimerRef.current);
+      confirmRestartTimerRef.current = null;
+    }
+    setConfirmRestartSession(false);
+  }, []);
+
   useEffect(() => {
     return () => {
-      if (browserCloseHintTimerRef.current !== null) {
-        window.clearTimeout(browserCloseHintTimerRef.current);
+      if (confirmRestartTimerRef.current !== null) {
+        window.clearTimeout(confirmRestartTimerRef.current);
       }
       if (unlockHoldTimerRef.current !== null) {
         window.clearTimeout(unlockHoldTimerRef.current);
@@ -341,13 +352,11 @@ export function MinimalTimerScreen({
     if (wasRunning) {
       onPause();
     }
-    setBrowserCloseHint(false);
     setIsExitModalOpen(true);
   }, [onPause, state.isPaused, state.phase]);
 
   const handleCancelExit = useCallback(() => {
     setIsExitModalOpen(false);
-    setBrowserCloseHint(false);
     if (wasRunningBeforeExitRef.current) {
       wasRunningBeforeExitRef.current = false;
       onResume();
@@ -357,31 +366,12 @@ export function MinimalTimerScreen({
   const handleConfirmExit = useCallback(() => {
     wasRunningBeforeExitRef.current = false;
     setIsExitModalOpen(false);
-    setBrowserCloseHint(false);
     onConfirmExit();
   }, [onConfirmExit]);
 
   const handleCloseApp = useCallback(() => {
     wasRunningBeforeExitRef.current = false;
-    const closedNatively = onExitApp ? onExitApp() : false;
-    if (closedNatively) {
-      return;
-    }
-    try {
-      window.close();
-    } catch {
-      // Ignore blocked window.close() in browser tabs
-    }
-    if (typeof window !== 'undefined' && !window.closed) {
-      setBrowserCloseHint(true);
-      if (browserCloseHintTimerRef.current !== null) {
-        window.clearTimeout(browserCloseHintTimerRef.current);
-      }
-      browserCloseHintTimerRef.current = window.setTimeout(() => {
-        browserCloseHintTimerRef.current = null;
-        setBrowserCloseHint(false);
-      }, 3200);
-    }
+    onExitApp?.();
   }, [onExitApp]);
 
   const handleOpenRoundMenu = useCallback(() => {
@@ -394,44 +384,61 @@ export function MinimalTimerScreen({
     if (wasRunning) {
       onPause();
     }
+    clearConfirmRestartTimer();
     setIsRoundMenuOpen(true);
-  }, [isFinished, onPause, onRestartSession, state.isPaused, state.phase]);
+  }, [clearConfirmRestartTimer, isFinished, onPause, onRestartSession, state.isPaused, state.phase]);
 
   const handleCancelRoundMenu = useCallback(() => {
+    clearConfirmRestartTimer();
     setIsRoundMenuOpen(false);
     if (wasRunningBeforeRoundMenuRef.current) {
       wasRunningBeforeRoundMenuRef.current = false;
       onResume();
     }
-  }, [onResume]);
+  }, [clearConfirmRestartTimer, onResume]);
 
   const handleRestartCurrentRoundAction = useCallback(() => {
     const shouldResume = wasRunningBeforeRoundMenuRef.current;
     wasRunningBeforeRoundMenuRef.current = false;
+    clearConfirmRestartTimer();
     setIsRoundMenuOpen(false);
     onRestartCurrentRound?.(shouldResume);
-  }, [onRestartCurrentRound]);
+  }, [clearConfirmRestartTimer, onRestartCurrentRound]);
 
   const handleSkipBackwardAction = useCallback(() => {
     const shouldResume = wasRunningBeforeRoundMenuRef.current;
     wasRunningBeforeRoundMenuRef.current = false;
+    clearConfirmRestartTimer();
     setIsRoundMenuOpen(false);
     onSkipBackward?.(shouldResume, true);
-  }, [onSkipBackward]);
+  }, [clearConfirmRestartTimer, onSkipBackward]);
 
   const handleSkipForwardAction = useCallback(() => {
     const shouldResume = wasRunningBeforeRoundMenuRef.current;
     wasRunningBeforeRoundMenuRef.current = false;
+    clearConfirmRestartTimer();
     setIsRoundMenuOpen(false);
     onSkipForward?.(shouldResume);
-  }, [onSkipForward]);
+  }, [clearConfirmRestartTimer, onSkipForward]);
 
   const handleRestartSessionAction = useCallback(() => {
+    if (!confirmRestartSession) {
+      setConfirmRestartSession(true);
+      if (confirmRestartTimerRef.current !== null) {
+        window.clearTimeout(confirmRestartTimerRef.current);
+      }
+      confirmRestartTimerRef.current = window.setTimeout(() => {
+        confirmRestartTimerRef.current = null;
+        setConfirmRestartSession(false);
+      }, 3000);
+      return;
+    }
     const shouldResume = wasRunningBeforeRoundMenuRef.current;
     wasRunningBeforeRoundMenuRef.current = false;
+    clearConfirmRestartTimer();
     setIsRoundMenuOpen(false);
     onRestartSession(shouldResume);
-  }, [onRestartSession]);
+  }, [clearConfirmRestartTimer, confirmRestartSession, onRestartSession]);
 
   // Monitor native Android media volume so coaches get a subtle warning if volume is at 0%
   useEffect(() => {
@@ -543,7 +550,7 @@ export function MinimalTimerScreen({
   useDialogFocusTrap({
     isOpen: isRoundMenuOpen,
     containerRef: roundMenuDialogRef,
-    initialFocusRef: restartRoundBtnRef,
+    initialFocusRef: cancelRoundMenuBtnRef,
     fallbackFocusRef: restartBtnRef,
     onEscape: handleCancelRoundMenu,
   });
@@ -1055,6 +1062,7 @@ export function MinimalTimerScreen({
       <GongVideoBackdrop
         isPaused={state.isPaused}
         isFinished={isFinished}
+        isPrepPhase={state.phase === 'PREP'}
         onActiveChange={setIsGongVideoActive}
       />
 
@@ -1135,18 +1143,31 @@ export function MinimalTimerScreen({
               </div>
 
               {/* Landscape Unified Capsule: Dot + Phase | ROUND X / Y */}
-              <div className="hidden h-10 items-center justify-center gap-3 whitespace-nowrap rounded-full border border-white/20 bg-black/45 px-4 text-sm font-bold leading-none sm:text-base landscape:inline-flex land-short:h-9 land-short:px-3.5 land-short:text-xs">
+              <div
+                className="hidden h-10 items-center justify-center gap-3 whitespace-nowrap rounded-full border bg-black/45 px-4 text-sm font-bold leading-none sm:text-base landscape:inline-flex land-short:h-9 land-short:px-3.5 land-short:text-xs"
+                style={{
+                  borderColor: isPausedActive
+                    ? 'rgba(255, 171, 0, 0.8)'
+                    : 'rgba(255, 255, 255, 0.2)',
+                }}
+              >
                 <span className="inline-flex items-center gap-2.5" aria-live="polite">
                   <span
-                    className="h-[10px] w-[10px] shrink-0 rounded-full transition-colors duration-200"
+                    className={`h-[10px] w-[10px] shrink-0 rounded-full transition-colors duration-200 ${
+                      isPausedActive ? 'animate-paused-blink' : ''
+                    }`}
                     style={{
-                      backgroundColor: proPalette.hex,
-                      boxShadow: `0 0 12px ${proPalette.hex}`,
+                      backgroundColor: isPausedActive ? '#FFAB00' : proPalette.hex,
+                      boxShadow: `0 0 12px ${isPausedActive ? '#FFAB00' : proPalette.hex}`,
                     }}
                     aria-hidden="true"
                   />
-                  <span className="max-w-[34vw] truncate tracking-[0.18em] text-white uppercase">
-                    {phaseBannerLabel}
+                  <span
+                    className={`max-w-[34vw] truncate tracking-[0.18em] uppercase ${
+                      isPausedActive ? 'animate-paused-blink text-[#FFAB00]' : 'text-white'
+                    }`}
+                  >
+                    {displayPhaseLabel}
                   </span>
                 </span>
                 <span className="h-4 w-px bg-white/20" aria-hidden="true" />
@@ -1187,17 +1208,30 @@ export function MinimalTimerScreen({
           </div>
 
           {/* Portrait Phase Pill Centered Below Top Row */}
-          <div className="mt-2.5 flex h-[32px] max-w-[88vw] items-center gap-2.5 self-center whitespace-nowrap rounded-full border border-white/16 bg-black/38 pr-4 pl-3.5 text-[13px] font-bold leading-none tracking-[0.18em] text-white uppercase sm:mt-3 sm:h-[34px] sm:gap-3 sm:pr-5 sm:pl-4 sm:text-[15px] sm:tracking-[0.22em] landscape:hidden">
+          <div
+            className="mt-2.5 flex h-[32px] max-w-[88vw] items-center gap-2.5 self-center whitespace-nowrap rounded-full border bg-black/55 pr-4 pl-3.5 text-[13px] font-bold leading-none tracking-[0.18em] uppercase sm:mt-3 sm:h-[34px] sm:gap-3 sm:pr-5 sm:pl-4 sm:text-[15px] sm:tracking-[0.22em] landscape:hidden"
+            style={{
+              borderColor: isPausedActive
+                ? 'rgba(255, 171, 0, 0.85)'
+                : 'rgba(255, 255, 255, 0.16)',
+              boxShadow: isPausedActive ? '0 0 18px rgba(255, 171, 0, 0.3)' : undefined,
+            }}
+          >
             <span
-              className="h-[11px] w-[11px] shrink-0 rounded-full transition-colors duration-200"
+              className={`h-[11px] w-[11px] shrink-0 rounded-full transition-colors duration-200 ${
+                isPausedActive ? 'animate-paused-blink' : ''
+              }`}
               style={{
-                backgroundColor: proPalette.hex,
-                boxShadow: `0 0 12px ${proPalette.hex}`,
+                backgroundColor: isPausedActive ? '#FFAB00' : proPalette.hex,
+                boxShadow: `0 0 12px ${isPausedActive ? '#FFAB00' : proPalette.hex}`,
               }}
               aria-hidden="true"
             />
-            <span className="truncate" aria-live="polite">
-              {phaseBannerLabel}
+            <span
+              className={`truncate ${isPausedActive ? 'animate-paused-blink text-[#FFAB00]' : 'text-white'}`}
+              aria-live="polite"
+            >
+              {displayPhaseLabel}
             </span>
           </div>
         </header>
@@ -1273,18 +1307,26 @@ export function MinimalTimerScreen({
             <div
               className="hidden h-10 items-center justify-center whitespace-nowrap rounded-full border-2 bg-black/90 px-4 text-sm font-extrabold leading-none shadow-lg landscape:inline-flex sm:h-11 sm:px-5 sm:text-base land-short:h-9 land-short:px-3.5 land-short:text-xs"
               style={{
-                borderColor: `rgba(${activeAccentRgb}, 0.65)`,
-                boxShadow: `0 0 18px rgba(${activeAccentRgb}, 0.25), 0 6px 20px rgba(0, 0, 0, 0.85)`,
+                borderColor: isPausedActive
+                  ? 'rgba(255, 171, 0, 0.85)'
+                  : `rgba(${activeAccentRgb}, 0.65)`,
+                boxShadow: isPausedActive
+                  ? '0 0 18px rgba(255, 171, 0, 0.35), 0 6px 20px rgba(0, 0, 0, 0.85)'
+                  : `0 0 18px rgba(${activeAccentRgb}, 0.25), 0 6px 20px rgba(0, 0, 0, 0.85)`,
               }}
               aria-live="polite"
             >
               <span
-                className="max-w-[34vw] truncate tracking-[0.16em] text-white uppercase"
+                className={`max-w-[34vw] truncate tracking-[0.16em] uppercase ${
+                  isPausedActive ? 'animate-paused-blink text-[#FFAB00]' : 'text-white'
+                }`}
                 style={{
-                  textShadow: `0 0 12px rgba(${activeAccentRgb}, 0.45)`,
+                  textShadow: isPausedActive
+                    ? '0 0 12px rgba(255, 171, 0, 0.45)'
+                    : `0 0 12px rgba(${activeAccentRgb}, 0.45)`,
                 }}
               >
-                {phaseBannerLabel}
+                {displayPhaseLabel}
               </span>
             </div>
           </div>
@@ -1339,10 +1381,10 @@ export function MinimalTimerScreen({
 
       {/* 3. Modalità 1 (Classic) vs Modalità 2 (Scoreboard Pro) vs Modalità 3 (Logo SVG) */}
       <div
-        className="relative z-10 flex min-h-0 w-full flex-1 flex-col items-center transition-opacity ease-out"
+        className="relative flex min-h-0 w-full flex-1 flex-col items-center transition-opacity ease-out"
         style={{
-          opacity: isGongVideoActive ? 0.1 : 1,
-          transitionDuration: isGongVideoActive ? '200ms' : '380ms',
+          opacity: isGongVideoActive && state.phase !== 'PREP' ? 0.1 : 1,
+          transitionDuration: isGongVideoActive && state.phase !== 'PREP' ? '200ms' : '380ms',
         }}
       >
         {isProLayout ? (
@@ -1467,11 +1509,13 @@ export function MinimalTimerScreen({
           className="fixed inset-0 z-40 flex h-[100dvh] w-screen flex-col overflow-hidden bg-black/72 pt-[max(0.75rem,calc(env(safe-area-inset-top,0px)+0.5rem))] pb-[max(0.75rem,calc(env(safe-area-inset-bottom,0px)+0.5rem))] pl-[max(1.25rem,env(safe-area-inset-left,0px))] pr-[max(1.25rem,env(safe-area-inset-right,0px))] backdrop-blur-[2px] sm:px-8 sm:py-6 land-short:pt-[max(0.375rem,calc(env(safe-area-inset-top,0px)+0.25rem))] land-short:pb-[max(0.375rem,calc(env(safe-area-inset-bottom,0px)+0.25rem))]"
           data-testid="session-finished-summary"
         >
-          {/* Optical centering counterweight matching bottom footer height */}
-          <div
-            className="h-[56px] shrink-0 land-short:hidden"
-            aria-hidden="true"
-          />
+          {/* Optical centering counterweight matching bottom footer height (native Android only) */}
+          {isNativeAndroid && (
+            <div
+              className="h-[44px] shrink-0 land-short:hidden"
+              aria-hidden="true"
+            />
+          )}
 
           <div className="dojo-scroll flex min-h-0 flex-1 overflow-y-auto py-2">
             <div
@@ -1544,148 +1588,41 @@ export function MinimalTimerScreen({
             </div>
           </div>
 
-          {/* Bottom Secondary Utility Footer: Same compact pill as Home page */}
-          <footer className="relative z-10 flex shrink-0 flex-col items-center justify-center gap-1.5 pt-3 sm:pt-4 land-short:pt-1.5">
-            <button
-              type="button"
-              onClick={handleCloseApp}
-              aria-label="Chiudi ed esci dall'applicazione"
-              className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full border border-white/15 bg-neutral-950/90 px-6 text-xs font-extrabold tracking-[0.14em] text-slate-300 uppercase transition-colors hover:border-red-400/50 hover:bg-red-500/10 hover:text-red-200 active:scale-95 land-short:min-h-[36px] land-short:px-5 land-short:text-[11px] cursor-pointer"
-            >
-              <Power className="h-3.5 w-3.5 shrink-0 text-red-400/90" />
-              <span>ESCI DALL&apos;APP</span>
-            </button>
-            {browserCloseHint && (
-              <span
-                role="status"
-                aria-live="polite"
-                className="text-[11px] font-semibold text-slate-400"
+          {/* Bottom Secondary Utility Footer: Native Android only */}
+          {isNativeAndroid && (
+            <footer className="relative z-10 flex shrink-0 flex-col items-center justify-center pt-2 sm:pt-3 land-short:pt-1">
+              <button
+                type="button"
+                onClick={handleCloseApp}
+                aria-label="Chiudi ed esci dall'applicazione"
+                className="inline-flex min-h-[44px] items-center justify-center gap-1.5 px-4 text-xs font-semibold text-slate-300 underline-offset-4 transition-colors hover:text-red-300 hover:underline active:scale-95 cursor-pointer"
               >
-                Nel browser chiudi la scheda per uscire
-              </span>
-            )}
-          </footer>
+                <Power className="h-3.5 w-3.5 shrink-0 text-red-400/90" aria-hidden="true" />
+                <span>Esci dall&apos;app</span>
+              </button>
+            </footer>
+          )}
         </div>
       )}
 
-      {/* 6. Bottom Controls: Vivid Gradient Footer in Modalità 2 vs Minimal Circular Buttons in Modalità 1 */}
-      {isProLayout ? (
-        <footer
-          className="relative z-30 flex h-[calc(88px+env(safe-area-inset-bottom,0px))] w-full shrink-0 items-center justify-between gap-2.5 pt-0 pr-[max(14px,env(safe-area-inset-right,0px))] pb-[env(safe-area-inset-bottom,0px)] pl-[max(14px,env(safe-area-inset-left,0px))] sm:h-[calc(104px+env(safe-area-inset-bottom,0px))] sm:gap-3 sm:pr-[max(19px,env(safe-area-inset-right,0px))] sm:pl-[max(19px,env(safe-area-inset-left,0px))] landscape:h-[calc(68px+env(safe-area-inset-bottom,0px))] land-short:h-[calc(58px+env(safe-area-inset-bottom,0px))]"
-          style={{
-            background: `linear-gradient(to bottom, ${proPalette.footerTopHex}, ${proPalette.hex} 45%)`,
-            borderTop: '2px solid rgba(255, 255, 255, 0.55)',
-            boxShadow: `0 -18px 44px rgba(${proPalette.rgb}, 0.3)`,
-          }}
-        >
-          <button
-            ref={restartBtnRef}
-            type="button"
-            disabled={isScreenLocked}
-            onClick={handleOpenRoundMenu}
-            aria-label="Controlli round e riavvio"
-            title="Riavvia round, salta o riavvia sessione"
-            className="flex h-[56px] w-[56px] shrink-0 items-center justify-center rounded-full border-0 text-white shadow-[0_6px_18px_rgba(0,0,0,0.25)] transition-all hover:brightness-125 active:scale-95 disabled:pointer-events-none disabled:opacity-25 sm:h-[66px] sm:w-[66px] landscape:h-[48px] landscape:w-[48px] land-short:h-[44px] land-short:w-[44px] cursor-pointer"
-            style={{ backgroundColor: proPalette.footerControlBg }}
-          >
-            <RefreshCw className="h-[26px] w-[26px] sm:h-[30px] sm:w-[30px] landscape:h-6 landscape:w-6" />
-          </button>
-
-          <div className="flex min-w-0 flex-1 flex-col items-center justify-center gap-1.5">
-            <LedSpectrumMeter
-              mode={vuMeterMode}
-              compact
-              disabled={isScreenLocked}
-              accentHex={proPalette.hex}
-              accentRgb={proPalette.rgb}
-            />
-            <RoundSegmentsBar
-              currentRound={state.currentRound}
-              totalRounds={state.program.rounds}
-              phase={state.phase}
-              controlBg={proPalette.footerControlBg}
-            />
-          </div>
-
-          <button
-            type="button"
-            disabled={isScreenLocked}
-            onClick={() => (isFinished ? onRestartSession(true) : onTogglePause())}
-            aria-label={
-              isFinished
-                ? 'Riavvia sessione'
-                : state.isPaused
-                  ? 'Riprendi timer'
-                  : 'Metti in pausa'
-            }
-            title={
-              isFinished
-                ? 'Riavvia sessione (Spazio)'
-                : state.isPaused
-                  ? 'Riprendi (Spazio)'
-                  : 'Pausa (Spazio)'
-            }
-            className="flex h-[56px] w-[56px] shrink-0 items-center justify-center rounded-full border-0 text-white shadow-[0_6px_18px_rgba(0,0,0,0.25)] transition-all hover:brightness-125 active:scale-95 disabled:pointer-events-none disabled:opacity-25 sm:h-[66px] sm:w-[66px] landscape:h-[48px] landscape:w-[48px] land-short:h-[44px] land-short:w-[44px] cursor-pointer"
-            style={{ backgroundColor: proPalette.footerControlBg }}
-          >
-            {!state.isPaused && !isFinished ? (
-              <Pause className="h-[25px] w-[25px] sm:h-[28px] sm:w-[28px] landscape:h-6 landscape:w-6" />
-            ) : (
-              <Play className="h-[25px] w-[25px] translate-x-0.5 sm:h-[28px] sm:w-[28px] landscape:h-6 landscape:w-6" />
-            )}
-          </button>
-        </footer>
-      ) : (
-        <div className="relative z-30 flex w-full max-w-xl landscape:max-w-none landscape:px-0 shrink-0 items-center justify-between gap-4 px-3 sm:px-6">
-          <button
-            ref={restartBtnRef}
-            type="button"
-            disabled={isScreenLocked}
-            onClick={handleOpenRoundMenu}
-            aria-label="Controlli round e riavvio"
-            title="Riavvia round, salta o riavvia sessione"
-            className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full border border-white/20 bg-neutral-900/90 text-white shadow-xl transition-all hover:border-white/50 hover:bg-neutral-800 active:scale-95 disabled:pointer-events-none disabled:opacity-25 sm:h-20 sm:w-20 land-short:h-14 land-short:w-14 cursor-pointer"
-          >
-            <RefreshCw className="h-7 w-7 sm:h-8 sm:w-8 land-short:h-6 land-short:w-6" />
-          </button>
-
-          <div className="flex min-w-0 flex-1 items-center justify-center">
-            <LedSpectrumMeter
-              mode={vuMeterMode}
-              disabled={isScreenLocked}
-              accentHex={activeAccentHex}
-              accentRgb={activeAccentRgb}
-            />
-          </div>
-
-          <button
-            type="button"
-            disabled={isScreenLocked}
-            onClick={() => (isFinished ? onRestartSession(true) : onTogglePause())}
-            aria-label={
-              isFinished
-                ? 'Riavvia sessione'
-                : state.isPaused
-                  ? 'Riprendi timer'
-                  : 'Metti in pausa'
-            }
-            title={
-              isFinished
-                ? 'Riavvia sessione (Spazio)'
-                : state.isPaused
-                  ? 'Riprendi (Spazio)'
-                  : 'Pausa (Spazio)'
-            }
-            className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full border border-white/20 bg-neutral-900/90 text-white shadow-xl transition-all hover:border-white/50 hover:bg-neutral-800 active:scale-95 disabled:pointer-events-none disabled:opacity-25 sm:h-20 sm:w-20 land-short:h-14 land-short:w-14 cursor-pointer"
-          >
-            {!state.isPaused && !isFinished ? (
-              <Pause className="h-7 w-7 sm:h-8 sm:w-8 land-short:h-6 land-short:w-6" />
-            ) : (
-              <Play className="h-7 w-7 translate-x-0.5 sm:h-8 sm:w-8 land-short:h-6 land-short:w-6" />
-            )}
-          </button>
-        </div>
-      )}
+      {/* 6. Bottom Controls: Unified TimerFooterControls (Pro vs Classic) */}
+      <TimerFooterControls
+        variant={isProLayout ? 'pro' : 'classic'}
+        restartBtnRef={restartBtnRef}
+        isScreenLocked={isScreenLocked}
+        isPaused={state.isPaused}
+        isFinished={isFinished}
+        onOpenRoundMenu={handleOpenRoundMenu}
+        onPrimaryAction={() => (isFinished ? onRestartSession(true) : onTogglePause())}
+        vuMeterMode={vuMeterMode}
+        accentHex={activeAccentHex}
+        accentRgb={activeAccentRgb}
+        proFooterTopHex={proPalette.footerTopHex}
+        proFooterControlBg={proPalette.footerControlBg}
+        currentRound={state.currentRound}
+        totalRounds={state.program.rounds}
+        phase={state.phase}
+      />
 
       {/* 6b. Tatami Lock Hold-to-Unlock Floating Pill (1s hold) */}
       {isScreenLocked && !isFinished && (
@@ -1762,15 +1699,9 @@ export function MinimalTimerScreen({
 
             <div className="mt-5 flex flex-col gap-2.5">
               <button
-                ref={restartRoundBtnRef}
                 type="button"
                 onClick={handleRestartCurrentRoundAction}
-                className="flex min-h-[52px] w-full items-center justify-center gap-2 rounded-full border-2 bg-black px-4 text-sm font-extrabold tracking-[0.12em] uppercase transition-all hover:bg-white/5 active:scale-[0.98] cursor-pointer"
-                style={{
-                  borderColor: theme.hex,
-                  color: theme.hex,
-                  boxShadow: `0 0 18px rgba(${theme.rgb}, 0.2)`,
-                }}
+                className="flex min-h-[50px] w-full items-center justify-center gap-2 rounded-full border border-white/25 bg-black px-4 text-xs font-extrabold tracking-[0.12em] text-white uppercase transition-colors hover:border-white/55 hover:bg-white/5 active:scale-[0.98] sm:text-sm cursor-pointer"
               >
                 <RotateCcw className="h-4 w-4 shrink-0" />
                 <span>RIAVVIA ROUND CORRENTE</span>
@@ -1798,55 +1729,26 @@ export function MinimalTimerScreen({
               <button
                 type="button"
                 onClick={handleRestartSessionAction}
-                className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full border border-white/20 bg-neutral-900 px-4 text-xs font-extrabold tracking-[0.12em] text-slate-200 uppercase transition-colors hover:border-white/45 hover:text-white active:scale-[0.98] cursor-pointer"
+                aria-live="polite"
+                className={`flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full border px-4 text-xs font-extrabold tracking-[0.1em] uppercase transition-colors active:scale-[0.98] cursor-pointer ${
+                  confirmRestartSession
+                    ? 'border-red-400 bg-red-600 text-white shadow-[0_0_20px_rgba(239,68,68,0.4)] hover:bg-red-500'
+                    : 'border-white/25 bg-black text-white hover:border-white/55 hover:bg-white/5'
+                }`}
               >
                 <RefreshCw className="h-4 w-4 shrink-0" />
-                <span>RIAVVIA INTERA SESSIONE</span>
+                <span>
+                  {confirmRestartSession
+                    ? 'TOCCA DI NUOVO PER CONFERMARE'
+                    : 'RIAVVIA INTERA SESSIONE'}
+                </span>
               </button>
 
-              {(onCycleTimerLayout || onToggleAudioMute) && (
-                <div className="grid grid-cols-2 gap-2.5">
-                  {onCycleTimerLayout && (
-                    <button
-                      type="button"
-                      onClick={onCycleTimerLayout}
-                      className="flex min-h-[46px] items-center justify-center gap-1.5 rounded-full border border-white/20 bg-neutral-900 px-3 text-[11px] font-extrabold tracking-[0.08em] text-white uppercase transition-colors hover:border-white/45 active:scale-[0.98] cursor-pointer"
-                    >
-                      <Layers className="h-3.5 w-3.5 shrink-0" style={{ color: activeAccentHex }} />
-                      <span className="truncate">{LAYOUT_SHORT_LABELS[timerLayout]}</span>
-                    </button>
-                  )}
-                  {onToggleAudioMute && (
-                    <button
-                      type="button"
-                      onClick={onToggleAudioMute}
-                      aria-pressed={isAudioMuted}
-                      className={`flex min-h-[46px] items-center justify-center gap-1.5 rounded-full border px-3 text-[11px] font-extrabold tracking-[0.08em] uppercase transition-colors active:scale-[0.98] cursor-pointer ${
-                        isAudioMuted
-                          ? 'border-red-400/60 bg-red-500/15 text-red-200'
-                          : 'border-white/20 bg-neutral-900 text-white hover:border-white/45'
-                      }`}
-                    >
-                      {isAudioMuted ? (
-                        <>
-                          <VolumeX className="h-3.5 w-3.5 shrink-0 text-red-400" />
-                          <span>MUTO</span>
-                        </>
-                      ) : (
-                        <>
-                          <Volume2 className="h-3.5 w-3.5 shrink-0" style={{ color: activeAccentHex }} />
-                          <span>AUDIO ON</span>
-                        </>
-                      )}
-                    </button>
-                  )}
-                </div>
-              )}
-
               <button
+                ref={cancelRoundMenuBtnRef}
                 type="button"
                 onClick={handleCancelRoundMenu}
-                className="mt-1 min-h-[46px] w-full rounded-full border border-white/15 bg-black text-xs font-extrabold tracking-[0.16em] text-slate-400 uppercase transition-colors hover:border-white/40 hover:text-white active:scale-[0.98] cursor-pointer"
+                className="mt-1 min-h-[50px] w-full rounded-full border-2 border-white/65 bg-white/10 text-xs font-extrabold tracking-[0.16em] text-white uppercase transition-colors hover:border-white hover:bg-white/15 active:scale-[0.98] sm:text-sm cursor-pointer"
               >
                 ANNULLA
               </button>
@@ -1864,12 +1766,6 @@ export function MinimalTimerScreen({
           aria-modal="true"
           aria-labelledby="exit-modal-title"
         >
-          {/* Optical centering counterweight matching bottom footer height */}
-          <div
-            className="h-[56px] shrink-0 land-short:hidden"
-            aria-hidden="true"
-          />
-
           <div className="dojo-scroll flex min-h-0 flex-1 overflow-y-auto py-2">
             <div className="my-auto mx-auto w-full max-w-sm rounded-3xl border border-white/20 bg-neutral-950 p-6 text-white shadow-2xl sm:p-7 land-short:p-5">
               <h2
@@ -1881,61 +1777,51 @@ export function MinimalTimerScreen({
 
               <div className="mt-5 flex flex-col gap-3">
                 <button
-                  ref={confirmYesBtnRef}
+                  ref={cancelNoBtnRef}
+                  type="button"
+                  onClick={handleCancelExit}
+                  className="min-h-[54px] w-full whitespace-nowrap rounded-full px-4 text-sm font-extrabold tracking-[0.16em] text-black uppercase transition-transform hover:brightness-110 active:scale-[0.98] cursor-pointer"
+                  style={{
+                    backgroundColor: activeAccentHex,
+                    boxShadow: `0 0 22px rgba(${activeAccentRgb}, 0.32)`,
+                  }}
+                >
+                  CONTINUA
+                </button>
+
+                <button
                   type="button"
                   onClick={handleConfirmExit}
                   aria-label="Torna alle impostazioni e ferma il timer"
-                  className="flex min-h-[60px] w-full items-center justify-center gap-2.5 rounded-full border-2 bg-black px-4 py-2 text-center uppercase transition-all hover:bg-white/5 active:scale-[0.98] cursor-pointer"
-                  style={{
-                    borderColor: theme.hex,
-                    color: theme.hex,
-                    boxShadow: `0 0 18px rgba(${theme.rgb}, 0.2)`,
-                  }}
+                  className="flex min-h-[56px] w-full items-center justify-center gap-2.5 rounded-full border border-white/25 bg-black px-4 py-2 text-center text-white uppercase transition-colors hover:border-white/55 hover:bg-white/5 active:scale-[0.98] cursor-pointer"
                 >
-                  <SlidersHorizontal className="h-4 w-4 shrink-0" />
+                  <SlidersHorizontal className="h-4 w-4 shrink-0 text-slate-300" />
                   <span className="flex flex-col items-center leading-tight">
                     <span className="whitespace-nowrap text-xs font-extrabold tracking-[0.1em] sm:text-sm">
                       TORNA ALLE IMPOSTAZIONI
                     </span>
-                    <span className="mt-0.5 whitespace-nowrap text-[10px] font-bold tracking-[0.14em] opacity-80">
-                      FERMA IL TIMER
+                    <span className="mt-0.5 whitespace-nowrap text-[11px] font-semibold tracking-normal normal-case text-slate-300">
+                      Ferma il timer
                     </span>
                   </span>
                 </button>
-
-                <button
-                  ref={cancelNoBtnRef}
-                  type="button"
-                  onClick={handleCancelExit}
-                  className="min-h-[50px] w-full whitespace-nowrap rounded-full border border-white/25 bg-black px-4 text-xs font-extrabold tracking-[0.16em] text-white uppercase transition-colors hover:border-white/55 hover:bg-white/5 active:scale-[0.98] sm:text-sm cursor-pointer"
-                >
-                  CONTINUA
-                </button>
               </div>
+
+              {isNativeAndroid && (
+                <div className="mt-4 flex justify-center">
+                  <button
+                    type="button"
+                    onClick={handleCloseApp}
+                    aria-label="Chiudi ed esci dall'applicazione"
+                    className="inline-flex min-h-[44px] items-center justify-center gap-1.5 px-3 text-xs font-semibold text-slate-300 underline-offset-4 transition-colors hover:text-red-300 hover:underline active:scale-95 cursor-pointer"
+                  >
+                    <Power className="h-3.5 w-3.5 shrink-0 text-red-400/90" aria-hidden="true" />
+                    <span>Esci dall&apos;app</span>
+                  </button>
+                </div>
+              )}
             </div>
           </div>
-
-          {/* Bottom Secondary Utility Footer: Exact same size & styling as Home page */}
-          <footer className="relative z-10 flex shrink-0 flex-col items-center justify-center gap-1.5 pt-3 sm:pt-4 land-short:pt-1.5">
-            <button
-              type="button"
-              onClick={handleCloseApp}
-              aria-label="Chiudi ed esci dall'applicazione"
-              className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full border border-white/15 bg-neutral-950/90 px-6 text-xs font-extrabold tracking-[0.14em] text-slate-300 uppercase transition-colors hover:border-red-400/50 hover:bg-red-500/10 hover:text-red-200 active:scale-95 land-short:min-h-[36px] land-short:px-5 land-short:text-[11px] cursor-pointer"
-            >
-              <Power className="h-3.5 w-3.5 shrink-0 text-red-400/90" />
-              <span>ESCI DALL&apos;APP</span>
-            </button>
-            {browserCloseHint && (
-              <span
-                role="status"
-                aria-live="polite"
-                className="text-[11px] font-semibold text-slate-400"
-              >
-                Nel browser chiudi la scheda per uscire
-              </span>
-            )}
-          </footer>
         </div>
       )}
     </main>

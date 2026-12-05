@@ -57,11 +57,17 @@ export function LogoTimerDisplay({
 }: LogoTimerDisplayProps) {
   const clock = getClockDisplay(state.remainingMs);
   const { portraitFactor, landscapeFactor } = resolveDigitScaleFactors(digitScale);
-  const phaseBannerLabel = resolveTimerPhaseBannerLabel(
-    state.phase,
-    state.program.discipline,
-    state.program.name,
-  );
+  const isPausedActive = state.isPaused && state.phase !== 'FINISHED';
+  const phaseBannerLabel = isPausedActive
+    ? 'IN PAUSA'
+    : resolveTimerPhaseBannerLabel(
+        state.phase,
+        state.program.discipline,
+        state.program.name,
+      );
+  const bannerRgb = isPausedActive ? '255, 171, 0' : palette.accentRgb;
+  const bannerDotColor = isPausedActive ? '#FFAB00' : palette.dot;
+  const bannerTextColor = isPausedActive ? '#FFAB00' : '#FFFFFF';
   const isRunning =
     !state.isPaused && state.phase !== 'IDLE' && state.phase !== 'FINISHED';
 
@@ -190,33 +196,36 @@ export function LogoTimerDisplay({
     <>
       {/* Portrait: Giant Circular Animated Dojo Logo Dial */}
       <div
-        className="relative z-10 flex min-h-0 w-full flex-1 flex-col items-center landscape:hidden"
+        className="relative flex min-h-0 w-full flex-1 flex-col items-center landscape:hidden"
         data-testid="logo-portrait-timer-display"
       >
-        {/* Phase Banner symmetrically centered between ROUND pill and Logo Dial */}
-        <div className="flex min-h-0 w-full flex-1 items-center justify-center py-2">
+        {/* Phase Banner symmetrically centered between ROUND pill and Logo Dial (above pause veil) */}
+        <div className="relative z-[25] flex min-h-0 w-full flex-1 items-center justify-center py-2">
           <div
             className="inline-flex max-w-[90vw] shrink-0 items-center justify-center gap-2.5 rounded-full border-2 bg-black/92 px-5 py-1.5 sm:px-7 sm:py-2"
             style={{
-              borderColor: `rgba(${palette.accentRgb}, 0.65)`,
-              boxShadow: `0 0 22px rgba(${palette.accentRgb}, 0.24), 0 6px 24px rgba(0, 0, 0, 0.85)`,
+              borderColor: `rgba(${bannerRgb}, ${isPausedActive ? 0.85 : 0.65})`,
+              boxShadow: `0 0 22px rgba(${bannerRgb}, ${isPausedActive ? 0.35 : 0.24}), 0 6px 24px rgba(0, 0, 0, 0.85)`,
             }}
             aria-live="polite"
           >
             <span
               className={`h-2.5 w-2.5 shrink-0 rounded-full transition-colors duration-200 ${
-                isRunning ? 'animate-pulse' : ''
+                isRunning ? 'animate-pulse' : isPausedActive ? 'animate-paused-blink' : ''
               }`}
               style={{
-                backgroundColor: palette.dot,
-                boxShadow: `0 0 10px ${palette.dot}`,
+                backgroundColor: bannerDotColor,
+                boxShadow: `0 0 10px ${bannerDotColor}`,
               }}
               aria-hidden="true"
             />
             <span
-              className="truncate whitespace-nowrap text-lg font-extrabold tracking-[0.2em] text-white uppercase sm:text-2xl md:text-3xl"
+              className={`truncate whitespace-nowrap text-lg font-extrabold tracking-[0.2em] uppercase sm:text-2xl md:text-3xl ${
+                isPausedActive ? 'animate-paused-blink' : ''
+              }`}
               style={{
-                textShadow: `0 0 14px rgba(${palette.accentRgb}, 0.4)`,
+                color: bannerTextColor,
+                textShadow: `0 0 14px rgba(${bannerRgb}, 0.4)`,
               }}
             >
               {phaseBannerLabel}
@@ -226,7 +235,7 @@ export function LogoTimerDisplay({
 
         {/* Giant Circular Logo SVG Gauge */}
         <div
-          className="relative flex aspect-square shrink-0 w-[min(92vw,60dvh)] max-w-[640px] [container-type:inline-size] items-center justify-center overflow-hidden rounded-full"
+          className="relative z-10 flex aspect-square shrink-0 w-[min(92vw,60dvh)] max-w-[640px] [container-type:inline-size] items-center justify-center overflow-hidden rounded-full"
           style={{
             backgroundColor: palette.dialBg,
             boxShadow: palette.isLightDial
@@ -281,14 +290,14 @@ export function LogoTimerDisplay({
           <div className="relative z-10 flex w-full flex-col items-center justify-center px-[8%] text-center select-none">
             <div
               className={`font-timer tabular-digits flex items-center justify-center font-extrabold leading-[0.94] tracking-[-0.02em] transition-colors duration-200 ${
-                palette.isLightDial ? '' : 'timer-digits-luminescent'
+                palette.isLightDial && state.phase !== 'PREP' ? '' : 'timer-digits-luminescent'
               }`}
               style={{
                 color: palette.digitColor,
                 fontSize:
                   clock.minutes.length >= 3
-                    ? `calc(clamp(1.9rem, 22cqi, 10.5rem) * ${portraitFactor.toFixed(2)})`
-                    : `calc(clamp(2.2rem, 27.5cqi, 13rem) * ${portraitFactor.toFixed(2)})`,
+                    ? `calc(clamp(2rem, 24.5cqi, 11.4rem) * ${portraitFactor.toFixed(2)})`
+                    : `calc(clamp(2.4rem, 30.5cqi, 14.2rem) * ${portraitFactor.toFixed(2)})`,
                 ...(palette.isLightDial
                   ? {
                       paintOrder: 'stroke fill',

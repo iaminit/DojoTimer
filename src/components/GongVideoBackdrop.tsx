@@ -11,6 +11,7 @@ import {
 interface GongVideoBackdropProps {
   isPaused: boolean;
   isFinished: boolean;
+  isPrepPhase?: boolean;
 }
 
 interface GongVideoBackdropCallbacks {
@@ -34,6 +35,7 @@ interface ActivePlaybackState {
 export function GongVideoBackdrop({
   isPaused,
   isFinished,
+  isPrepPhase = false,
   onActiveChange,
 }: GongVideoBackdropProps & GongVideoBackdropCallbacks) {
   const [activePlayback, setActivePlayback] = useState<ActivePlaybackState | null>(null);
@@ -252,6 +254,12 @@ export function GongVideoBackdrop({
                   'radial-gradient(circle at 50% 48%, rgba(0,0,0,0) 42%, rgba(0,0,0,0.45) 100%)',
               }}
             />
+            {isPrepPhase && (
+              <div
+                className="absolute inset-0 bg-black/55"
+                data-testid="gong-prep-scrim"
+              />
+            )}
           </div>
         );
       })}

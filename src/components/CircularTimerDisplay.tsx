@@ -32,11 +32,16 @@ export function CircularTimerDisplay({
 }: CircularTimerDisplayProps) {
   const clock = getClockDisplay(state.remainingMs);
   const { portraitFactor, landscapeFactor } = resolveDigitScaleFactors(digitScale);
-  const phaseBannerLabel = resolveTimerPhaseBannerLabel(
-    state.phase,
-    state.program.discipline,
-    state.program.name,
-  );
+  const isPausedActive = state.isPaused && state.phase !== 'FINISHED';
+  const phaseBannerLabel = isPausedActive
+    ? 'IN PAUSA'
+    : resolveTimerPhaseBannerLabel(
+        state.phase,
+        state.program.discipline,
+        state.program.name,
+      );
+  const bannerRgb = isPausedActive ? '255, 171, 0' : theme.rgb;
+  const bannerTextColor = isPausedActive ? '#FFAB00' : '#FFFFFF';
   const progressCircleRef = useRef<SVGCircleElement | null>(null);
   const progressHaloCircleRef = useRef<SVGCircleElement | null>(null);
   const lastDashOffsetRef = useRef<string>('');
@@ -79,21 +84,24 @@ export function CircularTimerDisplay({
 
   return (
     <>
-      <div className="relative z-10 flex min-h-0 w-full flex-1 flex-col items-center landscape:hidden">
-        {/* Phase Banner symmetrically centered between ROUND pill and main circle */}
-        <div className="flex min-h-0 w-full flex-1 items-center justify-center py-2">
+      <div className="relative flex min-h-0 w-full flex-1 flex-col items-center landscape:hidden">
+        {/* Phase Banner symmetrically centered between ROUND pill and main circle (above pause veil) */}
+        <div className="relative z-[25] flex min-h-0 w-full flex-1 items-center justify-center py-2">
           <div
             className="inline-flex max-w-[90vw] shrink-0 items-center justify-center rounded-full border-2 bg-black/92 px-6 py-1.5 sm:px-8 sm:py-2"
             style={{
-              borderColor: `rgba(${theme.rgb}, 0.65)`,
-              boxShadow: `0 0 22px rgba(${theme.rgb}, 0.24), 0 6px 24px rgba(0, 0, 0, 0.85)`,
+              borderColor: `rgba(${bannerRgb}, ${isPausedActive ? 0.85 : 0.65})`,
+              boxShadow: `0 0 22px rgba(${bannerRgb}, ${isPausedActive ? 0.35 : 0.24}), 0 6px 24px rgba(0, 0, 0, 0.85)`,
             }}
             aria-live="polite"
           >
             <span
-              className="truncate whitespace-nowrap text-lg font-extrabold tracking-[0.2em] text-white uppercase sm:text-2xl md:text-3xl"
+              className={`truncate whitespace-nowrap text-lg font-extrabold tracking-[0.2em] uppercase sm:text-2xl md:text-3xl ${
+                isPausedActive ? 'animate-paused-blink' : ''
+              }`}
               style={{
-                textShadow: `0 0 14px rgba(${theme.rgb}, 0.45)`,
+                color: bannerTextColor,
+                textShadow: `0 0 14px rgba(${bannerRgb}, 0.45)`,
               }}
             >
               {phaseBannerLabel}
@@ -103,7 +111,7 @@ export function CircularTimerDisplay({
 
         {/* Main Minimal Black Circle Gauge */}
         <div
-          className="relative flex aspect-square shrink-0 w-[min(93vw,62dvh)] max-w-[660px] [container-type:inline-size] items-center justify-center rounded-full bg-black ring-4 ring-black"
+          className="relative z-10 flex aspect-square shrink-0 w-[min(93vw,62dvh)] max-w-[660px] [container-type:inline-size] items-center justify-center rounded-full bg-black ring-4 ring-black"
           style={{
             boxShadow: `0 0 36px rgba(${theme.rgb}, 0.22), 0 0 64px rgba(0, 0, 0, 0.95)`,
           }}
@@ -162,8 +170,8 @@ export function CircularTimerDisplay({
               style={{
                 fontSize:
                   clock.minutes.length >= 3
-                    ? `calc(clamp(2rem, 23.6cqi, 11rem) * ${portraitFactor.toFixed(2)})`
-                    : `calc(clamp(2.3rem, 29.2cqi, 13.8rem) * ${portraitFactor.toFixed(2)})`,
+                    ? `calc(clamp(2.1rem, 26.8cqi, 12.2rem) * ${portraitFactor.toFixed(2)})`
+                    : `calc(clamp(2.6rem, 33.5cqi, 15.5rem) * ${portraitFactor.toFixed(2)})`,
               }}
               role="timer"
               aria-label={`Tempo rimanente ${clock.minutes} minuti e ${clock.seconds} secondi`}
