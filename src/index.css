@@ -337,11 +337,11 @@
 }
 
 .animate-dial-halo {
-  animation: dial-halo-ripple 2s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+  animation: dial-halo-ripple 2s cubic-bezier(0.16, 1, 0.3, 1) 3 forwards;
 }
 
 .animate-dial-pulse {
-  animation: dial-icon-breathe 2s ease-in-out infinite;
+  animation: dial-icon-breathe 2s ease-in-out 3;
 }
 
 /* Orientation-aware full-screen progress bar: bottom->top in portrait, left->right in landscape */

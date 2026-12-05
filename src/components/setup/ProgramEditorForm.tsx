@@ -269,7 +269,7 @@ export function ProgramEditorForm({
         />
 
         <EditorStepper
-          label="Pausa — Minuti"
+          label="Recupero — Minuti"
           value={draft.restMinutes}
           displayValue={`${draft.restMinutes}m`}
           min={0}
@@ -285,7 +285,7 @@ export function ProgramEditorForm({
         />
 
         <EditorStepper
-          label="Pausa — Secondi"
+          label="Recupero — Secondi"
           value={draft.restSeconds}
           displayValue={`${String(draft.restSeconds).padStart(2, '0')}s`}
           min={0}

@@ -452,7 +452,7 @@ export function SavedProgramsView({
                           Lavoro <strong>{formatMMSS(prog.workSeconds)}</strong>
                         </span>
                         <span>
-                          Riposo{' '}
+                          Recupero{' '}
                           <strong className="text-dojo-cyan">
                             {formatMMSS(prog.restSeconds)}
                           </strong>

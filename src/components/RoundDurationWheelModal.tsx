@@ -193,7 +193,7 @@ export function RoundDurationWheelModal({
   const knobX = CX + TRACK_R * Math.sin(rad);
   const knobY = CY - TRACK_R * Math.cos(rad);
   const strokeDashoffset = CIRCUMFERENCE * (1 - displayAngleDeg / 360);
-  const modalTitle = title ?? (mode === 'REST' ? 'Tempo di Riposo' : 'Durata del Round');
+  const modalTitle = title ?? (mode === 'REST' ? 'Recupero' : 'Durata del Round');
   const stepDeg = 360 / cfg.totalTicks;
 
   return (

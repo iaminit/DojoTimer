@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { CircleDot, Minus, Plus } from 'lucide-react';
+import { ChevronsLeftRight, CircleDot, Minus, Plus } from 'lucide-react';
 import { triggerButtonFeedback, triggerWheelHaptic } from '../../services/haptics';
 import { soundEngine } from '../../services/soundEngine';
 import { advanceHorizontalScrub, classifyTouchGesture } from '../../utils/wheelMath';
@@ -256,67 +256,78 @@ export function ScrubbableValueControl({
   const effectiveColor = isScrubbing ? accentHex : textColor;
 
   return (
-    <div
-      data-custom-haptic="true"
-      role={onOpenWheel ? 'button' : 'slider'}
-      tabIndex={0}
-      aria-label={label}
-      aria-valuemin={onOpenWheel ? undefined : min}
-      aria-valuemax={onOpenWheel ? undefined : max}
-      aria-valuenow={onOpenWheel ? undefined : value}
-      title={
-        onOpenWheel
-          ? 'Tocca per la ghiera o scorri a destra/sinistra per regolare'
-          : 'Scorri a destra/sinistra per regolare con feedback aptico'
-      }
-      onPointerDown={handlePointerDown}
-      onPointerMove={handlePointerMove}
-      onPointerUp={(e) => endGesture(e, true)}
-      onPointerCancel={(e) => endGesture(e, false)}
-      onKeyDown={handleKeyDown}
-      className="group flex min-w-0 flex-1 touch-pan-y select-none flex-col items-start text-left outline-none cursor-ew-resize"
-    >
-      <div className="flex items-center gap-2">
-        <span
-          className="font-timer tabular-digits text-4xl font-bold leading-none tracking-tight transition-colors sm:text-5xl land-short:text-3xl"
-          style={{
-            color: effectiveColor,
-            textShadow: isScrubbing ? `0 0 18px rgba(${accentRgb}, 0.45)` : undefined,
-          }}
-        >
-          {displayValue}
-        </span>
-        <span
-          className={`text-[11px] font-extrabold tracking-widest transition-opacity ${
-            isScrubbing ? 'opacity-100' : 'opacity-30 group-hover:opacity-65'
-          }`}
-          style={{ color: isScrubbing ? accentHex : '#94A3B8' }}
-          aria-hidden="true"
-        >
-          ‹›
+    <div className="flex min-w-0 flex-1 items-center justify-between gap-1.5">
+      <div
+        data-custom-haptic="true"
+        role="slider"
+        tabIndex={0}
+        aria-label={label}
+        aria-valuemin={min}
+        aria-valuemax={max}
+        aria-valuenow={value}
+        aria-valuetext={displayValue}
+        title="Scorri a destra/sinistra per regolare con feedback aptico"
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={(e) => endGesture(e, true)}
+        onPointerCancel={(e) => endGesture(e, false)}
+        onKeyDown={handleKeyDown}
+        className="group flex min-w-0 flex-1 touch-pan-y select-none flex-col items-start text-left outline-none cursor-ew-resize"
+      >
+        <div className="flex items-center gap-1.5">
+          <span
+            className="font-timer tabular-digits text-4xl font-bold leading-none tracking-tight transition-colors sm:text-5xl land-short:text-3xl"
+            style={{
+              color: effectiveColor,
+              textShadow: isScrubbing ? `0 0 18px rgba(${accentRgb}, 0.45)` : undefined,
+            }}
+          >
+            {displayValue}
+          </span>
+          <ChevronsLeftRight
+            className={`h-4 w-4 shrink-0 transition-opacity ${
+              isScrubbing ? 'opacity-100' : 'opacity-60 group-hover:opacity-90'
+            }`}
+            style={{ color: isScrubbing ? accentHex : '#CBD5E1' }}
+            aria-hidden="true"
+          />
+        </div>
+
+        <span className="mt-1.5 inline-flex max-w-full items-center gap-1.5 whitespace-nowrap text-[13px] font-semibold tracking-[0.02em] text-slate-300 group-hover:text-white sm:text-base land-short:mt-1 land-short:text-xs">
+          <span className="truncate" style={labelColor ? { color: labelColor } : undefined}>
+            {label}
+          </span>
         </span>
       </div>
 
-      <span className="mt-1.5 inline-flex items-center gap-2 whitespace-nowrap text-[13px] font-semibold tracking-[0.02em] text-slate-300 group-hover:text-white sm:text-base land-short:mt-1 land-short:text-xs">
-        <span style={labelColor ? { color: labelColor } : undefined}>{label}</span>
-        {onOpenWheel && wheelIconAccentHex && wheelIconAccentRgb && (
-          <span className="relative inline-flex h-7 w-7 items-center justify-center sm:h-8 sm:w-8">
-            <span
-              className="animate-dial-halo pointer-events-none absolute inset-0.5 rounded-full border-2"
-              style={{ borderColor: wheelIconAccentHex }}
-              aria-hidden="true"
-            />
-            <CircleDot
-              className="animate-dial-pulse relative z-10 h-6 w-6 sm:h-7 sm:w-7"
-              strokeWidth={2.3}
-              style={{
-                color: wheelIconAccentHex,
-                filter: `drop-shadow(0 0 8px rgba(${wheelIconAccentRgb}, 0.7))`,
-              }}
-            />
-          </span>
-        )}
-      </span>
+      {onOpenWheel && wheelIconAccentHex && wheelIconAccentRgb && (
+        <button
+          type="button"
+          onClick={() => {
+            soundEngine.unlock();
+            triggerButtonFeedback('firm');
+            onOpenWheel();
+          }}
+          aria-label={`Apri ghiera ${label}`}
+          title={`Apri ghiera ${label}`}
+          className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full transition-transform hover:scale-105 active:scale-95 cursor-pointer"
+        >
+          <span
+            className="animate-dial-halo pointer-events-none absolute inset-1.5 rounded-full border-2"
+            style={{ borderColor: wheelIconAccentHex }}
+            aria-hidden="true"
+          />
+          <CircleDot
+            className="animate-dial-pulse relative z-10 h-6 w-6 sm:h-7 sm:w-7"
+            strokeWidth={2.3}
+            style={{
+              color: wheelIconAccentHex,
+              filter: `drop-shadow(0 0 8px rgba(${wheelIconAccentRgb}, 0.7))`,
+            }}
+            aria-hidden="true"
+          />
+        </button>
+      )}
     </div>
   );
 }

@@ -69,7 +69,7 @@ test('avvio, pausa, ripresa e uscita dal timer', async ({ page }) => {
   await expect(dialog.getByRole('heading', { name: 'Uscire dalla sessione?' })).toBeVisible();
   await dialog.getByRole('button', { name: 'Torna alle impostazioni e ferma il timer' }).click();
   await expect(page.getByRole('timer')).toHaveCount(0);
-  await expect(page.getByRole('button', { name: /^INIZIA$/i })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^AVVIA$/i })).toBeVisible();
 });
 
 test('modifica dei round in Setup e avvio del programma', async ({ page }) => {
@@ -78,8 +78,8 @@ test('modifica dei round in Setup e avvio del programma', async ({ page }) => {
   await expectNoHorizontalOverflow(page);
 
   await page.getByRole('button', { name: 'Aumenta Round' }).click();
-  await expectInViewport(page, /^INIZIA$/i);
-  await page.getByRole('button', { name: /^INIZIA$/i }).click();
+  await expectInViewport(page, /^AVVIA$/i);
+  await page.getByRole('button', { name: /^AVVIA$/i }).click();
 
   await expect(page.getByRole('timer').first()).toBeVisible();
   await expect(page.getByText(/ROUND\s*1\s*\/\s*7/i).first()).toBeVisible();

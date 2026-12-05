@@ -234,7 +234,7 @@ export function SetupScreen({
   const sessionFormulaText = [
     `${setupConfig.rounds} round × ${formatMMSS(setupConfig.workSeconds)}`,
     setupConfig.restSeconds > 0 ? `rec. ${formatMMSS(setupConfig.restSeconds)}` : null,
-    isInfiniteRepeat ? '∞' : setupConfig.repeatCount > 1 ? `${setupConfig.repeatCount} serie` : null,
+    isInfiniteRepeat ? '∞' : setupConfig.repeatCount > 1 ? `${setupConfig.repeatCount} ripet.` : null,
   ]
     .filter(Boolean)
     .join(' · ');
@@ -341,7 +341,7 @@ export function SetupScreen({
               </div>
 
               {/* Row 1: Durata del Round */}
-              <div className="flex items-center justify-between gap-4 py-1.5 sm:py-2.5 land-short:border-b land-short:border-white/12 land-short:py-2">
+              <div className="flex items-center justify-between gap-2.5 py-1.5 sm:gap-4 sm:py-2.5 land-short:border-b land-short:border-white/12 land-short:py-2">
               <ScrubbableValueControl
                 value={setupConfig.workSeconds}
                 displayValue={formatMMSS(setupConfig.workSeconds)}
@@ -390,12 +390,12 @@ export function SetupScreen({
               </div>
             </div>
 
-              {/* Row 2: Tempo di Riposo */}
-              <div className="flex items-center justify-between gap-4 py-1.5 sm:py-2.5 land-short:border-b land-short:border-white/12 land-short:py-2">
+              {/* Row 2: Recupero */}
+              <div className="flex items-center justify-between gap-2.5 py-1.5 sm:gap-4 sm:py-2.5 land-short:border-b land-short:border-white/12 land-short:py-2">
               <ScrubbableValueControl
                 value={setupConfig.restSeconds}
                 displayValue={formatMMSS(setupConfig.restSeconds)}
-                label="Tempo di Riposo"
+                label="Recupero"
                 min={PROGRAM_LIMITS.restSeconds.min}
                 max={PROGRAM_LIMITS.restSeconds.max}
                 step={(v, dir) => (dir > 0 ? (v < 60 ? 5 : 15) : v <= 60 ? 5 : 15)}
@@ -412,7 +412,7 @@ export function SetupScreen({
               <div className="flex items-center gap-3 sm:gap-4">
                 <RoundStepperButton
                   kind="minus"
-                  label="Diminuisci Tempo di Riposo"
+                  label="Diminuisci Recupero"
                   disabled={setupConfig.restSeconds <= PROGRAM_LIMITS.restSeconds.min}
                   accentBorderColor="rgba(0, 229, 255, 0.34)"
                   onStep={() =>
@@ -427,7 +427,7 @@ export function SetupScreen({
                 />
                 <RoundStepperButton
                   kind="plus"
-                  label="Aumenta Tempo di Riposo"
+                  label="Aumenta Recupero"
                   disabled={setupConfig.restSeconds >= PROGRAM_LIMITS.restSeconds.max}
                   accentBorderColor="rgba(0, 229, 255, 0.34)"
                   onStep={() =>
@@ -492,8 +492,8 @@ export function SetupScreen({
                   label="Preparazione"
                   value={setupConfig.prepSeconds === 0 ? 'OFF' : formatCompactSeconds(setupConfig.prepSeconds)}
                   valueColor={setupConfig.prepSeconds === 0 ? '#64748B' : '#FFFFFF'}
-                  decLabel="Diminuisci Tempo di preparazione"
-                  incLabel="Aumenta Tempo di preparazione"
+                  decLabel="Diminuisci Preparazione"
+                  incLabel="Aumenta Preparazione"
                   decDisabled={setupConfig.prepSeconds <= PROGRAM_LIMITS.prepSeconds.min}
                   incDisabled={setupConfig.prepSeconds >= PROGRAM_LIMITS.prepSeconds.max}
                   onDec={() =>
@@ -513,8 +513,8 @@ export function SetupScreen({
                   label={warningSubtitle}
                   value={setupConfig.warningSeconds === 0 ? 'OFF' : formatCompactSeconds(setupConfig.warningSeconds)}
                   valueColor={setupConfig.warningSeconds === 0 ? '#64748B' : '#FFFFFF'}
-                  decLabel="Diminuisci Preavviso al termine"
-                  incLabel="Aumenta Preavviso al termine"
+                  decLabel="Diminuisci Preavviso"
+                  incLabel="Aumenta Preavviso"
                   decDisabled={setupConfig.warningSeconds <= PROGRAM_LIMITS.warningSeconds.min}
                   incDisabled={setupConfig.warningSeconds >= PROGRAM_LIMITS.warningSeconds.max}
                   onDec={() =>
@@ -540,7 +540,7 @@ export function SetupScreen({
           </div>
           </div>
 
-          {/* Bottom Action Bar: Live Session Total Summary + Direct SALVA + Full-Pill INIZIA */}
+          {/* Bottom Action Bar: Live Session Total Summary + Direct SALVA + Full-Pill AVVIA */}
           <div className="shrink-0 border-t border-white/10 bg-black/95 pt-2 pb-[calc(env(safe-area-inset-bottom,0px)+0.75rem)] pl-[max(1.25rem,env(safe-area-inset-left,0px))] pr-[max(1.25rem,env(safe-area-inset-right,0px))] sm:px-6 land-short:pt-1.5 land-short:pb-[calc(env(safe-area-inset-bottom,0px)+0.5rem)]">
             {quickSaveFeedback ? (
               <div
@@ -556,14 +556,14 @@ export function SetupScreen({
               </div>
             ) : (
               <div
-                className="mx-auto mb-2 flex w-full max-w-xl items-center justify-between gap-2 px-1 text-[11px] font-bold sm:text-xs land-short:mb-1.5 land-short:max-w-4xl"
+                className="mx-auto mb-2 flex w-full max-w-xl items-center justify-between gap-2 px-1 text-xs font-bold land-short:mb-1.5 land-short:max-w-4xl"
                 aria-live="polite"
               >
-                <span className="tabular-digits truncate text-slate-400">
+                <span className="tabular-digits truncate text-slate-300">
                   {sessionFormulaText}
                 </span>
                 <span className="tabular-digits shrink-0 whitespace-nowrap tracking-[0.06em] uppercase">
-                  <span className="mr-1.5 text-slate-400">
+                  <span className="mr-1.5 text-slate-300">
                     {isInfiniteRepeat ? 'CICLO' : 'TOTALE'}
                   </span>
                   <strong style={{ color: theme.hex }}>
@@ -610,7 +610,7 @@ export function SetupScreen({
                   boxShadow: `0 0 22px rgba(${theme.rgb}, 0.25)`,
                 }}
               >
-                INIZIA
+                AVVIA
               </button>
             </div>
           </div>
@@ -680,7 +680,7 @@ export function SetupScreen({
       <RoundDurationWheelModal
         isOpen={wheelMode !== null}
         mode={wheelMode ?? 'WORK'}
-        title={wheelMode === 'REST' ? 'Tempo di Riposo' : 'Durata del Round'}
+        title={wheelMode === 'REST' ? 'Recupero' : 'Durata del Round'}
         initialSeconds={
           wheelMode === 'REST' ? setupConfig.restSeconds : setupConfig.workSeconds
         }
