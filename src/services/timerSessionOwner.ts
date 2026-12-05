@@ -1,7 +1,7 @@
 import {
   hasPersistedSession,
   loadPersistedSession,
-  useTabScopedSessionStorage,
+  enableTabScopedSessionStorage,
 } from './sessionPersistence';
 import { isNativeAndroidRuntime } from './nativeAndroid';
 
@@ -19,7 +19,7 @@ export function claimTimerSession(): Promise<boolean> {
 
   if (isNativeAndroidRuntime() || !navigator.locks) {
     // Older browsers can keep reloading their own session without sharing a slot.
-    if (!isNativeAndroidRuntime()) useTabScopedSessionStorage();
+    if (!isNativeAndroidRuntime()) enableTabScopedSessionStorage();
     ownsSession = true;
     return Promise.resolve(true);
   }
@@ -48,7 +48,7 @@ export function releaseTimerSession(): void {
 }
 
 export async function restoreOwnedTimerSession() {
-  if (!isNativeAndroidRuntime() && !navigator.locks) useTabScopedSessionStorage();
+  if (!isNativeAndroidRuntime() && !navigator.locks) enableTabScopedSessionStorage();
   if (!hasPersistedSession() || !(await claimTimerSession())) return null;
   const restored = loadPersistedSession();
   if (!restored) releaseTimerSession();

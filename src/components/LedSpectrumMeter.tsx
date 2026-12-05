@@ -199,12 +199,10 @@ export function LedSpectrumMeter({
       }
 
       const fft = fftRef.current;
-      let peakVal = 0;
-      if (mode === 'LOCAL_PLAYER') {
-        peakVal = localMusicPlayer.sampleSpectrum(fft);
-      } else {
-        peakVal = readNativeAudioSpectrum(fft).peak;
-      }
+      const peakVal =
+        mode === 'LOCAL_PLAYER'
+          ? localMusicPlayer.sampleSpectrum(fft)
+          : readNativeAudioSpectrum(fft).peak;
       if (peakVal > 0.025) {
         lastActiveAtRef.current = now;
       }

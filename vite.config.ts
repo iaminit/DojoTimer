@@ -1,3 +1,4 @@
+/// <reference types="vitest/config" />
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
@@ -30,6 +31,20 @@ function resolveProgressiveBuildInfo(): {
 
   let buildNumber = BUILD_NUMBER_OFFSET + 1;
   let commitSha = 'local';
+  try {
+    const isShallow = execFileSync('git', ['rev-parse', '--is-shallow-repository'], {
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+    }).trim();
+    if (isShallow === 'true') {
+      // Con un clone parziale il conteggio dei commit (e quindi la versione) sarebbe sbagliato.
+      console.warn(
+        '[dojo-timer] Repository git "shallow": il numero di build non è affidabile. Usa un clone completo (in CI: fetch-depth: 0).',
+      );
+    }
+  } catch {
+    // Fallback outside git worktree
+  }
   try {
     const rawCount = execFileSync('git', ['rev-list', '--count', 'HEAD'], {
       encoding: 'utf8',
@@ -160,6 +175,10 @@ export default defineConfig({
       'Cross-Origin-Opener-Policy': 'same-origin',
       'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=(), usb=()',
     },
+  },
+  test: {
+    // I test end-to-end in e2e/ girano con Playwright (npm run e2e), non con Vitest.
+    include: ['src/**/*.test.{ts,tsx}'],
   },
   plugins: [
     {

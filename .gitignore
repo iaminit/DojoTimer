@@ -17,3 +17,5 @@ doc/
 audio-src/
 timer.md
 timer-versione-b.html
+playwright-report/
+test-results/

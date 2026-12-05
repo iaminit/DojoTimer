@@ -23,12 +23,18 @@ npm install
 npm run dev
 ```
 
-Run checks and unit tests:
+Run checks and tests:
 
 ```bash
 npm run typecheck
-npm test
+npm run lint      # ESLint (React hooks rules); warnings don't fail the build
+npm test          # Vitest unit tests (src/__tests__)
+npm run e2e       # Playwright end-to-end tests (e2e/) on phone, small phone and landscape
 ```
+
+The first time, install the Playwright browser with `npx playwright install chromium`.
+
+GitHub Actions (`.github/workflows/ci.yml`) runs all of the above on every push to `main` and on pull requests. It uses a full git clone because the build number is derived from the commit count.
 
 ## Web / PWA Build
 

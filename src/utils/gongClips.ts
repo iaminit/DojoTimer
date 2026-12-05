@@ -100,7 +100,7 @@ export function computeGongClipSyncPlan(
 ): GongClipSyncPlan {
   const safeUntilMs = Math.max(0, Math.round(msUntilGong));
   let delayBeforeStartMs = 0;
-  let startOffsetMs = 0;
+  let startOffsetMs: number;
 
   if (safeUntilMs >= clip.impactMs) {
     delayBeforeStartMs = safeUntilMs - clip.impactMs;

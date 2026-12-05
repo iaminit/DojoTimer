@@ -325,7 +325,7 @@ export function App({ restoredSession }: { restoredSession: RestoredTimerSession
       state.phase !== 'FINISHED';
     const clock = getClockDisplay(state.remainingMs);
     const repeatCount = normalizeRepeatCount(state.program.repeatCount);
-    const currentCycle = getEffectiveCurrentCycle(state);
+    const currentCycle = getEffectiveCurrentCycle({ currentCycle: state.currentCycle });
     const roundLabel = !isTimerActive
       ? ''
       : repeatCount !== 1

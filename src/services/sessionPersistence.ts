@@ -36,7 +36,7 @@ export interface RestoredTimerSession {
 
 let tabScopedStorage = false;
 
-export function useTabScopedSessionStorage(): void {
+export function enableTabScopedSessionStorage(): void {
   tabScopedStorage = true;
 }
 
@@ -235,7 +235,7 @@ export function loadPersistedSession(nowEpochMs = Date.now()): RestoredTimerSess
   const storage = getLocalStorageSafe();
   if (!storage) return null;
 
-  let raw: string | null = null;
+  let raw: string | null;
   try {
     raw = storage.getItem(STORAGE_KEYS.ACTIVE_SESSION);
   } catch {
