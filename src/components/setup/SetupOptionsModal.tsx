@@ -306,13 +306,13 @@ export function SetupOptionsModal({
                   role="tab"
                   aria-selected={active}
                   onClick={() => setActiveTab(id)}
-                  className={`flex min-h-[42px] items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-2 text-xs font-extrabold tracking-[0.08em] uppercase transition-all cursor-pointer ${
+                  className={`flex min-h-[42px] min-w-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-1.5 text-[12px] font-extrabold tracking-[0.04em] uppercase transition-all cursor-pointer ${
                     active ? 'text-black shadow-sm' : 'text-slate-300 hover:text-white'
                   }`}
                   style={active ? { backgroundColor: theme.hex } : undefined}
                 >
-                  <Icon className="h-3.5 w-3.5 shrink-0" />
-                  <span>{label}</span>
+                  <Icon className="hidden h-3.5 w-3.5 shrink-0 sm:inline" aria-hidden="true" />
+                  <span className="truncate">{label}</span>
                 </button>
               );
             })}
@@ -370,14 +370,14 @@ export function SetupOptionsModal({
               {/* 2. Logo & Live Favicon Variant (usato anche da Modalità 3 Logo SVG) */}
               <div className="flex flex-col gap-2 rounded-2xl border border-white/15 bg-black p-3.5">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="whitespace-nowrap text-xs font-extrabold tracking-[0.08em] text-slate-300 uppercase">
+                  <span className="min-w-0 truncate text-xs font-extrabold tracking-[0.08em] text-slate-300 uppercase">
                     LOGO &amp; FAVICON
                   </span>
                   <span
-                    className="text-[10px] font-bold tracking-[0.06em] uppercase"
-                    style={{ color: timerLayout === 'LOGO' ? theme.hex : '#94A3B8' }}
+                    className="min-w-0 truncate text-[11px] font-bold tracking-[0.04em]"
+                    style={{ color: timerLayout === 'LOGO' ? theme.hex : '#CBD5E1' }}
                   >
-                    {timerLayout === 'LOGO' ? 'ATTIVO SU MODALITÀ 3' : 'FAVICON & MODALITÀ 3'}
+                    {timerLayout === 'LOGO' ? 'Attivo su Modalità 3' : 'Favicon & Modalità 3'}
                   </span>
                 </div>
                 <div
@@ -434,8 +434,8 @@ export function SetupOptionsModal({
                     <span className="truncate text-xs font-extrabold tracking-[0.06em] text-white uppercase sm:text-sm">
                       DISPLAY &amp; TEST AUDIO
                     </span>
-                    <span className="truncate text-[11px] font-bold tracking-[0.08em] text-slate-400 uppercase sm:text-xs">
-                      OPACITÀ SFONDO, GRANDEZZA NUMERI E COLORI
+                    <span className="truncate text-xs font-medium text-slate-300">
+                      Opacità, numeri e colori
                     </span>
                   </span>
                 </span>
@@ -445,143 +445,136 @@ export function SetupOptionsModal({
               {/* 4. Tatami & Android Hardware Controls */}
               <div className="flex flex-col gap-2.5">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="whitespace-nowrap text-xs font-extrabold tracking-[0.08em] text-slate-400 uppercase">
+                  <span className="min-w-0 truncate text-xs font-extrabold tracking-[0.08em] text-slate-300 uppercase">
                     SCHERMO &amp; CONTROLLI TATAMI
                   </span>
                   {!isCapacitorNative && (
-                    <span className="text-[10px] font-bold tracking-[0.06em] text-slate-500 uppercase">
-                      FUNZIONI APP ANDROID
+                    <span className="shrink-0 truncate text-[11px] font-semibold text-slate-300">
+                      App Android
                     </span>
                   )}
                 </div>
 
-                {/* Auto High Brightness during Workout */}
-                <button
-                  type="button"
-                  role="switch"
-                  aria-checked={autoHighBrightnessEnabled}
-                  disabled={!isCapacitorNative}
-                  onClick={() => {
-                    soundEngine.unlock();
-                    onChangeAutoHighBrightnessEnabled(!autoHighBrightnessEnabled);
-                  }}
-                  className="flex min-h-[62px] items-center justify-between gap-3 rounded-2xl border bg-black px-4 py-3 text-left transition-colors hover:border-white/40 disabled:cursor-not-allowed disabled:opacity-45 cursor-pointer"
-                  style={{
-                    borderColor:
-                      isCapacitorNative && autoHighBrightnessEnabled
-                        ? `rgba(${theme.rgb}, 0.6)`
-                        : 'rgba(255, 255, 255, 0.15)',
-                  }}
-                >
-                  <span className="flex min-w-0 items-center gap-3">
-                    <Sun
-                      className="h-5 w-5 shrink-0"
-                      style={{
-                        color:
-                          isCapacitorNative && autoHighBrightnessEnabled ? theme.hex : '#64748B',
+                {!isCapacitorNative ? (
+                  <div className="flex items-center gap-3 rounded-2xl border border-white/15 bg-neutral-950 px-4 py-3 text-left">
+                    <Smartphone className="h-5 w-5 shrink-0" style={{ color: theme.hex }} aria-hidden="true" />
+                    <p className="text-xs leading-snug font-medium text-slate-300">
+                      Luminosità alta e tasti volume sono disponibili nell&apos;app Android
+                    </p>
+                  </div>
+                ) : (
+                  <>
+                    {/* Auto High Brightness during Workout */}
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={autoHighBrightnessEnabled}
+                      onClick={() => {
+                        soundEngine.unlock();
+                        onChangeAutoHighBrightnessEnabled(!autoHighBrightnessEnabled);
                       }}
-                    />
-                    <span className="flex min-w-0 flex-col gap-0.5">
-                      <span className="truncate text-xs font-extrabold tracking-[0.06em] text-white uppercase sm:text-sm">
-                        LUMINOSITÀ ALTA IN WORKOUT
-                      </span>
-                      <span className="truncate text-[11px] font-bold tracking-[0.06em] text-slate-400 uppercase">
-                        {isCapacitorNative
-                          ? 'PORTA LO SCHERMO AL 95% SOLO DURANTE IL TIMER'
-                          : 'DISPONIBILE NELL’APP ANDROID (DOJOTIMER.APK)'}
-                      </span>
-                    </span>
-                  </span>
-                  <span
-                    className={`flex h-7 w-[68px] shrink-0 items-center rounded-full border p-1 transition-colors ${
-                      isCapacitorNative && autoHighBrightnessEnabled
-                        ? 'justify-end'
-                        : 'justify-start'
-                    }`}
-                    style={{
-                      borderColor:
-                        isCapacitorNative && autoHighBrightnessEnabled
-                          ? theme.hex
-                          : 'rgba(255, 255, 255, 0.25)',
-                      backgroundColor:
-                        isCapacitorNative && autoHighBrightnessEnabled ? theme.hex : '#171717',
-                    }}
-                  >
-                    <span
-                      className={`flex h-5 min-w-[36px] items-center justify-center rounded-full px-1.5 text-[9px] font-extrabold tracking-tight ${
-                        isCapacitorNative && autoHighBrightnessEnabled
-                          ? 'bg-black text-white'
-                          : 'bg-neutral-700 text-slate-200'
-                      }`}
+                      className="flex min-h-[62px] items-center justify-between gap-3 rounded-2xl border bg-black px-4 py-3 text-left transition-colors hover:border-white/40 cursor-pointer"
+                      style={{
+                        borderColor: autoHighBrightnessEnabled
+                          ? `rgba(${theme.rgb}, 0.6)`
+                          : 'rgba(255, 255, 255, 0.15)',
+                      }}
                     >
-                      {isCapacitorNative && autoHighBrightnessEnabled ? 'ON' : 'OFF'}
-                    </span>
-                  </span>
-                </button>
+                      <span className="flex min-w-0 items-center gap-3">
+                        <Sun
+                          className="h-5 w-5 shrink-0"
+                          style={{
+                            color: autoHighBrightnessEnabled ? theme.hex : '#94A3B8',
+                          }}
+                        />
+                        <span className="flex min-w-0 flex-col gap-0.5">
+                          <span className="truncate text-xs font-extrabold tracking-[0.06em] text-white uppercase sm:text-sm">
+                            LUMINOSITÀ ALTA IN WORKOUT
+                          </span>
+                          <span className="truncate text-xs font-medium text-slate-300">
+                            Porta lo schermo al 95% solo durante il timer
+                          </span>
+                        </span>
+                      </span>
+                      <span
+                        className={`flex h-7 w-[68px] shrink-0 items-center rounded-full border p-1 transition-colors ${
+                          autoHighBrightnessEnabled ? 'justify-end' : 'justify-start'
+                        }`}
+                        style={{
+                          borderColor: autoHighBrightnessEnabled
+                            ? theme.hex
+                            : 'rgba(255, 255, 255, 0.25)',
+                          backgroundColor: autoHighBrightnessEnabled ? theme.hex : '#171717',
+                        }}
+                      >
+                        <span
+                          className={`flex h-5 min-w-[36px] items-center justify-center rounded-full px-1.5 text-[11px] font-extrabold tracking-tight ${
+                            autoHighBrightnessEnabled
+                              ? 'bg-black text-white'
+                              : 'bg-neutral-700 text-slate-200'
+                          }`}
+                        >
+                          {autoHighBrightnessEnabled ? 'ON' : 'OFF'}
+                        </span>
+                      </span>
+                    </button>
 
-                {/* Volume Keys / Bluetooth Remote Toggle Pause */}
-                <button
-                  type="button"
-                  role="switch"
-                  aria-checked={volumeKeyTogglePauseEnabled}
-                  disabled={!isCapacitorNative}
-                  onClick={() => {
-                    soundEngine.unlock();
-                    onChangeVolumeKeyTogglePauseEnabled(!volumeKeyTogglePauseEnabled);
-                  }}
-                  className="flex min-h-[62px] items-center justify-between gap-3 rounded-2xl border bg-black px-4 py-3 text-left transition-colors hover:border-white/40 disabled:cursor-not-allowed disabled:opacity-45 cursor-pointer"
-                  style={{
-                    borderColor:
-                      isCapacitorNative && volumeKeyTogglePauseEnabled
-                        ? `rgba(${theme.rgb}, 0.6)`
-                        : 'rgba(255, 255, 255, 0.15)',
-                  }}
-                >
-                  <span className="flex min-w-0 items-center gap-3">
-                    <SlidersHorizontal
-                      className="h-5 w-5 shrink-0"
-                      style={{
-                        color:
-                          isCapacitorNative && volumeKeyTogglePauseEnabled ? theme.hex : '#64748B',
+                    {/* Volume Keys / Bluetooth Remote Toggle Pause */}
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={volumeKeyTogglePauseEnabled}
+                      onClick={() => {
+                        soundEngine.unlock();
+                        onChangeVolumeKeyTogglePauseEnabled(!volumeKeyTogglePauseEnabled);
                       }}
-                    />
-                    <span className="flex min-w-0 flex-col gap-0.5">
-                      <span className="truncate text-xs font-extrabold tracking-[0.06em] text-white uppercase sm:text-sm">
-                        TASTI VOLUME = PAUSA / RIPRENDI
-                      </span>
-                      <span className="truncate text-[11px] font-bold tracking-[0.06em] text-slate-400 uppercase">
-                        {isCapacitorNative
-                          ? 'PLAY/PAUSA BLUETOOTH GIÀ SEMPRE ATTIVO IN WORKOUT'
-                          : 'DISPONIBILE NELL’APP ANDROID (DOJOTIMER.APK)'}
-                      </span>
-                    </span>
-                  </span>
-                  <span
-                    className={`flex h-7 w-[68px] shrink-0 items-center rounded-full border p-1 transition-colors ${
-                      isCapacitorNative && volumeKeyTogglePauseEnabled
-                        ? 'justify-end'
-                        : 'justify-start'
-                    }`}
-                    style={{
-                      borderColor:
-                        isCapacitorNative && volumeKeyTogglePauseEnabled
-                          ? theme.hex
-                          : 'rgba(255, 255, 255, 0.25)',
-                      backgroundColor:
-                        isCapacitorNative && volumeKeyTogglePauseEnabled ? theme.hex : '#171717',
-                    }}
-                  >
-                    <span
-                      className={`flex h-5 min-w-[36px] items-center justify-center rounded-full px-1.5 text-[9px] font-extrabold tracking-tight ${
-                        isCapacitorNative && volumeKeyTogglePauseEnabled
-                          ? 'bg-black text-white'
-                          : 'bg-neutral-700 text-slate-200'
-                      }`}
+                      className="flex min-h-[62px] items-center justify-between gap-3 rounded-2xl border bg-black px-4 py-3 text-left transition-colors hover:border-white/40 cursor-pointer"
+                      style={{
+                        borderColor: volumeKeyTogglePauseEnabled
+                          ? `rgba(${theme.rgb}, 0.6)`
+                          : 'rgba(255, 255, 255, 0.15)',
+                      }}
                     >
-                      {isCapacitorNative && volumeKeyTogglePauseEnabled ? 'ON' : 'OFF'}
-                    </span>
-                  </span>
-                </button>
+                      <span className="flex min-w-0 items-center gap-3">
+                        <SlidersHorizontal
+                          className="h-5 w-5 shrink-0"
+                          style={{
+                            color: volumeKeyTogglePauseEnabled ? theme.hex : '#94A3B8',
+                          }}
+                        />
+                        <span className="flex min-w-0 flex-col gap-0.5">
+                          <span className="truncate text-xs font-extrabold tracking-[0.06em] text-white uppercase sm:text-sm">
+                            TASTI VOLUME = PAUSA / RIPRENDI
+                          </span>
+                          <span className="truncate text-xs font-medium text-slate-300">
+                            Play/Pausa Bluetooth già sempre attivo in workout
+                          </span>
+                        </span>
+                      </span>
+                      <span
+                        className={`flex h-7 w-[68px] shrink-0 items-center rounded-full border p-1 transition-colors ${
+                          volumeKeyTogglePauseEnabled ? 'justify-end' : 'justify-start'
+                        }`}
+                        style={{
+                          borderColor: volumeKeyTogglePauseEnabled
+                            ? theme.hex
+                            : 'rgba(255, 255, 255, 0.25)',
+                          backgroundColor: volumeKeyTogglePauseEnabled ? theme.hex : '#171717',
+                        }}
+                      >
+                        <span
+                          className={`flex h-5 min-w-[36px] items-center justify-center rounded-full px-1.5 text-[11px] font-extrabold tracking-tight ${
+                            volumeKeyTogglePauseEnabled
+                              ? 'bg-black text-white'
+                              : 'bg-neutral-700 text-slate-200'
+                          }`}
+                        >
+                          {volumeKeyTogglePauseEnabled ? 'ON' : 'OFF'}
+                        </span>
+                      </span>
+                    </button>
+                  </>
+                )}
               </div>
             </>
           )}
@@ -785,12 +778,12 @@ export function SetupOptionsModal({
               {/* 3. VU Meter & Musica senza distorsione */}
               <div className="flex flex-col gap-2.5 rounded-2xl border border-white/15 bg-black p-3.5">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="flex items-center gap-2 whitespace-nowrap text-xs font-extrabold tracking-[0.08em] text-slate-300 uppercase">
+                  <span className="flex min-w-0 items-center gap-2 truncate text-xs font-extrabold tracking-[0.08em] text-slate-300 uppercase">
                     <AudioLines className="h-4 w-4 shrink-0" style={{ color: theme.hex }} />
-                    VU METER &amp; MUSICA
+                    <span className="truncate">VU METER &amp; MUSICA</span>
                   </span>
-                  <span className="text-[10px] font-bold tracking-[0.06em] text-emerald-400 uppercase">
-                    ZERO MICROFONO
+                  <span className="shrink-0 truncate text-[11px] font-bold tracking-[0.04em] text-emerald-400 uppercase">
+                    Zero microfono
                   </span>
                 </div>
 
