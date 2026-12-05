@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import { Check, ChevronDown, ChevronLeft, ChevronRight, Pencil, Play, Power, SlidersHorizontal, X } from 'lucide-react';
+import { Check, ChevronDown, ChevronLeft, ChevronRight, Pencil, Play, Power, Settings2, X } from 'lucide-react';
 import { DISCIPLINES, type DisciplineConfig } from '../config/disciplines';
 import { INFINITE_REPEAT_COUNT, normalizeRepeatCount } from '../engine/timerMachine';
 import { useNativeBackHandler } from '../hooks/useNativeBackHandler';
 import { triggerButtonFeedback } from '../services/haptics';
+import { isNativeAndroidRuntime } from '../services/nativeAndroid';
 import type { DisciplineMode, LogoVariant, WorkoutProgram } from '../types/timer';
 import { calculateTotalDurationSeconds, formatMMSS } from '../utils/formatTime';
 import { classifyTouchGesture } from '../utils/wheelMath';
@@ -26,40 +27,11 @@ interface DisciplineLandingScreenProps {
 const ORDERED_DISCIPLINES: readonly DisciplineMode[] = ['JUDO', 'BJJ'];
 const SWIPE_COMMIT_PX = 40;
 
-// Geometry for the Home card circular AVVIA ring (3/4 discipline accent + 1/4 red tangent rounded arc)
+// Geometry for the Home card circular AVVIA ring (full 360° discipline ring + subtle red crown dot)
 const RING_SIZE = 220;
 const RING_C = RING_SIZE / 2;
 const RING_R = 98;
 const RING_STROKE = 11;
-const RING_GAP_CHORD = RING_STROKE + 2.6;
-const RING_DELTA_RAD = 2 * Math.asin(RING_GAP_CHORD / (2 * RING_R));
-
-function ringPoint(rad: number): [string, string] {
-  return [
-    (RING_C + RING_R * Math.cos(rad)).toFixed(2),
-    (RING_C + RING_R * Math.sin(rad)).toFixed(2),
-  ];
-}
-
-function buildHomeRingPaths(): { mainArc: string; redArc: string } {
-  // Main arc: clockwise from 12 o'clock (-π/2) to 9 o'clock (π)
-  const mainStart = -Math.PI / 2;
-  const mainEnd = Math.PI;
-  const [mx1, my1] = ringPoint(mainStart);
-  const [mx2, my2] = ringPoint(mainEnd);
-  const mainArc = `M ${mx1} ${my1} A ${RING_R} ${RING_R} 0 1 1 ${mx2} ${my2}`;
-
-  // Short red arc: top-left quadrant (9 o'clock -> 12 o'clock) rounded & tangent to main arc
-  const redStart = mainEnd + RING_DELTA_RAD;
-  const redEnd = (3 * Math.PI) / 2 - RING_DELTA_RAD;
-  const [rx1, ry1] = ringPoint(redStart);
-  const [rx2, ry2] = ringPoint(redEnd);
-  const redArc = `M ${rx1} ${ry1} A ${RING_R} ${RING_R} 0 0 1 ${rx2} ${ry2}`;
-
-  return { mainArc, redArc };
-}
-
-const HOME_RING_PATHS = buildHomeRingPaths();
 
 interface DisciplineHomeCardProps {
   discipline: DisciplineMode;
@@ -242,13 +214,13 @@ function DisciplineHomeCard({
           <span className="mt-0.5 line-clamp-2 max-w-full text-[11px] font-semibold leading-tight text-slate-200 sm:mt-1 sm:text-xs land-short:text-[10px]">
             {config.clubSubtitle}
           </span>
-          <span className="mt-1 inline-flex items-center gap-1 rounded-full border border-white/15 bg-white/[0.04] px-2 py-0.5 text-[9px] font-extrabold tracking-[0.12em] text-slate-300 uppercase transition-colors group-hover:border-white/35 group-hover:text-white sm:mt-1.5 sm:px-2.5 sm:text-[10px] tiny:hidden land-short:hidden">
-            <SlidersHorizontal className="h-2.5 w-2.5 shrink-0" style={{ color: accentHex }} />
+          <span className="mt-1 inline-flex items-center gap-1 rounded-full border border-white/15 bg-white/[0.04] px-2.5 py-0.5 text-[11px] font-extrabold tracking-[0.08em] text-slate-300 uppercase transition-colors group-hover:border-white/35 group-hover:text-white sm:mt-1.5 tiny:hidden land-short:hidden">
+            <Settings2 className="h-3 w-3 shrink-0" style={{ color: accentHex }} />
             <span>Imposta</span>
           </span>
         </button>
 
-        {/* Right: Circular Dual-Arc Timer Ring Launch Button */}
+        {/* Right: Circular Full-Ring Launch Button */}
         <button
           type="button"
           onClick={() => onStartProgram(currentProgram)}
@@ -260,19 +232,21 @@ function DisciplineHomeCard({
             className="pointer-events-none absolute inset-0 h-full w-full"
             aria-hidden="true"
           >
-            <path
-              d={HOME_RING_PATHS.redArc}
-              fill="none"
-              stroke="#FF3B30"
-              strokeWidth={RING_STROKE}
-              strokeLinecap="round"
-            />
-            <path
-              d={HOME_RING_PATHS.mainArc}
+            <circle
+              cx={RING_C}
+              cy={RING_C}
+              r={RING_R}
               fill="none"
               stroke={accentHex}
               strokeWidth={RING_STROKE}
-              strokeLinecap="round"
+            />
+            <circle
+              cx={RING_C}
+              cy={RING_C - RING_R}
+              r={6}
+              fill="#FF3B30"
+              stroke="#000000"
+              strokeWidth={2.5}
             />
           </svg>
 
@@ -431,7 +405,7 @@ function DisciplineHomeCard({
       <div className="flex items-center justify-between gap-2 border-t border-white/15 pt-2 short:pt-1.5 sm:gap-2.5 sm:pt-3 land-short:pt-2">
         <div className="grid min-w-0 flex-1 grid-cols-3 divide-x divide-white/20 text-center">
           <div className="flex min-w-0 flex-col items-center px-1">
-            <span className="truncate text-[10px] font-bold text-slate-200 sm:text-xs land-short:text-[10px]">
+            <span className="truncate text-[11px] font-bold text-slate-200 sm:text-xs">
               Recupero
             </span>
             <span
@@ -443,8 +417,8 @@ function DisciplineHomeCard({
           </div>
 
           <div className="flex min-w-0 flex-col items-center px-1">
-            <span className="truncate text-[10px] font-bold text-slate-200 sm:text-xs land-short:text-[10px]">
-              Serie
+            <span className="truncate text-[11px] font-bold text-slate-200 sm:text-xs">
+              Ripetizioni
             </span>
             <span
               className="font-timer tabular-digits mt-0.5 text-base font-extrabold leading-none sm:text-xl land-short:text-sm"
@@ -455,7 +429,7 @@ function DisciplineHomeCard({
           </div>
 
           <div className="flex min-w-0 flex-col items-center px-1">
-            <span className="truncate text-[10px] font-bold text-slate-200 sm:text-xs land-short:text-[10px]">
+            <span className="truncate text-[11px] font-bold text-slate-200 sm:text-xs">
               Totale
             </span>
             <span
@@ -493,37 +467,10 @@ export function DisciplineLandingScreen({
   onEditProgram,
   onExitApp,
 }: DisciplineLandingScreenProps) {
-  const [browserCloseHint, setBrowserCloseHint] = useState(false);
-  const hintTimerRef = useRef<number | null>(null);
-
-  useEffect(() => {
-    return () => {
-      if (hintTimerRef.current !== null) {
-        window.clearTimeout(hintTimerRef.current);
-      }
-    };
-  }, []);
+  const isNativeAndroid = isNativeAndroidRuntime();
 
   const handleExitClick = () => {
-    const closedNatively = onExitApp ? onExitApp() : false;
-    if (closedNatively) {
-      return;
-    }
-    try {
-      window.close();
-    } catch {
-      // Ignore blocked window.close() in browser tabs
-    }
-    if (typeof window !== 'undefined' && !window.closed) {
-      setBrowserCloseHint(true);
-      if (hintTimerRef.current !== null) {
-        window.clearTimeout(hintTimerRef.current);
-      }
-      hintTimerRef.current = window.setTimeout(() => {
-        hintTimerRef.current = null;
-        setBrowserCloseHint(false);
-      }, 3200);
-    }
+    onExitApp?.();
   };
 
   const programsByDiscipline: Record<DisciplineMode, WorkoutProgram[]> = {
@@ -586,27 +533,20 @@ export function DisciplineLandingScreen({
         </section>
       </div>
 
-      {/* Bottom Secondary Utility Footer: Clean Exit App Action */}
-      <footer className="relative z-10 flex shrink-0 flex-col items-center justify-center gap-1.5 pt-2 short:pt-1 sm:pt-4 land-short:pt-1.5">
-        <button
-          type="button"
-          onClick={handleExitClick}
-          aria-label="Chiudi ed esci dall'applicazione"
-          className="inline-flex min-h-[40px] short:min-h-[36px] items-center justify-center gap-2 rounded-full border border-white/15 bg-neutral-950/90 px-6 text-xs font-extrabold tracking-[0.14em] text-slate-300 uppercase transition-colors hover:border-red-400/50 hover:bg-red-500/10 hover:text-red-200 active:scale-95 sm:min-h-[44px] land-short:min-h-[36px] land-short:px-5 land-short:text-[11px] cursor-pointer"
-        >
-          <Power className="h-3.5 w-3.5 shrink-0 text-red-400/90" />
-          <span>ESCI DALL&apos;APP</span>
-        </button>
-        {browserCloseHint && (
-          <span
-            role="status"
-            aria-live="polite"
-            className="text-[11px] font-semibold text-slate-400"
+      {/* Bottom Secondary Utility Footer: Native Android only */}
+      {isNativeAndroid && (
+        <footer className="relative z-10 flex shrink-0 flex-col items-center justify-center pt-2 short:pt-1 sm:pt-4 land-short:pt-1.5">
+          <button
+            type="button"
+            onClick={handleExitClick}
+            aria-label="Chiudi ed esci dall'applicazione"
+            className="inline-flex min-h-[40px] short:min-h-[36px] items-center justify-center gap-2 rounded-full border border-white/15 bg-neutral-950/90 px-6 text-xs font-extrabold tracking-[0.14em] text-slate-300 uppercase transition-colors hover:border-red-400/50 hover:bg-red-500/10 hover:text-red-200 active:scale-95 sm:min-h-[44px] land-short:min-h-[36px] land-short:px-5 land-short:text-xs cursor-pointer"
           >
-            Nel browser chiudi la scheda per uscire
-          </span>
-        )}
-      </footer>
+            <Power className="h-3.5 w-3.5 shrink-0 text-red-400/90" />
+            <span>ESCI DALL&apos;APP</span>
+          </button>
+        </footer>
+      )}
     </main>
   );
 }
