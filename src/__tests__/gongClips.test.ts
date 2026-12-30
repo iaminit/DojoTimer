@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   ACTIVE_GONG_CLIPS,
+  computeGongClipReadyDeadlineMs,
   computeGongClipSyncPlan,
   MAX_GONG_CLIP_IMPACT_MS,
   pickRandomGongClip,
@@ -62,5 +63,14 @@ describe('Gong cinematic video clips random rotation & millisecond audio sync', 
     const sInstant = computeGongClipSyncPlan(sumotori, 0);
     expect(sInstant.delayBeforeStartMs).toBe(0);
     expect(sInstant.startOffsetSec).toBeCloseTo(1.26, 3);
+  });
+
+  it('waits for the first frame only until the gong strikes, with a short grace for instant gongs', () => {
+    const judoka = ACTIVE_GONG_CLIPS[1];
+    const deadline = (ms: number) =>
+      computeGongClipReadyDeadlineMs(computeGongClipSyncPlan(judoka, ms), ms);
+    expect(deadline(1340)).toBe(1240);
+    expect(deadline(500)).toBe(500);
+    expect(deadline(0)).toBe(250);
   });
 });

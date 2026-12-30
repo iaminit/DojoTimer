@@ -5,6 +5,8 @@ export interface GongVideoClip {
   label: string;
   /** Percorso relativo a `BASE_URL` (es. `video/gong-karateka.mp4`). */
   assetPath: string;
+  /** Primo fotogramma della clip: evita l'icona "play" grigia della WebView Android. */
+  posterPath: string;
   /** Durata totale della clip in millisecondi. */
   durationMs: number;
   /** Istante esatto in millisecondi dal frame 0 in cui il colpo/mazzuolo colpisce il gong. */
@@ -20,6 +22,7 @@ export const ACTIVE_GONG_CLIPS: readonly GongVideoClip[] = [
     id: 'karateka',
     label: 'Karateka',
     assetPath: 'video/gong-karateka.mp4',
+    posterPath: 'video/gong-karateka.jpg',
     durationMs: 3000,
     impactMs: 1340,
   },
@@ -27,6 +30,7 @@ export const ACTIVE_GONG_CLIPS: readonly GongVideoClip[] = [
     id: 'judoka',
     label: 'Judoka',
     assetPath: 'video/gong-judoka.mp4',
+    posterPath: 'video/gong-judoka.jpg',
     durationMs: 3000,
     impactMs: 1240,
   },
@@ -34,6 +38,7 @@ export const ACTIVE_GONG_CLIPS: readonly GongVideoClip[] = [
     id: 'sumotori',
     label: 'Sumotori',
     assetPath: 'video/gong-sumotori.mp4',
+    posterPath: 'video/gong-sumotori.jpg',
     durationMs: 3000,
     impactMs: 1340,
   },
@@ -123,4 +128,18 @@ export function computeGongClipSyncPlan(
     playDurationMs,
     fadeOutAtMs,
   };
+}
+
+/** Attesa minima concessa al video quando il gong è (quasi) immediato. */
+export const MIN_GONG_CLIP_READY_WAIT_MS = 250;
+
+/**
+ * Quanto aspettare, dall'avvio della clip, che il primo fotogramma sia pronto. Oltre questo tempo
+ * il colpo sul gong sarebbe già passato: meglio saltare l'animazione e lasciare il timer leggibile.
+ */
+export function computeGongClipReadyDeadlineMs(
+  plan: GongClipSyncPlan,
+  msUntilGong: number,
+): number {
+  return Math.max(MIN_GONG_CLIP_READY_WAIT_MS, Math.round(msUntilGong) - plan.delayBeforeStartMs);
 }

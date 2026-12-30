@@ -227,6 +227,8 @@ export default defineConfig({
       injectRegister: false,
       includeManifestIcons: false,
       workbox: {
+        // Risposte 206 ai video del gong in cache: senza, Safari può non riprodurli.
+        importScripts: ['sw-video-range.js'],
         globPatterns: ['**/*.{js,css,html,svg,png,jpg,jpeg,ico,woff,woff2,mp3,mp4}'],
         navigateFallbackDenylist: [/\.apk$/i],
       },
